@@ -1,0 +1,30 @@
+{
+  "name": "phone-agent",
+  "version": "0.1.0",
+  "private": true,
+  "workspaces": [
+    "apps/mobile",
+    "apps/dashboard",
+    "mcp"
+  ],
+  "scripts": {
+    "dashboard": "npm run dev -w apps/dashboard -- --host 127.0.0.1",
+    "build": "npm run build -w apps/dashboard",
+    "check": "npm run check -w apps/dashboard && npm run check -w apps/mobile && npm run check -w mcp",
+    "test": "node --import tsx --test tests/core.test.ts",
+    "android:build": "bash scripts/build-android.sh",
+    "android:install": "adb install -r artifacts/phone-agent.apk",
+    "bridge": "python3 scripts/start-audio-bridge.py",
+    "test:rules": "firebase emulators:exec --only firestore --project demo-linekeeper \"node --import tsx --test tests/firestore.test.ts\""
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^5.0.0",
+    "firebase-tools": "^15.0.0"
+  },
+  "engines": {
+    "node": ">=24.12.0"
+  },
+  "overrides": {
+    "@grpc/grpc-js": "^1.14.7"
+  }
+}

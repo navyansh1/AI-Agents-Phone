@@ -1,0 +1,9 @@
+node_modules
+.git
+**/node_modules
+apps/mobile/android
+apps/mobile/ios
+apps/dashboard/dist
+artifacts
+**/*.log
+.env*

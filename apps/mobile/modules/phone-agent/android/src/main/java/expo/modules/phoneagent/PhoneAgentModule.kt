@@ -1,0 +1,83 @@
+package expo.modules.phoneagent
+
+import android.Manifest
+import android.app.role.RoleManager
+import android.content.Intent
+import android.os.Build
+import android.provider.Settings
+import android.telecom.TelecomManager
+import expo.modules.kotlin.modules.Module
+import expo.modules.kotlin.modules.ModuleDefinition
+import org.json.JSONObject
+
+class PhoneAgentModule : Module() {
+    private val context get() = appContext.reactContext ?: error("App is not ready")
+    override fun definition() = ModuleDefinition {
+        Name("PhoneAgent")
+        AsyncFunction("configure") { json: String ->
+            val cfg = JSONObject(json)
+            require(cfg.optString("deviceId").matches(Regex("[a-zA-Z0-9_-]{1,64}"))) { "Device ID must use letters, digits, - or _" }
+
+            require(cfg.optString("allowlist").split(',').filter { it.isNotBlank() }.all { it.trim().matches(Regex("\\+[1-9][0-9]{7,14}")) }) { "Use E.164 numbers in the allowlist" }
+            val previous=Store.config(context)
+            for (name in listOf("qualifiedBuild", "optOuts")) if(previous.has(name)) cfg.put(name,previous.get(name))
+            for (name in listOf("password", "geminiKey")) if(cfg.optString(name).isBlank() && previous.has(name)) cfg.put(name,previous.get(name))
+            require(cfg.optString("geminiKey").isNotBlank()) { "Gemini API key required" }
+            require(cfg.optString("password").isNotBlank()) { "Workspace password required" }
+            require(cfg.optInt("startHour") in 0..23 && cfg.optInt("endHour") in 1..24 && cfg.optInt("startHour")<cfg.optInt("endHour")) { "Invalid calling hours" }
+            require(cfg.optInt("dailyLimit") in 1..100) { "Daily limit must be 1–100" }
+            Store.save(context, cfg.toString())
+            AgentService.instance?.reloadConfig()
+            Store.token(context)
+            "Saved on device"
+        }
+        AsyncFunction("settings") {
+            val c=Store.config(context)
+            c.remove("password"); c.remove("geminiKey"); c.remove("optOuts"); c.remove("qualifiedBuild")
+            c.toString()
+        }
+        AsyncFunction("status") {
+            val c = context
+            val tm = c.getSystemService(TelecomManager::class.java)
+            JSONObject().put("defaultDialer", tm.defaultDialerPackage == c.packageName)
+                .put("service", AgentService.instance != null)
+                .put("message", c.getSharedPreferences("agent", 0).getString("status", "Not started"))
+                .put("model", Build.MANUFACTURER + " " + Build.MODEL).toString()
+        }
+        AsyncFunction("requestDialer") {
+            val activity = appContext.currentActivity ?: error("Open the app first")
+            val intent = if (Build.VERSION.SDK_INT >= 29) activity.getSystemService(RoleManager::class.java).createRequestRoleIntent(RoleManager.ROLE_DIALER)
+                else Intent(TelecomManager.ACTION_CHANGE_DEFAULT_DIALER).putExtra(TelecomManager.EXTRA_CHANGE_DEFAULT_DIALER_PACKAGE_NAME, activity.packageName)
+            activity.startActivityForResult(intent, 4242)
+        }
+        AsyncFunction("batterySettings") { appContext.currentActivity?.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) }
+        AsyncFunction("start") {
+            check(context.getSystemService(TelecomManager::class.java).defaultDialerPackage == context.packageName) { "Set Linekeeper as default phone app first" }
+            check(context.checkSelfPermission(Manifest.permission.CALL_PHONE) == 0) { "Grant phone permissions first" }
+            context.startForegroundService(Intent(context, AgentService::class.java))
+        }
+        AsyncFunction("stop") { context.stopService(Intent(context, AgentService::class.java)) }
+        AsyncFunction("qualify") { remoteHeard: Boolean, agentHeard: Boolean ->
+            check(remoteHeard && agentHeard) { "Both directions must pass" }
+            val c = Store.config(context)
+            c.put("qualifiedBuild", Build.FINGERPRINT)
+            Store.save(context, c.toString())
+            AgentService.instance?.reloadConfig()
+            "Qualified for this OS build. Re-test after updates."
+        }
+        AsyncFunction("probe") {
+            val c = context
+            Thread {
+                runCatching { Bridge(c).probe() }.onSuccess { Store.status(c, it) }
+                    .onFailure { Store.status(c, "Bridge unavailable: ${it.message}") }
+            }.start()
+        }
+        AsyncFunction("placeProbeCall") { number: String ->
+            require(number.matches(Regex("\\+[1-9][0-9]{7,14}"))) { "Use an E.164 number" }
+            val cfg = Store.config(context)
+            check(cfg.optString("allowlist").split(',').map { it.trim() }.contains(number)) { "Add the test number to the allowlist first" }
+            android.os.Handler(android.os.Looper.getMainLooper()).post { runCatching { AgentService.instance?.dial(number, "Hardware qualification. Identify yourself as an AI test assistant. Ask the tester to say the word mango. Repeat what you heard.", true)
+                ?: error("Start the agent first") }.onFailure { Store.status(context, it.message ?: "Test call failed") } }
+        }
+    }
+}

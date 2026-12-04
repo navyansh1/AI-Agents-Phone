@@ -1,0 +1,36 @@
+rules_version = '2';
+service cloud.firestore {
+ match /databases/{database}/documents {
+  function owner(uid) { return request.auth != null && request.auth.uid == uid; }
+  match /users/{uid} {
+   allow read, write: if owner(uid);
+   match /devices/{id} { allow read, write: if owner(uid); }
+   match /calls/{id} {
+    allow read, write: if owner(uid);
+    match /turns/{turn} { allow read, write: if owner(uid); }
+   }
+   match /optOuts/{id} { allow read, write: if owner(uid); }
+   match /commands/{id} {
+    allow read, delete: if owner(uid);
+    allow create: if owner(uid)
+     && request.resource.data.keys().hasAll(['deviceId','type','status','createdAt','expiresAt'])
+     && request.resource.data.deviceId is string
+     && request.resource.data.deviceId.matches('[a-zA-Z0-9_-]{1,64}')
+     && request.resource.data.type in ['call','stop','hangup','settings']
+     && request.resource.data.status == 'pending'
+     && request.resource.data.createdAt is number
+     && request.resource.data.expiresAt is number
+     && request.resource.data.expiresAt > request.time.toMillis()
+     && request.resource.data.expiresAt <= request.time.toMillis()+960000
+     && (request.resource.data.type != 'call' || (
+       request.resource.data.to is string && request.resource.data.to.matches('[+][1-9][0-9]{7,14}')
+       && request.resource.data.mission is string && request.resource.data.mission.size()>0 && request.resource.data.mission.size()<=3000));
+    allow update: if owner(uid)
+     && request.resource.data.deviceId == resource.data.deviceId
+     && request.resource.data.type == resource.data.type
+     && request.resource.data.createdAt == resource.data.createdAt
+     && request.resource.data.expiresAt == resource.data.expiresAt;
+   }
+  }
+ }
+}
