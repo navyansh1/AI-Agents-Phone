@@ -1,4 +1,16 @@
-# Shared sage background
+# Linekeeper design assets
+
+## Logo
+
+Created with the built-in ChatGPT image-generation tool. The transparent PNG combines a receiver, protective loop and listening dot in forest green. The wordmark remains real HTML text. Used on the dashboard sidebar and sign-in screen, on a pale sage tile for contrast.
+
+Saved asset: [linekeeper-logo.png](../apps/dashboard/public/linekeeper-logo.png), with an identical documentation copy in `docs/assets/linekeeper-logo.png`.
+
+Generation prompt:
+
+> Use case: logo-brand. Asset type: production logo symbol for Linekeeper, an AI phone receptionist and personal calling assistant. Create one refined, distinctive, flat geometric symbol on a truly transparent background, square canvas. Forest green ink #173e2d only. Combine the idea of a rounded telephone receiver with a continuous protective loop or subtle lowercase L in one cohesive silhouette; one small detached round listening-signal dot is allowed. Calm, dependable, modern, understated, friendly. Strong legibility as a 24px dashboard icon, thick consistent forms, rounded joins, generous negative space. Centre the symbol with about 12 percent clear padding. Icon only. No text, letters as typography, words, slogan, numbers, watermark, mockup, page, border, square app tile, drop shadow, texture, thin details, gradients, 3D, fluorescent colors, or decorations. The word Linekeeper will be rendered separately in the interface.
+
+## Shared sage background
 
 Created with the built-in ChatGPT image-generation tool on 5 December 2026. Vedic Flow's background layout and BillSonic's UI theme files were reviewed for context. This project keeps its own green palette, a quiet central area and solid text surfaces. The image is decorative and hidden from accessibility readers.
 

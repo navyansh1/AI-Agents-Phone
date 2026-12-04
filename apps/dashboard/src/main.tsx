@@ -357,7 +357,7 @@ function App() {
         <div className="login-story">
           <div className="brand">
             <span className="brand-icon">
-              <Phone size={21} />
+              <img src="/linekeeper-logo.png" alt="" width="32" height="32" />
             </span>{" "}
             linekeeper<span className="brand-period">.</span>
           </div>
@@ -473,7 +473,7 @@ function App() {
       <aside className="sidebar">
         <div className="brand">
           <span className="brand-icon">
-            <Phone size={20} />
+            <img src="/linekeeper-logo.png" alt="" width="32" height="32" />
           </span>{" "}
           linekeeper<span className="brand-period">.</span>
         </div>

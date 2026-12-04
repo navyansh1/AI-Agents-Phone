@@ -193,8 +193,13 @@ small {
   background: #d8ebbc;
   color: #274a30;
   border-radius: 9px;
-  padding: 8px;
+  padding: 4px;
   display: inline-flex;
+  flex-shrink: 0;
+}
+.brand-icon img {
+  display: block;
+  object-fit: contain;
 }
 .nav-label {
   font-size: 10px;

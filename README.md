@@ -13,6 +13,10 @@ Direct inspection of the owner's Galaxy S25 FE (SM-S731U1) found Android 17/API 
 
 ## Latest updates · 5 December 2026
 
+<img src="docs/assets/linekeeper-logo.png" width="96" alt="Linekeeper logo" />
+
+The generated transparent logo is now used on the dashboard sidebar and sign-in screen. Cloud CI passed TypeScript/core/web checks and all three Firestore security-rule tests. See [design assets and generation prompts](docs/DESIGN.md).
+
 | Area                 | Completed / current state                                                                                                                                                   |
 | -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Samsung hardware     | Wireless ADB connected; BSNL call, digital greeting and echo fix confirmed by the remote listener                                                                           |
