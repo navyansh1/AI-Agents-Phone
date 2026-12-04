@@ -30,6 +30,8 @@ The generated transparent logo is now used on the dashboard sidebar and sign-in 
 
 This README records verified progress as changes are pushed. Build links are live; their pages are authoritative for queue/completion state. The working product name is **Linekeeper** pending a final naming decision.
 
+Human escalation currently offers a local **Human takeover — stop AI** button on the Samsung call screen. Automatic caller-requested escalation and adding/merging a remote human into a carrier conference are requested next steps, not implemented or qualified yet. Android exposes conference APIs, but actual BSNL support and a three-phone test are required. The original caller must stay connected; a conference must not be presented as a completed transfer.
+
 ## Included
 
 - SIM calling through Android Telecom, default-dialer role, native incoming/ongoing call screen, answer/reject/hangup and IVR DTMF.

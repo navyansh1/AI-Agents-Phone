@@ -1011,6 +1011,9 @@ code {
   width: 100%;
   max-width: 360px;
 }
+.login-form .text-btn {
+  display: flex;
+}
 .login-form h2 {
   font-size: 34px;
   font-weight: 550;
