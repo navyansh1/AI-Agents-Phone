@@ -167,8 +167,12 @@ export default function App() {
           <Switch value={autoAnswer} onValueChange={setAutoAnswer} />
         </View>
         {button("Save configuration", () =>
-          run(() =>
-            Agent.configure(
+          run(async () => {
+            const response = await fetch(`https://${firebase.projectId}.web.app/firebase-config.json`, { cache: "no-store" });
+            if (!response.ok) throw new Error("Unable to load workspace configuration. Check internet and retry.");
+            const runtimeFirebase = await response.json();
+            if (!runtimeFirebase.apiKey || runtimeFirebase.projectId !== firebase.projectId) throw new Error("Workspace configuration is invalid.");
+            return Agent.configure(
               JSON.stringify({
                 ...form,
                 dailyLimit: Number(form.dailyLimit),
@@ -177,10 +181,10 @@ export default function App() {
                 endHour: Number(form.endHour),
                 simAccount: Number(form.simAccount),
                 autoAnswer,
-                firebase: { ...firebase, ...androidFirebase },
+                firebase: { ...runtimeFirebase, ...androidFirebase },
               }),
-            ),
-          ),
+            );
+          }),
         )}
         <Text style={s.heading}>3. Prepare Android</Text>
         {button("Grant phone and notification permissions", () =>

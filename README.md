@@ -32,7 +32,9 @@ npm run check
 npm test
 ```
 
-Public Firebase application configuration is in `config/`. These Firebase identifiers are not private API credentials; Firestore rules enforce workspace ownership. Never add a Gemini key, password, service-account JSON, or OAuth token to this repository.
+Firebase project identifiers are in `config/`. The Firebase client key is loaded from `/firebase-config.json` on Hosting and is intentionally public at runtime, restricted to Firebase APIs. For local development use ignored `config/firebase.local.json` or `FIREBASE_API_KEY`; builds without either provide the labelled preview only. Firestore rules enforce workspace ownership. Never add a Gemini key, password, service-account JSON, or OAuth token to this repository.
+
+On 5 December 2026, GitHub flagged the original Firebase client key. It was deleted, replaced with a narrower Firebase-only key, removed from tracked configuration, and the alert was resolved as revoked. The retired value in Git history is no longer usable. Gemini access was excluded from both keys.
 
 For an installable cloud-built APK:
 

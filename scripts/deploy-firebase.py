@@ -5,6 +5,9 @@ import json,subprocess,urllib.request,urllib.error,gzip,hashlib,time
 from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor
 PROJECT=json.loads(Path('.firebaserc').read_text())['projects']['default']
+runtime=Path('apps/dashboard/dist/firebase-config.json')
+if not runtime.exists() or not json.loads(runtime.read_text()).get('apiKey'):
+ raise SystemExit('Build with a local Firebase runtime configuration before deploying.')
 TOKEN=subprocess.check_output(['gcloud','auth','print-access-token','--account=navyvibrance@gmail.com'],text=True).strip()
 def api(method,url,data=None,raw=False):
  body=data if raw else None if data is None else json.dumps(data).encode()

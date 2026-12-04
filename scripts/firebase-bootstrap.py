@@ -37,7 +37,12 @@ if web.get('name','').startswith('operations/'):
             web=r['response']; break
         time.sleep(1)
 sdk=api('GET',f'https://firebase.googleapis.com/v1beta1/projects/{PROJECT}/webApps/{web["appId"]}/config')
-Path('config/firebase.json').write_text(json.dumps({k:v for k,v in sdk.items() if k in ['apiKey','authDomain','projectId','appId','messagingSenderId','storageBucket']},indent=2)+'\n')
+public={k:v for k,v in sdk.items() if k in ['authDomain','projectId','appId','messagingSenderId','storageBucket']}
+Path('config/firebase.json').write_text(json.dumps(public,indent=2)+'\n')
+local=Path('config/firebase.local.json')
+if not local.exists():
+    local.write_text(json.dumps({**public,'apiKey':sdk['apiKey']},indent=2)+'\n')
+    local.chmod(0o600)
 android=api('GET',f'https://firebase.googleapis.com/v1beta1/projects/{PROJECT}/androidApps').get('apps',[])
 if not android:
     android=api('POST',f'https://firebase.googleapis.com/v1beta1/projects/{PROJECT}/androidApps',{'displayName':'Linekeeper Android','packageName':'com.navy.phoneagent'})
