@@ -12,14 +12,14 @@ The dedicated project is `linekeeper-navy-20261205`, created under the Google ac
 2. Use the same credentials in the Android app. Firebase/GCloud account login is separate from this application workspace login.
 3. Obtain a Gemini API key from your Google AI Studio project with access to the selected Live model. Enter it **on the phone**, not into the dashboard or source code.
 
-The repository contains public Firebase app identifiers. It does not contain your Gemini credentials. For a separate deployment, update `config/firebase.json` and `config/android-firebase.json` with that project's Web and Android app config and deploy the Firestore rules/index and Hosting output.
+The repository contains public Firebase app identifiers. It does not contain your Gemini credentials or the active Firebase client key. Local builds read ignored `config/firebase.local.json` (or `FIREBASE_API_KEY`) and generate `/firebase-config.json` for Hosting. The key remains public to browser clients and is restricted to Firebase APIs; rules provide data isolation. Android fetches that config over HTTPS when saving settings and uses its separately registered Android app ID.
 
 ## APK and Android setup
 
 1. Download the `preview` APK from the completed EAS build. Build command: `cd apps/mobile && npx eas-cli build -p android --profile preview`.
 2. Install the APK (or use `adb install -r /absolute/path/to/file.apk`). Open Linekeeper.
 3. Save your workspace email/password, Gemini key, business instructions, preferred language and test number in international format in the on-device allowlist. For India, use `+91` followed by the full 10-digit number.
-4. Grant the requested phone, microphone and notification permissions. Set Linekeeper as the default Phone app. Enable full-screen call notifications if Samsung requests it.
+4. Open **Settings → Android permissions** and grant the required permissions. Under **Calling & background access**, set the default Phone app, enable full-screen call notifications and review battery access. Return from Android settings to refresh the status automatically. You can also see app version, native build and OTA details here.
 5. Battery settings → Linekeeper → Unrestricted. Samsung Settings → Battery → Background usage limits → Never sleeping apps → add Linekeeper. Leave background data enabled. Keep Wi-Fi/mobile data connected during SIM calls; test whether BSNL maintains data during a voice call. Wi-Fi is recommended initially.
 6. Enable USB debugging or pair wireless ADB while on the same trusted Wi-Fi network. Wireless pairing uses the **pairing port** and a temporary six-digit code; the connection screen shows a different **connection port**.
 7. Run `npm run bridge` while the phone is connected. Then tap **Check ADB audio helper** in the app. With a nondefault ADB server, set `ADB_SERVER_PORT=5039` before running the script.
@@ -34,4 +34,4 @@ Use EAS cloud for Android builds. Local `npm run android:build` is optional and 
 
 ## Production work still required
 
-Replace development signing/debuggable bootstrap, add an audited production pairing mechanism, qualify every device build and carrier, validate lock-screen call notifications, set data retention/deletion, monitor Firestore usage and model costs, add stronger owner/device enrollment and App Check as appropriate, and arrange an operator-approved commercial calling route before promotional campaigns.
+Replace internal test signing with managed production signing, audit the shell-only bootstrap provider and local audio protocol, qualify every device build and carrier, validate lock-screen call notifications, set data retention/deletion, monitor Firestore usage and model costs, add stronger owner/device enrollment and App Check as appropriate, and arrange an operator-approved commercial calling route before promotional campaigns.

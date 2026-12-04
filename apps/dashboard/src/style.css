@@ -15,6 +15,9 @@
 }
 body {
   margin: 0;
+  background:
+    linear-gradient(#f5f7f4e8, #f5f7f4e8),
+    url("/sage-background.png") center / cover fixed;
 }
 button,
 input,
@@ -164,7 +167,9 @@ small {
   width: 240px;
   position: fixed;
   inset: 0 auto 0 0;
-  background: #101f18;
+  background:
+    linear-gradient(#101f18f2, #101f18eb),
+    url("/sage-background.png") center / cover;
   color: #b8c7bb;
   display: flex;
   flex-direction: column;
@@ -950,7 +955,9 @@ code {
   grid-template-columns: 1.05fr 1fr;
 }
 .login-story {
-  background: #13291e;
+  background:
+    linear-gradient(#13291ee8, #13291edb),
+    url("/sage-background.png") center / cover;
   color: #e4efdc;
   padding: 50px 60px;
   display: flex;
@@ -993,7 +1000,7 @@ code {
   align-items: center;
   justify-content: center;
   padding: 55px;
-  background: #fafbf7;
+  background: #fafbf7f5;
 }
 .login-form > div {
   width: 100%;

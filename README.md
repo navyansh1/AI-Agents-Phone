@@ -7,9 +7,24 @@ An Expo / React Native Android phone agent, with a native Kotlin call runtime, G
 
 ## Status
 
-This is a development prototype, not a production-qualified unattended telephone appliance. The dashboard builds and the core tests pass. The APK is built using EAS cloud. Stock Android does not give a normal app access to cellular call audio. This project therefore includes an **experimental, authenticated, ADB-launched shell audio helper**, adapted from OpenLine's approach. It needs hardware testing on each exact phone/OS/carrier combination.
+This is a development prototype. The dashboard is deployed; TypeScript checks, mobile lint, six core tests and the web production build pass. The updated Android APK has been submitted to EAS cloud; submission does not mean the APK has compiled or been installed. Stock Android does not give a normal app access to cellular call audio. This project therefore includes an **experimental, authenticated, ADB-launched shell audio helper**, adapted from OpenLine's approach. It needs hardware testing on each exact phone/OS/carrier combination.
 
-Direct inspection of the owner's Galaxy S25 FE (SM-S731U1) found Android 17/API 37, Exynos `erd9945`, arm64-v8a, a loaded BSNL SIM, shell capture/routing permissions, Telephony Rx/Tx devices, and a Samsung incall uplink profile supporting stereo PCM at 8/16/48 kHz. The helper converts Gemini's 24 kHz mono output to 48 kHz stereo. A standalone real-call probe initialized downlink capture, routed the spoken greeting through Telephony Tx (type 18), and the remote listener confirmed hearing it. Capture returned 319,680 samples with nonzero signal. The listener reported slight echo, which remains under investigation. A full Gemini conversation and locked-screen acceptance are not yet tested. See `artifacts/hardware-qualification.json`.
+Direct inspection of the owner's Galaxy S25 FE (SM-S731U1) found Android 17/API 37, Exynos `erd9945`, arm64-v8a, a loaded BSNL SIM, shell capture/routing permissions, Telephony Rx/Tx devices, and a Samsung incall uplink profile supporting stereo PCM at 8/16/48 kHz. The helper converts Gemini's 24 kHz mono output to 48 kHz stereo. A standalone real-call probe initialized downlink capture and routed a spoken greeting through Telephony Tx (type 18). The remote listener confirmed clear audio. A second test muted the Samsung physical microphone during digital injection; the listener confirmed the echo disappeared. Capture returned 320,320 samples with nonzero signal. The app now includes scoped microphone muting and restoration. A full Gemini conversation and locked-screen acceptance are not yet tested. See [hardware results](artifacts/hardware-qualification.json).
+
+## Latest updates · 5 December 2026
+
+| Area                 | Completed / current state                                                                                                                                                   |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Samsung hardware     | Wireless ADB connected; BSNL call, digital greeting and echo fix confirmed by the remote listener                                                                           |
+| Firebase             | Dedicated project under the Vedic Flow/BillSonic Google account; Mumbai Firestore, Email/Password Auth and Hosting configured                                               |
+| Key incident         | Original Firebase client key revoked, replacement restricted to six Firebase APIs, runtime loading added, GitHub alert resolved                                             |
+| App settings         | Separate Settings screen with permission status, Android access shortcuts, version, build, OTA sequence, update UUID, channel and runtime                                   |
+| Expo OTA             | Preview/production channels, fingerprint runtime compatibility, manual check/download/apply; reload blocked during calls or while agent is running                          |
+| Design               | Generated subtle sage background shared by Android and web, inspired by Vedic Flow's quiet-centre layout; opaque cards preserve readability                                 |
+| Android build        | [Updated EAS APK build](https://expo.dev/accounts/navycodesvibrance/projects/linekeeper/builds/b9947541-a812-4272-b924-40d075a22095) submitted with version 0.2.0 / build 3 |
+| Remaining acceptance | APK compilation/installation, Gemini conversation, incoming calls while locked, interruption/recovery and OTA on-device test                                                |
+
+This README records verified progress as changes are pushed. Build links are live; their pages are authoritative for queue/completion state. The working product name is **Linekeeper** pending a final naming decision.
 
 ## Included
 
@@ -20,6 +35,8 @@ Direct inspection of the owner's Galaxy S25 FE (SM-S731U1) found Android 17/API 
 - Tamil/English/Hindi instructions, business reference, auto-answer option, local outgoing allowlist, daily limit, calling hours, call duration cap, bounded audio queues and expiring commands.
 - MCP stdio tools to list phones, request authorized calls, check tasks, read calls/transcripts and stop an agent.
 - Clearly labelled sample-data preview. No sample record is presented as a real call.
+- Settings for required runtime permissions, default-dialer role, full-screen calls, notifications and battery access; no unrelated contacts/SMS/storage permissions.
+- Expo OTA for compatible JavaScript and image changes. Native code and permission changes need a new APK. See [OTA guide](docs/UPDATES.md).
 
 ## Quick start
 
@@ -43,7 +60,7 @@ cd apps/mobile
 npx eas-cli build --platform android --profile preview
 ```
 
-This is a custom native Expo app. **Expo Go cannot run the dialer/audio module.** The preview APK is intentionally development-signed and debuggable so the ADB bootstrap can read its private helper token with `run-as`. Do not use this signing/debug configuration for public Play Store distribution.
+This is a custom native Expo app. **Expo Go cannot run the dialer/audio module.** The preview uses internal test signing with normal release behavior. A shell-only, DUMP-permission-protected provider bootstraps the random audio-helper token; the APK no longer needs `debuggable true` or `run-as`. It never exposes workspace credentials. Public distribution still requires production signing and a security review.
 
 See [installation](docs/INSTALL.md), [test plan](docs/TESTING.md), [architecture](docs/ARCHITECTURE.md), [research and failure modes](docs/RESEARCH.md), [BSNL Tamil Nadu notes](docs/BSNL.md), and [MCP setup](docs/MCP.md).
 
@@ -58,15 +75,15 @@ See [installation](docs/INSTALL.md), [test plan](docs/TESTING.md), [architecture
 
 ## Repository
 
-| Path | Responsibility |
-|---|---|
-| `apps/mobile` | Expo app and local Kotlin Expo module |
-| `apps/dashboard` | React/Vite dashboard |
-| `packages/core.ts` | Validation, CSV import/export and metrics |
-| `firebase` | Firestore rules and index |
-| `mcp` | Desktop stdio MCP adapter; execution stays on phone |
-| `scripts` | Firebase setup/deploy, optional local build and ADB bootstrap |
-| `docs` | Installation, testing, research and operating limits |
+| Path               | Responsibility                                                |
+| ------------------ | ------------------------------------------------------------- |
+| `apps/mobile`      | Expo app and local Kotlin Expo module                         |
+| `apps/dashboard`   | React/Vite dashboard                                          |
+| `packages/core.ts` | Validation, CSV import/export and metrics                     |
+| `firebase`         | Firestore rules and index                                     |
+| `mcp`              | Desktop stdio MCP adapter; execution stays on phone           |
+| `scripts`          | Firebase setup/deploy, optional local build and ADB bootstrap |
+| `docs`             | Installation, testing, research and operating limits          |
 
 The shell attribution setup is adapted from [OpenLine](https://github.com/Manohar-k-Reddy/openline) under MIT. Its copyright and license are retained in [licenses/OpenLine-MIT.txt](licenses/OpenLine-MIT.txt). Other researched projects are linked in the research document; their code is not included.
 

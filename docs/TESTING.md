@@ -14,6 +14,8 @@ The core tests cover destination validation, command expiry, CSV quoting/multili
 
 In the dashboard use **Explore the preview** to inspect sample conversations. Verify call search, direction filters, detail/transcript view, CSV export, device setup, settings and narrow-screen layout. Preview mode cannot send real commands.
 
+In the installed app, open Settings and deny/grant each runtime permission. Return from Android special-access screens and confirm status refreshes. Verify the version/build/OTA information and follow [the OTA acceptance test](UPDATES.md). Check text readability over the shared background in both app and portal.
+
 ## Physical Samsung qualification
 
 Use a separate phone owned by a consenting tester. Do not start with customers.
@@ -30,26 +32,26 @@ Use a separate phone owned by a consenting tester. Do not start with customers.
 
 ## Reliability matrix
 
-| Scenario | Expected result |
-|---|---|
-| Screen locked for 30 minutes | Incoming and queued test calls still work while explicitly started service remains alive |
-| Incoming call | Native answer/reject screen and call notification; auto-answer only when enabled and qualified |
-| No answer / busy / rejected | Correct non-connected outcome; no fabricated transcript or summary |
-| Invalid number / service code / not allowlisted | No call placed; actionable failed task |
-| Lost default-dialer role | Dial attempt fails with an explanation |
-| No SIM / selected SIM absent | Dial attempt fails before Telecom call placement |
-| Wrong Gemini key / model / quota | Explicit model failure, AI call ends rather than remaining silent |
-| Wi-Fi or mobile-data loss | AI call terminates on bridge/model failure; stored events sync when network returns |
-| Barge-in | Pending playback is flushed |
-| Long call / daily cap / outside hours | On-device duration/count/hour limit enforced |
-| Remote stop | Service and active AI call stop once the online phone receives the command |
-| Force-stop | App must be reopened; dashboard becomes offline once heartbeat expires |
-| Reboot | Reminder notification; manually restart helper and agent; no automatic-dial replay |
-| Repeated/stale command | Claimed transactionally or expired; no automatic second attempt |
-| Account A versus account B | Neither workspace can read or modify the other's records |
-| Bluetooth headset / Samsung recorder enabled | Qualify separately; competing audio clients may break routing |
-| Hindi / Tamil / English | Confirm accent recognition and natural replies with real speakers |
-| 4+ hours charging | Inspect battery temperature, signal, Wi-Fi/data handover and missed-command counts |
+| Scenario                                        | Expected result                                                                                |
+| ----------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| Screen locked for 30 minutes                    | Incoming and queued test calls still work while explicitly started service remains alive       |
+| Incoming call                                   | Native answer/reject screen and call notification; auto-answer only when enabled and qualified |
+| No answer / busy / rejected                     | Correct non-connected outcome; no fabricated transcript or summary                             |
+| Invalid number / service code / not allowlisted | No call placed; actionable failed task                                                         |
+| Lost default-dialer role                        | Dial attempt fails with an explanation                                                         |
+| No SIM / selected SIM absent                    | Dial attempt fails before Telecom call placement                                               |
+| Wrong Gemini key / model / quota                | Explicit model failure, AI call ends rather than remaining silent                              |
+| Wi-Fi or mobile-data loss                       | AI call terminates on bridge/model failure; stored events sync when network returns            |
+| Barge-in                                        | Pending playback is flushed                                                                    |
+| Long call / daily cap / outside hours           | On-device duration/count/hour limit enforced                                                   |
+| Remote stop                                     | Service and active AI call stop once the online phone receives the command                     |
+| Force-stop                                      | App must be reopened; dashboard becomes offline once heartbeat expires                         |
+| Reboot                                          | Reminder notification; manually restart helper and agent; no automatic-dial replay             |
+| Repeated/stale command                          | Claimed transactionally or expired; no automatic second attempt                                |
+| Account A versus account B                      | Neither workspace can read or modify the other's records                                       |
+| Bluetooth headset / Samsung recorder enabled    | Qualify separately; competing audio clients may break routing                                  |
+| Hindi / Tamil / English                         | Confirm accent recognition and natural replies with real speakers                              |
+| 4+ hours charging                               | Inspect battery temperature, signal, Wi-Fi/data handover and missed-command counts             |
 
 ## Acceptance boundary
 

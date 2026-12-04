@@ -2,8 +2,11 @@ package expo.modules.phoneagent
 
 import android.Manifest
 import android.app.role.RoleManager
+import android.app.NotificationManager
 import android.content.Intent
 import android.os.Build
+import android.os.PowerManager
+import android.net.Uri
 import android.provider.Settings
 import android.telecom.TelecomManager
 import expo.modules.kotlin.modules.Module
@@ -40,6 +43,10 @@ class PhoneAgentModule : Module() {
             val c = context
             val tm = c.getSystemService(TelecomManager::class.java)
             JSONObject().put("defaultDialer", tm.defaultDialerPackage == c.packageName)
+                .put("batteryUnrestricted", c.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(c.packageName))
+                .put("notifications", c.getSystemService(NotificationManager::class.java).areNotificationsEnabled())
+                .put("fullScreenIntent", Build.VERSION.SDK_INT < 34 || c.getSystemService(NotificationManager::class.java).canUseFullScreenIntent())
+                .put("callActive", AgentInCallService.current != null)
                 .put("service", AgentService.instance != null)
                 .put("message", c.getSharedPreferences("agent", 0).getString("status", "Not started"))
                 .put("model", Build.MANUFACTURER + " " + Build.MODEL).toString()
@@ -51,6 +58,15 @@ class PhoneAgentModule : Module() {
             activity.startActivityForResult(intent, 4242)
         }
         AsyncFunction("batterySettings") { appContext.currentActivity?.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) }
+        AsyncFunction("fullScreenSettings") {
+            val activity = appContext.currentActivity ?: error("Open the app first")
+            if (Build.VERSION.SDK_INT >= 34) activity.startActivity(Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, Uri.parse("package:${activity.packageName}")))
+            else activity.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${activity.packageName}")))
+        }
+        AsyncFunction("notificationSettings") {
+            val activity = appContext.currentActivity ?: error("Open the app first")
+            activity.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, activity.packageName))
+        }
         AsyncFunction("start") {
             check(context.getSystemService(TelecomManager::class.java).defaultDialerPackage == context.packageName) { "Set Linekeeper as default phone app first" }
             check(context.checkSelfPermission(Manifest.permission.CALL_PHONE) == 0) { "Grant phone permissions first" }

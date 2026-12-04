@@ -35,6 +35,9 @@ object ShellAudio {
         val queue = ArrayBlockingQueue<ByteArray>(80)
         val workers = mutableListOf<Thread>()
         var ownsAudio = false
+        var manager: AudioManager? = null
+        var previousMicMute: Boolean? = null
+        var shutdownHook: Thread? = null
         try {
             val first = reader.readLine() ?: return
             require(first.length < 4096)
@@ -43,6 +46,16 @@ object ShellAudio {
             if (request.optString("op") == "ping") { send(JSONObject().put("ok", true).put("uid", android.os.Process.myUid())); return }
             check(request.optString("op") == "audio")
             check(busy.compareAndSet(false, true)) { "Another audio session is active" }; ownsAudio = true
+            // Samsung's physical microphone causes an echo path during digital uplink injection.
+            // The remote voice still comes from VOICE_DOWNLINK. Restore the local mic on every exit.
+            val am = AudioManager::class.java.getDeclaredConstructor(Context::class.java)
+                .apply { isAccessible = true }.newInstance(context)
+            manager = am
+            val originalMute = am.isMicrophoneMute
+            previousMicMute = originalMute
+            shutdownHook = Thread { runCatching { am.isMicrophoneMute = originalMute } }
+                .also { Runtime.getRuntime().addShutdownHook(it) }
+            am.isMicrophoneMute = true
             val recordBuilder = AudioRecord.Builder().setAudioSource(MediaRecorder.AudioSource.VOICE_DOWNLINK)
                 .setAudioFormat(format(16000, AudioFormat.CHANNEL_IN_MONO))
                 .setBufferSizeInBytes(maxOf(6400, AudioRecord.getMinBufferSize(16000, AudioFormat.CHANNEL_IN_MONO, 2)))
@@ -97,6 +110,8 @@ object ShellAudio {
             runCatching { rec?.stop() }; runCatching { track?.stop() }
             workers.forEach { it.interrupt(); it.join(1000) }
             rec?.release(); track?.release()
+            previousMicMute?.let { muted -> runCatching { manager?.isMicrophoneMute = muted } }
+            shutdownHook?.let { runCatching { Runtime.getRuntime().removeShutdownHook(it) } }
             if (ownsAudio) busy.set(false)
         }
     }

@@ -10,10 +10,10 @@ try:
     devices=adb('devices',text=True).splitlines()[1:]
     ready=[x.split()[0] for x in devices if x.strip().endswith('\tdevice')]
     if len(ready)!=1: sys.exit('Connect exactly one phone, enable USB debugging, and accept the authorization prompt.')
-    token=adb('shell','run-as',PACKAGE,'cat','files/bridge-token',text=True).strip()
+    token=adb('shell','content','read','--uri','content://'+PACKAGE+'.bootstrap/token',text=True).strip()
     if len(token)<64: sys.exit('Open the installed app and save configuration first.')
     path=adb('shell','pm','path',PACKAGE,text=True).splitlines()[0].removeprefix('package:').strip()
-    # A development-signed release APK is debuggable solely for this sideloaded prototype.
+    # Shell-only provider bootstrap works in an ordinary non-debuggable release APK.
     adb('shell','cp',path,'/data/local/tmp/linekeeper.apk')
     with tempfile.TemporaryDirectory() as tmp:
         p=pathlib.Path(tmp)/'token'; p.write_text(token+'\n'); p.chmod(0o600)
@@ -27,4 +27,4 @@ try:
     adb('shell','rm','-f','/data/local/tmp/linekeeper-token')
     print('Helper launch requested. In the app tap Check ADB audio helper. This does not prove two-way SIM audio.')
 except subprocess.CalledProcessError:
-    sys.exit('ADB setup failed. Ensure the Linekeeper development APK is installed, open it, save configuration, and authorize USB debugging.')
+    sys.exit('ADB setup failed. Ensure the Linekeeper APK is installed, open it, save configuration, and authorize USB debugging.')

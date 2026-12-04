@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { Link } from "expo-router";
 import {
   Alert,
   Linking,
@@ -13,11 +14,9 @@ import {
   TextInput,
   View,
 } from "react-native";
-import { requireNativeModule } from "expo";
+import { Agent } from "./src/agent";
 import firebase from "../../config/firebase.json";
 import androidFirebase from "../../config/android-firebase.json";
-const Agent =
-  Platform.OS === "android" ? requireNativeModule("PhoneAgent") : null;
 const defaults = {
   deviceId: "samsung-desk",
   email: "",
@@ -118,6 +117,9 @@ export default function App() {
         keyboardShouldPersistTaps="handled"
       >
         <Text style={s.eyebrow}>LINEKEEPER / DEVICE CONSOLE</Text>
+        <Link href="/settings" style={s.settingsLink}>
+          Settings · Permissions · Updates →
+        </Link>
         <Text style={s.title}>A phone with{`\n`}a purpose.</Text>
         <Text style={s.subtitle}>
           {status.model || "Android phone agent"} · SIM + internet + power
@@ -168,10 +170,20 @@ export default function App() {
         </View>
         {button("Save configuration", () =>
           run(async () => {
-            const response = await fetch(`https://${firebase.projectId}.web.app/firebase-config.json`, { cache: "no-store" });
-            if (!response.ok) throw new Error("Unable to load workspace configuration. Check internet and retry.");
+            const response = await fetch(
+              `https://${firebase.projectId}.web.app/firebase-config.json`,
+              { cache: "no-store" },
+            );
+            if (!response.ok)
+              throw new Error(
+                "Unable to load workspace configuration. Check internet and retry.",
+              );
             const runtimeFirebase = await response.json();
-            if (!runtimeFirebase.apiKey || runtimeFirebase.projectId !== firebase.projectId) throw new Error("Workspace configuration is invalid.");
+            if (
+              !runtimeFirebase.apiKey ||
+              runtimeFirebase.projectId !== firebase.projectId
+            )
+              throw new Error("Workspace configuration is invalid.");
             return Agent.configure(
               JSON.stringify({
                 ...form,
@@ -277,7 +289,8 @@ export default function App() {
   );
 }
 const s = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: "#101c18" },
+  safe: { flex: 1, backgroundColor: "transparent" },
+  settingsLink: { color: "#d5edb3", fontSize: 15, paddingVertical: 8 },
   page: { padding: 24, paddingTop: 50, paddingBottom: 70, gap: 16 },
   eyebrow: { fontSize: 12, letterSpacing: 2, color: "#adc5b7" },
   title: { fontSize: 42, fontWeight: "700", color: "#f3f6ef", lineHeight: 46 },
