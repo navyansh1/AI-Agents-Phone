@@ -1,29 +1,22 @@
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useFonts } from "expo-font";
-import { ActivityIndicator, Image, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Text, View } from "react-native";
 import { colors } from "../ui";
 import { useReducedMotion } from "../useReducedMotion";
+import { HazeBackground } from "../components/HazeBackground";
 import { FirstLaunch } from "../components/FirstLaunch";
+import { ToastProvider } from "../components/Toast";
 export default function RootLayout() {
   const [loaded, error] = useFonts({
-    Allo: require("../../assets/fonts/Allo-Regular.otf"),
-    "Allo-SemiBold": require("../../assets/fonts/Allo-SemiBold.otf"),
-    "Allo-Bold": require("../../assets/fonts/Allo-Bold.otf"),
+    Allo: require("../../assets/fonts/Allo-Rounded-Regular.ttf"),
+    "Allo-SemiBold": require("../../assets/fonts/Allo-Rounded-SemiBold.ttf"),
+    "Allo-Bold": require("../../assets/fonts/Allo-Rounded-Bold.ttf"),
   });
   const reduced = useReducedMotion();
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
-      <Image
-        source={require("../../assets/sage-background.png")}
-        resizeMode="cover"
-        style={[
-          StyleSheet.absoluteFill,
-          { width: "100%", height: "100%", opacity: 0.09 },
-        ]}
-        accessibilityIgnoresInvertColors
-        accessible={false}
-      />
+      <HazeBackground />
       <StatusBar style="light" />
       {!loaded && !error ? (
         <View
@@ -32,7 +25,7 @@ export default function RootLayout() {
           <ActivityIndicator color={colors.accent} />
         </View>
       ) : (
-        <>
+        <ToastProvider>
           {!!error && (
             <Text style={{ color: colors.muted, padding: 10 }}>
               Font unavailable. Using system type.
@@ -44,19 +37,26 @@ export default function RootLayout() {
               headerStyle: { backgroundColor: colors.background },
               headerTintColor: colors.text,
               headerTitleStyle: { fontFamily: "Allo-SemiBold" },
-              animation: reduced ? "none" : "slide_from_right",
+              animation: reduced ? "none" : "fade",
             }}
           >
             <Stack.Screen name="index" options={{ headerShown: false }} />
-            <Stack.Screen name="setup" options={{ headerShown: false }} />
+            <Stack.Screen
+              name="setup"
+              options={{
+                headerShown: false,
+                animation: "none",
+                gestureEnabled: false,
+              }}
+            />
             <Stack.Screen
               name="qualification"
-              options={{ title: "Call audio" }}
+              options={{ headerShown: false }}
             />
-            <Stack.Screen name="settings" options={{ title: "Settings" }} />
+            <Stack.Screen name="settings" options={{ headerShown: false }} />
           </Stack>
           <FirstLaunch />
-        </>
+        </ToastProvider>
       )}
     </View>
   );

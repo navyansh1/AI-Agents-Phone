@@ -1,23 +1,18 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-import {
-  Phone,
-  ListTodo,
-  Settings,
-  Radio,
-  Search,
-  ArrowUpRight,
-  ArrowDownLeft,
-  Download,
-  Plus,
-  X,
-  Power,
-  Wifi,
-  BatteryCharging,
-  LogOut,
-  Clock,
-  Shield,
-} from "lucide-react";
+import Phone from "kubai-icons-react/duotone/icons/phone-call";
+import ListTodo from "kubai-icons-react/duotone/icons/list-checks";
+import Radio from "kubai-icons-react/duotone/icons/smartphone";
+import Settings from "kubai-icons-react/duotone/icons/settings";
+import Search from "kubai-icons-react/duotone/icons/search";
+import Download from "kubai-icons-react/duotone/icons/download";
+import Power from "kubai-icons-react/duotone/icons/power";
+import Wifi from "kubai-icons-react/duotone/icons/wifi";
+import BatteryCharging from "kubai-icons-react/duotone/icons/battery-charging";
+import LogOut from "kubai-icons-react/duotone/icons/log-out";
+import Clock from "kubai-icons-react/duotone/icons/clock";
+import Shield from "kubai-icons-react/duotone/icons/shield";
+import { ArrowUpRight, ArrowDownLeft, Plus, X } from "lucide-react";
 import {
   onAuthStateChanged,
   signInWithEmailAndPassword,
@@ -45,6 +40,7 @@ import {
   type CallRecord,
   type Device,
 } from "../../../packages/core";
+import { PortalHaze } from "./PortalHaze";
 import { MotionOverlay } from "./MotionOverlay";
 import "./style.css";
 type Turn = { role: string; text: string; at: number; sequence: number };
@@ -97,6 +93,23 @@ function App() {
     [dailyLimit, setDailyLimit] = useState(10),
     [startHour, setStartHour] = useState(9),
     [endHour, setEndHour] = useState(20);
+  const [pageVisible, setPageVisible] = useState(true);
+  const navigationTimer = useRef<number | undefined>(undefined);
+  useEffect(() => () => clearTimeout(navigationTimer.current), []);
+  const navigate = (next: string) => {
+    if (next === tab) return;
+    clearTimeout(navigationTimer.current);
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setTab(next);
+      setPageVisible(true);
+      return;
+    }
+    setPageVisible(false);
+    navigationTimer.current = window.setTimeout(() => {
+      setTab(next);
+      requestAnimationFrame(() => setPageVisible(true));
+    }, 140);
+  };
   const notify = (text: string) => {
     setNotice(text);
   };
@@ -339,11 +352,6 @@ function App() {
         <div className="empty">
           <Phone size={30} />
           <h3>{calls.length ? "No matching calls" : "No calls yet"}</h3>
-          <p>
-            {calls.length
-              ? "Try another search or clear the filters."
-              : "Connect a phone to see your calls here."}
-          </p>
           <button
             className="secondary"
             onClick={() =>
@@ -360,11 +368,9 @@ function App() {
   );
   return (
     <div className="shell">
+      <PortalHaze />
       <aside className="sidebar">
         <div className="brand">
-          <span className="brand-icon">
-            <img src="/linekeeper-logo.png" alt="" width="32" height="32" />
-          </span>{" "}
           <span className="wordmark">Linekeeper</span>
         </div>
         <nav>
@@ -377,9 +383,10 @@ function App() {
             <button
               className={tab === label ? "active" : ""}
               key={label}
-              onClick={() => setTab(label)}
+              onClick={() => navigate(label)}
+              data-kubai-trigger
             >
-              <Icon size={19} />
+              <Icon size={22} trigger="parent" aria-hidden="true" />
               {label}
               {label === "Tasks" &&
                 tasks.filter((t) => t.status === "pending").length > 0 && (
@@ -421,7 +428,7 @@ function App() {
                 ? "Sample data"
                 : user
                   ? `${active} phone${active === 1 ? "" : "s"} online`
-                  : "Workspace not connected"}
+                  : "Not connected"}
           </span>
           <div className="header-actions">
             <button
@@ -432,7 +439,7 @@ function App() {
                 setSelected(null);
               }}
             >
-              {demo ? "Exit sample data" : "View sample data"}
+              {demo ? "Exit sample" : "Sample data"}
             </button>
             {(!user || demo) && (
               <button
@@ -444,7 +451,10 @@ function App() {
             )}
           </div>
         </header>
-        <div className="content">
+        <div
+          className={`content ${pageVisible ? "" : "page-changing"}`}
+          aria-busy={!pageVisible}
+        >
           <div className="page-heading">
             <h1>{tab}</h1>
             {tab === "Calls" && (
@@ -527,11 +537,12 @@ function App() {
                 ))}
               </div>
               {callTable}
-              <div className="panel-foot">
-                {shown.length} of {calls.length} calls
-                {calls.length === 500 ? " · latest 500" : ""}
-                <span>{stats.minutes} conversation minutes</span>
-              </div>
+              {calls.length > 0 && (
+                <div className="panel-foot">
+                  {shown.length} of {calls.length} calls
+                  {calls.length === 500 ? " · latest 500" : ""}
+                </div>
+              )}
             </section>
           )}
           {tab === "Tasks" && (
@@ -576,8 +587,7 @@ function App() {
               ) : (
                 <div className="empty">
                   <ListTodo size={30} />
-                  <h3>No tasks queued</h3>
-                  <p>Create a task or import a CSV list.</p>
+                  <h3>No tasks yet</h3>
                 </div>
               )}
             </section>
@@ -606,15 +616,11 @@ function App() {
                       </span>
                       <span>
                         <Wifi size={18} />
-                        {d.internet
-                          ? "Internet connected"
-                          : "Internet unavailable"}
+                        {d.internet ? "Connected" : "No internet"}
                       </span>
                       <span>
                         <Shield size={18} />
-                        {d.qualified
-                          ? "Two-way audio qualified"
-                          : "Audio test required"}
+                        {d.qualified ? "Audio verified" : "Audio test required"}
                       </span>
                       <span>
                         <Clock size={18} />
@@ -642,33 +648,25 @@ function App() {
                           });
                       }}
                     >
-                      <Power size={16} /> Stop this agent
+                      <Power size={16} /> Stop agent
                     </button>
                   </section>
                 ))}
               </div>
-              <details className="panel setup" open={!devices.length}>
-                <summary>Connect an Android phone</summary>
+              <details className="panel setup">
+                <summary>Add phone</summary>
                 <ol>
+                  <li>Install and open the Linekeeper APK.</li>
                   <li>
-                    Install the APK from this repository, then open Linekeeper.
+                    Complete setup using this workspace’s account and your
+                    Gemini key.
                   </li>
+                  <li>Allow phone access and Unrestricted battery usage.</li>
                   <li>
-                    Sign in with this workspace’s email and password. Add your
-                    Gemini API key on the phone.
+                    Enable USB debugging. Run <code>npm run bridge</code> on
+                    your computer.
                   </li>
-                  <li>
-                    Grant permissions, set it as the default phone app, and
-                    choose Unrestricted battery usage.
-                  </li>
-                  <li>
-                    Run <code>npm run bridge</code> on your computer while USB
-                    debugging is authorized.
-                  </li>
-                  <li>
-                    Start the agent. Complete a consented two-way SIM audio test
-                    before enabling auto-answer.
-                  </li>
+                  <li>Start the agent and complete the call-audio test.</li>
                 </ol>
               </details>
             </>
@@ -686,9 +684,8 @@ function App() {
                 </button>
               </div>
               <p className="muted">
-                CSV columns: <code>phone</code>, with optional <code>name</code>{" "}
-                and <code>mission</code>. Use full numbers, such as
-                +919876543210.
+                Required: <code>phone</code> (+country code). Optional:{" "}
+                <code>name</code>, <code>mission</code>.
               </p>
               <label>
                 Device
@@ -744,8 +741,7 @@ function App() {
                       checked={consent}
                       onChange={(e) => setConsent(e.target.checked)}
                     />
-                    I have permission to call these numbers, and they are in the
-                    phone’s allowlist.
+                    These numbers have consented and are allowed on the phone.
                   </label>
                   <button
                     className="primary"
@@ -762,7 +758,7 @@ function App() {
                       })
                     }
                   >
-                    Queue reviewed contacts
+                    Queue calls
                   </button>
                 </>
               )}
@@ -770,14 +766,6 @@ function App() {
           )}
           {tab === "Settings" && (
             <section className="panel settings">
-              <div className="section-heading">
-                <div>
-                  <h2>Phone settings</h2>
-                  <p>
-                    Sent to the selected phone. API keys stay on the device.
-                  </p>
-                </div>
-              </div>
               <label>
                 Device
                 <select
@@ -793,7 +781,7 @@ function App() {
                 </select>
               </label>
               <label>
-                Business / owner name
+                Business name
                 <input
                   value={businessName}
                   onChange={(e) => setBusinessName(e.target.value)}
@@ -801,7 +789,7 @@ function App() {
                 />
               </label>
               <label>
-                Preferred languages
+                Languages
                 <select
                   value={language}
                   onChange={(e) => setLanguage(e.target.value)}
@@ -812,60 +800,82 @@ function App() {
                     "English",
                     "Hindi",
                     "English and Hindi",
+                    "Malayalam",
+                    "Telugu",
+                    "Kannada",
                   ].map((l) => (
                     <option key={l}>{l}</option>
                   ))}
                 </select>
               </label>
-              <label>
-                Business reference
-                <textarea
-                  rows={7}
-                  value={knowledge}
-                  onChange={(e) => setKnowledge(e.target.value)}
-                  placeholder="Opening hours, services, prices, FAQs, and how callers can reach a human…"
-                />
-              </label>
+              <details className="form-details">
+                <summary>Business reference</summary>
+                <label>
+                  Hours, services & FAQs
+                  <textarea
+                    rows={4}
+                    value={knowledge}
+                    onChange={(e) => setKnowledge(e.target.value)}
+                    placeholder="Hours, services, prices…"
+                  />
+                </label>
+              </details>
               <label className="checkbox">
                 <input
                   type="checkbox"
                   checked={autoAnswer}
                   onChange={(e) => setAutoAnswer(e.target.checked)}
                 />
-                Auto-answer after hardware qualification
+                Auto-answer after audio test
               </label>
-              <div className="form-grid">
-                <label>
-                  Daily outgoing limit
-                  <input
-                    type="number"
-                    min={1}
-                    max={100}
-                    value={dailyLimit}
-                    onChange={(e) => setDailyLimit(Number(e.target.value))}
-                  />
-                </label>
-                <label>
-                  Start hour
-                  <input
-                    type="number"
-                    min={0}
-                    max={23}
-                    value={startHour}
-                    onChange={(e) => setStartHour(Number(e.target.value))}
-                  />
-                </label>
-                <label>
-                  End hour
-                  <input
-                    type="number"
-                    min={1}
-                    max={24}
-                    value={endHour}
-                    onChange={(e) => setEndHour(Number(e.target.value))}
-                  />
-                </label>
-              </div>
+              <details className="form-details">
+                <summary>Calling limits</summary>
+                <div className="form-grid">
+                  <label>
+                    Daily limit
+                    <select
+                      value={dailyLimit}
+                      onChange={(e) => setDailyLimit(Number(e.target.value))}
+                    >
+                      {[...new Set([5, 10, 25, 50, 100, dailyLimit])]
+                        .sort((a, b) => a - b)
+                        .map((limit) => (
+                          <option key={limit} value={limit}>
+                            {limit} calls
+                          </option>
+                        ))}
+                    </select>
+                  </label>
+                  <label>
+                    Call from
+                    <select
+                      value={startHour}
+                      onChange={(e) => setStartHour(Number(e.target.value))}
+                    >
+                      {Array.from({ length: 24 }, (_, hour) => (
+                        <option key={hour} value={hour}>
+                          {String(hour).padStart(2, "0")}:00
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label>
+                    Call until
+                    <select
+                      value={endHour}
+                      onChange={(e) => setEndHour(Number(e.target.value))}
+                    >
+                      {Array.from({ length: 24 }, (_, i) => i + 1).map(
+                        (hour) => (
+                          <option key={hour} value={hour}>
+                            {String(hour).padStart(2, "0")}:00
+                          </option>
+                        ),
+                      )}
+                    </select>
+                  </label>
+                </div>
+              </details>
               <button
                 className="primary"
                 disabled={busy || demo || !user || !deviceId}
@@ -916,7 +926,6 @@ function App() {
             <X size={18} />
           </button>
           <h2>{register ? "Create workspace" : "Connect workspace"}</h2>
-          <p className="muted">Use the same account as your phone.</p>
           <form
             onSubmit={(event) => {
               event.preventDefault();
@@ -996,10 +1005,7 @@ function App() {
           >
             <X />
           </button>
-          <h2>New call task</h2>
-          <p className="muted">
-            The phone checks your allowlist and calling hours.
-          </p>
+          <h2>New call</h2>
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -1016,7 +1022,7 @@ function App() {
                 onChange={(e) => setDeviceId(e.target.value)}
                 required
               >
-                <option value="">Select a connected device</option>
+                <option value="">Choose phone</option>
                 {devices.map((d) => (
                   <option key={d.id} value={d.id}>
                     {d.name}
@@ -1036,7 +1042,7 @@ function App() {
             <label>
               Task
               <textarea
-                placeholder="Call the clinic and ask which appointment slots are available tomorrow. Don’t book anything yet."
+                placeholder="Ask the clinic for tomorrow’s available slots"
                 value={mission}
                 onChange={(e) => setMission(e.target.value)}
                 required
@@ -1044,7 +1050,7 @@ function App() {
               />
             </label>
             <button disabled={busy} className="primary full">
-              Queue call task
+              Queue call
             </button>
           </form>
         </section>

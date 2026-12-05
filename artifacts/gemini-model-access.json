@@ -1,0 +1,77 @@
+{
+  "projectId": "linekeeper-navy-20261205",
+  "keyRestriction": "generativelanguage.googleapis.com",
+  "modelCount": 67,
+  "liveModels": [
+    {
+      "name": "models/gemini-3.5-transcribe-live",
+      "methods": [
+        "bidiGenerateContent"
+      ]
+    },
+    {
+      "name": "models/gemini-2.5-flash-native-audio-latest",
+      "methods": [
+        "countTokens",
+        "bidiGenerateContent"
+      ]
+    },
+    {
+      "name": "models/gemini-2.5-flash-native-audio-preview-09-2025",
+      "methods": [
+        "countTokens",
+        "bidiGenerateContent"
+      ]
+    },
+    {
+      "name": "models/gemini-2.5-flash-native-audio-preview-12-2025",
+      "methods": [
+        "countTokens",
+        "bidiGenerateContent"
+      ]
+    },
+    {
+      "name": "models/gemini-3.1-flash-live-preview",
+      "methods": [
+        "bidiGenerateContent"
+      ]
+    },
+    {
+      "name": "models/gemini-3.8-live",
+      "methods": [
+        "bidiGenerateContent"
+      ]
+    },
+    {
+      "name": "models/gemini-3.8-live-extended-thinking",
+      "methods": [
+        "bidiGenerateContent"
+      ]
+    },
+    {
+      "name": "models/gemini-4-live",
+      "methods": [
+        "bidiGenerateContent"
+      ]
+    },
+    {
+      "name": "models/gemini-robotics-er-2-streaming-preview",
+      "methods": [
+        "bidiGenerateContent"
+      ]
+    },
+    {
+      "name": "models/gemini-3.5-live-translate-preview",
+      "methods": [
+        "bidiGenerateContent"
+      ]
+    },
+    {
+      "name": "models/gemini-4-live-translate",
+      "methods": [
+        "bidiGenerateContent"
+      ]
+    }
+  ],
+  "summaryModelAvailable": true
+}

@@ -1,41 +1,34 @@
 import React, { useCallback, useState } from "react";
 import { router, useFocusEffect } from "expo-router";
 import {
+  Animated,
   AppState,
-  KeyboardAvoidingView,
+  Keyboard,
   Linking,
   PermissionsAndroid,
-  Pressable,
-  ScrollView,
   Text,
   TextInput,
   View,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
 import { Agent, isDevicePreview, runtimePermissions } from "../agent";
 import { defaults, useSetup } from "../setup";
-import { Button, colors, ui } from "../ui";
+import { Button, Disclosure, ui } from "../ui";
 import Select from "./Select";
+import { AppIcon, type IconName } from "./AppIcon";
+import { useReducedMotion } from "../useReducedMotion";
+import { BottomSheet, FeedbackSheet } from "./BottomSheet";
+import { FocusScrollView } from "./FocusScrollView";
 const routes = [
   "/setup",
   "/setup/receptionist",
   "/setup/calling",
   "/setup/access",
 ] as const;
-const titles = [
-  "Your workspace",
-  "Your receptionist",
-  "Calling rules",
-  "Allow phone access",
-];
-const hints = [
-  "Use the account from your dashboard.",
-  "Tell the agent who it’s answering for.",
-  "Choose when and whom it can call.",
-  "A few Android settings, then you’re done.",
-];
+const titles = ["Workspace", "Receptionist", "Calling", "Phone access"];
 const choices = (values: string[]) =>
   values.map((value) => ({ label: value, value }));
+const hourLabel = (hour: number) =>
+  `${hour % 12 || 12}:00 ${hour % 24 < 12 ? "AM" : "PM"}${hour === 24 ? " · next day" : ""}`;
 export function SetupStep({ step }: { step: number }) {
   const {
     form,
@@ -47,6 +40,20 @@ export function SetupStep({ step }: { step: number }) {
     save,
     error,
   } = useSetup();
+  const [opacity] = useState(() => new Animated.Value(0));
+  const reduced = useReducedMotion();
+  useFocusEffect(
+    useCallback(() => {
+      opacity.setValue(reduced ? 1 : 0);
+      const entry = Animated.timing(opacity, {
+        toValue: 1,
+        duration: reduced ? 0 : 180,
+        useNativeDriver: true,
+      });
+      entry.start();
+      return () => entry.stop();
+    }, [opacity, reduced]),
+  );
   const [message, setMessage] = useState(""),
     [busy, setBusy] = useState(false),
     [advanced, setAdvanced] = useState(false),
@@ -112,11 +119,20 @@ export function SetupStep({ step }: { step: number }) {
               .some((value) => !/^\+[1-9][0-9]{7,14}$/.test(value.trim()))
           )
             throw new Error(
-              "Use full numbers such as +91 9884116525, without spaces.",
+              "Use full numbers such as +919884116525, without spaces.",
             );
           await save();
         }
       }
+      Keyboard.dismiss();
+      if (!reduced)
+        await new Promise<void>((resolve) =>
+          Animated.timing(opacity, {
+            toValue: 0,
+            duration: 90,
+            useNativeDriver: true,
+          }).start(() => resolve()),
+        );
       if (step < 3) router.push(routes[step + 1]);
       else router.dismissTo("/");
     });
@@ -129,7 +145,7 @@ export function SetupStep({ step }: { step: number }) {
       placeholder?: string;
     } = {},
   ) => (
-    <View style={{ gap: 8 }} key={key}>
+    <View style={{ gap: 6 }} key={key}>
       <Text style={ui.label}>{label}</Text>
       <TextInput
         accessibilityLabel={label}
@@ -137,7 +153,7 @@ export function SetupStep({ step }: { step: number }) {
         onChangeText={(value) => set(key, value)}
         style={[
           ui.input,
-          options.multiline && { minHeight: 100, textAlignVertical: "top" },
+          options.multiline && { minHeight: 84, textAlignVertical: "top" },
         ]}
         secureTextEntry={options.secret}
         multiline={options.multiline}
@@ -174,82 +190,55 @@ export function SetupStep({ step }: { step: number }) {
     />
   );
   return (
-    <SafeAreaView style={{ flex: 1 }} edges={["top", "bottom"]}>
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
-        <ScrollView
+    <View style={{ flex: 1 }}>
+      <Animated.View style={{ flex: 1, opacity }}>
+        <FocusScrollView
           keyboardShouldPersistTaps="handled"
-          contentContainerStyle={[ui.page, { flexGrow: 1 }]}
+          contentContainerStyle={[ui.page, ui.centered]}
         >
-          <View
-            style={{
-              flexDirection: "row",
-              alignItems: "center",
-              justifyContent: "space-between",
-              gap: 16,
-            }}
-          >
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => (step ? router.back() : router.dismissTo("/"))}
-              style={{ minWidth: 48, paddingVertical: 12 }}
-            >
-              <Text style={ui.body}>{step ? "← Back" : "Close"}</Text>
-            </Pressable>
-            <View
-              accessibilityLabel={`Setup step ${step + 1} of 4`}
-              style={{ flexDirection: "row", gap: 7 }}
-            >
-              {routes.map((route, index) => (
-                <View
-                  key={route}
-                  style={{
-                    width: index === step ? 23 : 7,
-                    height: 7,
-                    borderRadius: 4,
-                    backgroundColor:
-                      index <= step ? colors.accent : colors.border,
-                  }}
-                />
-              ))}
-            </View>
-            <Text style={ui.note}>{step + 1} / 4</Text>
-          </View>
           <View style={ui.section}>
-            <Text accessibilityRole="header" style={ui.title}>
-              {titles[step]}
-            </Text>
-            <Text style={ui.body}>{hints[step]}</Text>
+            <View style={{ alignItems: "center", gap: 8 }}>
+              <AppIcon
+                name={
+                  (["workspace", "phone", "shield", "device"] as IconName[])[
+                    step
+                  ]
+                }
+                size={44}
+              />
+              <Text accessibilityRole="header" style={ui.title}>
+                {titles[step]}
+              </Text>
+              {isDevicePreview && (
+                <Text
+                  accessibilityLabel="UI preview. Calls and saving are disabled."
+                  style={ui.note}
+                >
+                  Preview
+                </Text>
+              )}
+            </View>
           </View>
-          {isDevicePreview && (
-            <Text style={ui.note}>
-              UI preview · no credentials needed, no calls or settings saved.
-            </Text>
-          )}
           {!!error && <Text style={ui.message}>{error}</Text>}
           {!ready ? (
             <Text style={ui.body}>Loading setup…</Text>
           ) : (
-            <View style={[ui.section, { flex: 1 }]}>
+            <View style={ui.section}>
               {step === 0 && (
                 <>
-                  {field("email", "Workspace email")}
+                  {field("email", "Email")}
                   {field("password", "Password", {
                     secret: true,
-                    placeholder: savedEmail
-                      ? "Saved · leave blank to keep"
-                      : "Workspace password",
+                    placeholder: savedEmail ? "•••••••• · saved" : "",
                   })}
                   {field("geminiKey", "Gemini API key", {
                     secret: true,
                     placeholder: savedEmail
-                      ? "Saved · leave blank to keep"
+                      ? "•••••••• · saved"
                       : "Paste your key",
                   })}
-                  <Text style={ui.note}>
-                    Credentials are encrypted on this phone.
-                  </Text>
                   <Button
-                    label="Open dashboard to create a workspace ↗"
+                    label="Create workspace ↗"
                     onPress={() =>
                       void Linking.openURL("https://linekeeper.web.app")
                     }
@@ -258,7 +247,7 @@ export function SetupStep({ step }: { step: number }) {
               )}
               {step === 1 && (
                 <>
-                  {field("businessName", "Business or owner name")}
+                  {field("businessName", "Business name")}
                   {select(
                     "language",
                     "Languages",
@@ -273,21 +262,6 @@ export function SetupStep({ step }: { step: number }) {
                       "Kannada",
                     ]),
                   )}
-                  {field("receptionistPrompt", "How should it answer?", {
-                    multiline: true,
-                  })}
-                  <Button
-                    label={
-                      reference
-                        ? "Hide business reference −"
-                        : "Add hours, services or FAQs +"
-                    }
-                    onPress={() => setReference(!reference)}
-                  />
-                  {reference &&
-                    field("knowledge", "Business reference", {
-                      multiline: true,
-                    })}
                   <Select
                     label="Incoming calls"
                     value={autoAnswer ? "on" : "off"}
@@ -297,32 +271,42 @@ export function SetupStep({ step }: { step: number }) {
                       { value: "on", label: "Auto-answer after audio test" },
                     ]}
                   />
+                  <Disclosure
+                    label="Instructions"
+                    expanded={reference}
+                    onPress={() => setReference(!reference)}
+                  />
+                  <BottomSheet
+                    visible={reference}
+                    title="Instructions"
+                    onClose={() => setReference(false)}
+                  >
+                    <>
+                      {field("receptionistPrompt", "Instructions", {
+                        multiline: true,
+                      })}
+                      {field("knowledge", "Hours, services & FAQs", {
+                        multiline: true,
+                      })}
+                    </>
+                  </BottomSheet>
                 </>
               )}
               {step === 2 && (
                 <>
-                  {field("allowlist", "Allowed outgoing numbers", {
+                  {field("allowlist", "Allowed numbers", {
                     multiline: true,
                     placeholder: "+919884116525",
                   })}
                   <Text style={ui.note}>
-                    Full international numbers, separated by commas. Empty means
-                    no outgoing calls.
+                    Comma-separated · blank blocks outgoing calls
                   </Text>
                   {select(
                     "dailyLimit",
-                    "Daily outgoing limit",
+                    "Daily limit",
                     [5, 10, 25, 50, 100].map((value) => ({
                       value: String(value),
                       label: `${value} calls`,
-                    })),
-                  )}
-                  {select(
-                    "maxCallSeconds",
-                    "Maximum call length",
-                    [1, 3, 5, 10].map((value) => ({
-                      value: String(value * 60),
-                      label: `${value} minutes`,
                     })),
                   )}
                   <View style={{ flexDirection: "row", gap: 14 }}>
@@ -332,7 +316,7 @@ export function SetupStep({ step }: { step: number }) {
                         "Call from",
                         Array.from({ length: 24 }, (_, hour) => ({
                           value: String(hour),
-                          label: `${String(hour).padStart(2, "0")}:00`,
+                          label: hourLabel(hour),
                         })),
                       )}
                     </View>
@@ -342,21 +326,30 @@ export function SetupStep({ step }: { step: number }) {
                         "Call until",
                         Array.from({ length: 24 }, (_, hour) => ({
                           value: String(hour + 1),
-                          label: `${String(hour + 1).padStart(2, "0")}:00`,
+                          label: hourLabel(hour + 1),
                         })),
                       )}
                     </View>
                   </View>
-                  <Button
-                    label={
-                      advanced
-                        ? "Hide advanced options −"
-                        : "Advanced options +"
-                    }
+                  <Disclosure
+                    label="Advanced"
+                    expanded={advanced}
                     onPress={() => setAdvanced(!advanced)}
                   />
-                  {advanced && (
+                  <BottomSheet
+                    visible={advanced}
+                    title="Advanced"
+                    onClose={() => setAdvanced(false)}
+                  >
                     <>
+                      {select(
+                        "maxCallSeconds",
+                        "Maximum call length",
+                        [1, 3, 5, 10].map((value) => ({
+                          value: String(value * 60),
+                          label: `${value} minutes`,
+                        })),
+                      )}
                       {select("simAccount", "SIM", [
                         { value: "0", label: "First SIM" },
                         { value: "1", label: "Second SIM" },
@@ -385,22 +378,15 @@ export function SetupStep({ step }: { step: number }) {
                       )}
                       {field("deviceId", "Device ID")}
                     </>
-                  )}
+                  </BottomSheet>
                 </>
               )}
               {step === 3 && (
                 <>
-                  <View style={ui.surface}>
-                    <Text style={ui.heading}>Phone permissions</Text>
-                    <Text style={ui.note}>
-                      {granted
-                        ? "Granted"
-                        : "Calls, phone state, microphone and notifications."}
-                    </Text>
+                  <View style={ui.accessRow}>
+                    <Text style={[ui.label, { flex: 1 }]}>Permissions</Text>
                     <Button
-                      label={
-                        granted ? "Review permissions" : "Allow permissions"
-                      }
+                      label={granted ? "Granted" : "Allow"}
                       disabled={busy || isDevicePreview}
                       onPress={() =>
                         void run(async () => {
@@ -411,17 +397,12 @@ export function SetupStep({ step }: { step: number }) {
                       }
                     />
                   </View>
-                  <View style={ui.surface}>
-                    <Text style={ui.heading}>Default phone app</Text>
-                    <Text style={ui.note}>
-                      {status.defaultDialer
-                        ? "Linekeeper is selected."
-                        : "Choose Linekeeper in the next screen."}
+                  <View style={ui.accessRow}>
+                    <Text style={[ui.label, { flex: 1 }]}>
+                      Default phone app
                     </Text>
                     <Button
-                      label={
-                        status.defaultDialer ? "Selected" : "Choose Linekeeper"
-                      }
+                      label={status.defaultDialer ? "Selected" : "Choose"}
                       disabled={busy || status.defaultDialer || isDevicePreview}
                       onPress={() =>
                         void run(async () => {
@@ -430,15 +411,17 @@ export function SetupStep({ step }: { step: number }) {
                       }
                     />
                   </View>
-                  <View style={ui.surface}>
-                    <Text style={ui.heading}>Background access</Text>
-                    <Text style={ui.note}>
-                      {status.batteryUnrestricted
-                        ? "Unrestricted"
-                        : "Choose Unrestricted to keep the agent available."}
-                    </Text>
+                  <View style={ui.accessRow}>
+                    <View style={{ flex: 1, gap: 4 }}>
+                      <Text style={ui.label}>Battery</Text>
+                      {!status.batteryUnrestricted && (
+                        <Text style={ui.note}>Choose Unrestricted</Text>
+                      )}
+                    </View>
                     <Button
-                      label="Open battery settings"
+                      label={
+                        status.batteryUnrestricted ? "Unrestricted" : "Open"
+                      }
                       disabled={busy || isDevicePreview}
                       onPress={() =>
                         void run(async () => {
@@ -447,19 +430,32 @@ export function SetupStep({ step }: { step: number }) {
                       }
                     />
                   </View>
-                  <Text style={ui.note}>
-                    Test SIM audio before unattended calls. Full-screen call
-                    access and updates are in Settings.
-                  </Text>
                 </>
               )}
             </View>
           )}
-          {!!message && (
-            <Text accessibilityLiveRegion="polite" style={ui.message}>
-              {message}
-            </Text>
-          )}
+        </FocusScrollView>
+      </Animated.View>
+      <View
+        style={{
+          width: "100%",
+          maxWidth: 440,
+          alignSelf: "center",
+          paddingHorizontal: 24,
+          paddingTop: 10,
+          paddingBottom: 12,
+          flexDirection: "row",
+          gap: 12,
+        }}
+      >
+        <View style={{ flex: 1 }}>
+          <Button
+            label={step ? "Back" : "Close"}
+            disabled={busy}
+            onPress={() => (step ? router.back() : router.dismissTo("/"))}
+          />
+        </View>
+        <View style={{ flex: 2 }}>
           <Button
             label={
               busy
@@ -467,15 +463,16 @@ export function SetupStep({ step }: { step: number }) {
                 : step === 2
                   ? "Save & continue"
                   : step === 3
-                    ? "Finish setup"
-                    : "Continue →"
+                    ? "Done"
+                    : "Continue"
             }
             primary
             disabled={!ready || busy}
             onPress={next}
           />
-        </ScrollView>
-      </KeyboardAvoidingView>
-    </SafeAreaView>
+        </View>
+      </View>
+      <FeedbackSheet message={message} onClose={() => setMessage("")} />
+    </View>
   );
 }

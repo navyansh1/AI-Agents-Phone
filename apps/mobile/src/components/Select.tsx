@@ -1,7 +1,7 @@
 import React, { useState } from "react";
-import { Modal, Pressable, ScrollView, Text, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
-import { Button, colors, ui } from "../ui";
+import { Pressable, Text, View } from "react-native";
+import { Chevron, colors, ui } from "../ui";
+import { BottomSheet } from "./BottomSheet";
 export type Option = { label: string; value: string };
 export default function Select({
   label,
@@ -19,7 +19,7 @@ export default function Select({
     ? options
     : [{ value, label: value }, ...options];
   return (
-    <View style={{ gap: 8 }}>
+    <View style={{ gap: 6 }}>
       <Text style={ui.label}>{label}</Text>
       <Pressable
         accessibilityRole="button"
@@ -28,71 +28,65 @@ export default function Select({
         onPress={() => setOpen(true)}
         style={[
           ui.input,
-          { flexDirection: "row", justifyContent: "space-between", gap: 10 },
+          {
+            justifyContent: "center",
+            alignItems: "center",
+            paddingHorizontal: 32,
+          },
         ]}
       >
-        <Text style={[ui.body, { color: colors.text, flex: 1 }]}>
+        <Text style={[ui.body, { color: colors.text, alignSelf: "stretch" }]}>
           {choices.find((option) => option.value === value)?.label}
         </Text>
-        <Text style={{ color: colors.muted }}>⌄</Text>
-      </Pressable>
-      <Modal
-        visible={open}
-        animationType="slide"
-        transparent
-        onRequestClose={() => setOpen(false)}
-      >
-        <View
-          style={{
-            flex: 1,
-            justifyContent: "flex-end",
-            backgroundColor: "#0008",
-          }}
-        >
-          <Pressable
-            style={{ flex: 1 }}
-            accessibilityLabel="Close options"
-            onPress={() => setOpen(false)}
-          />
-          <SafeAreaView
-            edges={["bottom"]}
-            style={{
-              maxHeight: "75%",
-              backgroundColor: colors.surface,
-              padding: 22,
-              borderTopLeftRadius: 16,
-              borderTopRightRadius: 16,
-              gap: 14,
-            }}
-          >
-            <Text accessibilityRole="header" style={ui.heading}>
-              {label}
-            </Text>
-            <ScrollView>
-              {choices.map((option) => (
-                <Pressable
-                  key={option.value}
-                  accessibilityRole="radio"
-                  accessibilityState={{ checked: option.value === value }}
-                  onPress={() => {
-                    onChange(option.value);
-                    setOpen(false);
-                  }}
-                  style={[ui.infoRow, { minHeight: 52 }]}
-                >
-                  <Text style={[ui.body, { color: colors.text, flex: 1 }]}>
-                    {option.label}
-                  </Text>
-                  {option.value === value && (
-                    <Text style={{ color: colors.accent }}>✓</Text>
-                  )}
-                </Pressable>
-              ))}
-            </ScrollView>
-            <Button label="Cancel" onPress={() => setOpen(false)} />
-          </SafeAreaView>
+        <View style={{ position: "absolute", right: 16 }}>
+          <Chevron expanded={open} />
         </View>
-      </Modal>
+      </Pressable>
+      <BottomSheet
+        visible={open}
+        title={label}
+        closeLabel="Cancel"
+        onClose={() => setOpen(false)}
+      >
+        {choices.map((option) => (
+          <Pressable
+            key={option.value}
+            accessibilityRole="radio"
+            accessibilityState={{ checked: option.value === value }}
+            onPress={() => {
+              onChange(option.value);
+              setOpen(false);
+            }}
+            style={[
+              ui.infoRow,
+              {
+                minHeight: 48,
+                borderRadius: 12,
+                paddingHorizontal: 28,
+                borderBottomWidth: 0,
+                backgroundColor:
+                  option.value === value ? "#2a5544" : "transparent",
+                justifyContent: "center",
+              },
+            ]}
+          >
+            <Text style={[ui.body, { color: colors.text, flex: 1 }]}>
+              {option.label}
+            </Text>
+            {option.value === value && (
+              <Text
+                style={{
+                  color: colors.accent,
+                  position: "absolute",
+                  right: 12,
+                }}
+              >
+                ✓
+              </Text>
+            )}
+          </Pressable>
+        ))}
+      </BottomSheet>
     </View>
   );
 }

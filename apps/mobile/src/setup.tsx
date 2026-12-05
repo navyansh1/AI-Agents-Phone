@@ -8,13 +8,14 @@ export const defaults = {
   email: "",
   password: "",
   geminiKey: "",
-  businessName: "My business",
+  businessName: "Linekeeper",
   language: "English and Tamil",
   voice: "Zephyr",
   liveModel: "gemini-3.8-live",
   summaryModel: "gemini-2.5-flash",
   allowlist: "",
-  knowledge: "",
+  knowledge:
+    "A personal phone assistant. No hours, prices or appointment availability have been provided. Take a message when details are unknown.",
   receptionistPrompt:
     "Greet the caller, answer using the reference, take a message and ask when to call back.",
   dailyLimit: "10",

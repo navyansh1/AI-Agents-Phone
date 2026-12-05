@@ -4,7 +4,6 @@ import {
   AppState,
   Linking,
   PermissionsAndroid,
-  ScrollView,
   Text,
   View,
 } from "react-native";
@@ -14,7 +13,11 @@ import Constants from "expo-constants";
 import { Agent, isDevicePreview, runtimePermissions } from "../agent";
 import { release } from "../release";
 import { Button, InfoRow, ui } from "../ui";
+import { ReachablePage } from "../components/ReachablePage";
+import { FeedbackSheet } from "../components/BottomSheet";
+import { useToast } from "../components/Toast";
 export default function SettingsScreen() {
+  const toast = useToast();
   const [grants, setGrants] = useState<Record<string, boolean>>({}),
     [status, setStatus] = useState<any>({}),
     [message, setMessage] = useState(""),
@@ -47,7 +50,8 @@ export default function SettingsScreen() {
   const run = async (fn: () => Promise<string | void>) => {
     setBusy(true);
     try {
-      setMessage((await fn()) || "Return here when you’re done.");
+      const result = await fn();
+      if (result) toast(result);
       await refresh();
     } catch (error) {
       setMessage(error instanceof Error ? error.message : String(error));
@@ -69,11 +73,9 @@ export default function SettingsScreen() {
     />
   );
   return (
-    <ScrollView contentContainerStyle={ui.page}>
+    <ReachablePage title="Settings">
       {isDevicePreview && (
-        <Text style={ui.note}>
-          UI preview · device controls need the Linekeeper APK.
-        </Text>
+        <Text style={ui.note}>Preview · device controls disabled</Text>
       )}
       <View style={ui.section}>
         <Text style={ui.heading}>App & updates</Text>
@@ -133,11 +135,8 @@ export default function SettingsScreen() {
               throw new Error("Finish the call and stop the agent first.");
             await Updates.reloadAsync();
           })}
-        <Text style={ui.note}>
-          Applying updates is blocked during calls or while the agent runs.
-        </Text>
         <Button
-          label={details ? "Hide update details −" : "Update details +"}
+          label={details ? "Update details −" : "Update details +"}
           onPress={() => setDetails(!details)}
         />
         {details && (
@@ -175,7 +174,7 @@ export default function SettingsScreen() {
             />
           ))}
         </View>
-        {button("Allow required permissions", async () => {
+        {button("Allow permissions", async () => {
           const results = await PermissionsAndroid.requestMultiple(
             runtimePermissions.map((item) => item.permission),
           );
@@ -225,7 +224,7 @@ export default function SettingsScreen() {
           await Agent.batterySettings();
         })}
         <Button
-          label={accessDetails ? "Hide setup notes −" : "Setup notes +"}
+          label={accessDetails ? "Setup help −" : "Setup help +"}
           onPress={() => setAccessDetails(!accessDetails)}
         />
         {accessDetails && (
@@ -247,11 +246,7 @@ export default function SettingsScreen() {
           </View>
         )}
       </View>
-      {!!message && (
-        <Text accessibilityLiveRegion="polite" style={ui.message}>
-          {message}
-        </Text>
-      )}
-    </ScrollView>
+      <FeedbackSheet message={message} onClose={() => setMessage("")} />
+    </ReachablePage>
   );
 }

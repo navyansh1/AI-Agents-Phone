@@ -1,15 +1,20 @@
 import React, { useCallback, useState } from "react";
 import { useFocusEffect } from "expo-router";
-import { Alert, ScrollView, Switch, Text, TextInput, View } from "react-native";
+import { Switch, Text, TextInput, View } from "react-native";
 import { Agent, isDevicePreview } from "../agent";
 import { Button, colors, ui } from "../ui";
+import { ReachablePage } from "../components/ReachablePage";
+import { BottomSheet, FeedbackSheet } from "../components/BottomSheet";
+import { useToast } from "../components/Toast";
 export default function Qualification() {
+  const toast = useToast();
   const [number, setNumber] = useState(""),
     [heardCaller, setHeardCaller] = useState(false),
     [heardAI, setHeardAI] = useState(false),
     [message, setMessage] = useState(""),
     [status, setStatus] = useState<any>({}),
-    [busy, setBusy] = useState(false);
+    [busy, setBusy] = useState(false),
+    [confirmCall, setConfirmCall] = useState(false);
   useFocusEffect(
     useCallback(() => {
       const check = () => {
@@ -26,11 +31,7 @@ export default function Qualification() {
     setBusy(true);
     try {
       const result = await fn();
-      setMessage(
-        typeof result === "string"
-          ? result
-          : "Requested. Check phone status below.",
-      );
+      toast(typeof result === "string" ? result : "Requested");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : String(error));
     } finally {
@@ -54,22 +55,12 @@ export default function Qualification() {
     </View>
   );
   return (
-    <ScrollView
-      keyboardShouldPersistTaps="handled"
-      contentContainerStyle={ui.page}
-    >
+    <ReachablePage title="Call audio">
+      {isDevicePreview && <Text style={ui.note}>Preview · calls disabled</Text>}
       <View style={ui.section}>
-        <Text style={ui.title}>Test both directions</Text>
-        <Text style={ui.body}>Use another phone with a consenting tester.</Text>
-      </View>
-      {isDevicePreview && (
-        <Text style={ui.note}>UI preview · calls are disabled in Expo Go.</Text>
-      )}
-      <View style={ui.section}>
-        <Text style={ui.heading}>1. Connect audio helper</Text>
+        <Text style={ui.heading}>Audio helper</Text>
         <Text style={ui.note}>
-          On your computer, run npm run bridge after saving phone setup. Repeat
-          after a reboot or APK update.
+          Run npm run bridge on your computer after setup or a phone reboot.
         </Text>
         <Button
           label="Check audio helper"
@@ -78,9 +69,9 @@ export default function Qualification() {
         />
       </View>
       <View style={ui.section}>
-        <Text style={ui.heading}>2. Make a test call</Text>
+        <Text style={ui.heading}>Test call</Text>
         <Text style={ui.note}>
-          Start the agent first. The number must be in your outgoing allowlist.
+          Use a consenting tester’s allowed number. Start the agent first.
         </Text>
         <TextInput
           accessibilityLabel="Test call number"
@@ -101,30 +92,18 @@ export default function Qualification() {
             !/^\+[1-9][0-9]{7,14}$/.test(number) ||
             !status.service
           }
-          onPress={() =>
-            Alert.alert("Place a real SIM call?", `Call ${number}?`, [
-              { text: "Cancel", style: "cancel" },
-              {
-                text: "Call",
-                onPress: () => {
-                  setHeardAI(false);
-                  setHeardCaller(false);
-                  void run(() => Agent.placeProbeCall(number));
-                },
-              },
-            ])
-          }
+          onPress={() => setConfirmCall(true)}
         />
         <Text style={ui.note}>{status.message || "Agent stopped"}</Text>
       </View>
       <View style={ui.section}>
-        <Text style={ui.heading}>3. Confirm the result</Text>
+        <Text style={ui.heading}>Result</Text>
         {confirmation(
-          "Transcript captured the tester’s words",
+          "Transcript captured the caller",
           heardCaller,
           setHeardCaller,
         )}
-        {confirmation("Tester clearly heard the AI voice", heardAI, setHeardAI)}
+        {confirmation("Caller heard the AI clearly", heardAI, setHeardAI)}
         <Button
           label="Confirm audio passed"
           disabled={
@@ -140,11 +119,27 @@ export default function Qualification() {
           Confirm only after a real two-way test. Retest after Android updates.
         </Text>
       </View>
-      {!!message && (
-        <Text accessibilityLiveRegion="polite" style={ui.message}>
-          {message}
+      <BottomSheet
+        visible={confirmCall}
+        title="Place a SIM call?"
+        closeLabel="Cancel"
+        onClose={() => setConfirmCall(false)}
+      >
+        <Text style={[ui.body, { color: colors.text, textAlign: "center" }]}>
+          {number}
         </Text>
-      )}
-    </ScrollView>
+        <Button
+          label="Call"
+          primary
+          onPress={() => {
+            setConfirmCall(false);
+            setHeardAI(false);
+            setHeardCaller(false);
+            void run(() => Agent.placeProbeCall(number));
+          }}
+        />
+      </BottomSheet>
+      <FeedbackSheet message={message} onClose={() => setMessage("")} />
+    </ReachablePage>
   );
 }

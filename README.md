@@ -7,7 +7,7 @@ An Expo / React Native Android phone agent, with a native Kotlin call runtime, G
 
 ## Status
 
-This is a development prototype. The dashboard is deployed; TypeScript checks, mobile lint, six core tests and the web production build pass. Android version 0.2.0 / build 3 completed in EAS cloud and installed successfully on the Samsung by ADB. Full Gemini calling, lock-screen acceptance and on-device OTA installation are still pending. Stock Android does not give a normal app access to cellular call audio. This project therefore includes an **experimental, authenticated, ADB-launched shell audio helper**, adapted from OpenLine's approach. It needs hardware testing on each exact phone/OS/carrier combination.
+This is a development prototype. The dashboard is deployed; TypeScript checks, mobile lint, six core tests and the web production build pass. Android version 0.2.0 / build 3 completed in EAS cloud and installed successfully on the Samsung by ADB. Full Gemini calling and lock-screen acceptance are still pending. The approved UI is published to Expo preview as OTA 5; on-device installation is not yet verified. Samsung currently rejects Linekeeper as the default Phone app, which blocks a full AI-call test; this may need a new APK. Stock Android does not give a normal app access to cellular call audio. This project therefore includes an **experimental, authenticated, ADB-launched shell audio helper**, adapted from OpenLine's approach. It needs hardware testing on each exact phone/OS/carrier combination.
 
 Direct inspection of the owner's Galaxy S25 FE (SM-S731U1) found Android 17/API 37, Exynos `erd9945`, arm64-v8a, a loaded BSNL SIM, shell capture/routing permissions, Telephony Rx/Tx devices, and a Samsung incall uplink profile supporting stereo PCM at 8/16/48 kHz. The helper converts Gemini's 24 kHz mono output to 48 kHz stereo. A standalone real-call probe initialized downlink capture and routed a spoken greeting through Telephony Tx (type 18). The remote listener confirmed clear audio. A second test muted the Samsung physical microphone during digital injection; the listener confirmed the echo disappeared. Capture returned 320,320 samples with nonzero signal. The app now includes scoped microphone muting and restoration. A full Gemini conversation and locked-screen acceptance are not yet tested. See [hardware results](artifacts/hardware-qualification.json).
 
@@ -15,7 +15,7 @@ Direct inspection of the owner's Galaxy S25 FE (SM-S731U1) found Android 17/API 
 
 <img src="docs/assets/linekeeper-logo.png" width="96" alt="Linekeeper logo" />
 
-The dashboard now opens directly to Calls, with Tasks, Devices and Settings. Workspace connection is an optional panel; private data still requires authentication. CSV import sits inside Tasks instead of a separate Campaigns feature. The logo renders white on a transparent surface. Both interfaces use locally bundled Allo fonts. The mobile redesign has a four-page setup flow, progress dots, slide navigation, dropdown choices and a compact home screen. It has loaded in Expo Go on the physical Samsung for review; OTA publication is held for the owner’s go-ahead. See [design notes](docs/DESIGN.md) and the [pending to-do list](docs/TODO.md).
+The dashboard now opens directly to Calls, with Tasks, Devices and Settings. Workspace connection is an optional panel; private data still requires authentication. CSV import sits inside Tasks instead of a separate Campaigns feature. The logo renders white on a transparent surface. Both interfaces use locally bundled, visibly rounded Allo fonts and Kubai icons. Mobile setup has four centered pages, left-aligned fields, fixed progress dots, gentle fades, reachable Back/Continue buttons, 12-hour times and Refero-style sheets/toasts. Instructions and Advanced open separately. An animated solar-flare gradient covers the dashboard and the mobile screens and sheets; branding is wordmark-only, field backgrounds are 90% opaque, and forms stay above the keyboard. The owner approved publication; OTA 5 is live on the preview channel. See [design notes](docs/DESIGN.md) and the [pending to-do list](docs/TODO.md).
 
 | Area                 | Completed / current state                                                                                                                          |
 | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -24,9 +24,11 @@ The dashboard now opens directly to Calls, with Tasks, Devices and Settings. Wor
 | Key incident         | Original Firebase client key revoked, replacement restricted to six Firebase APIs, runtime loading added, GitHub alert resolved                    |
 | App settings         | Separate Settings screen with permission status, Android access shortcuts, version, build, OTA sequence, update UUID, channel and runtime          |
 | Expo OTA             | Preview/production channels, fingerprint runtime compatibility, manual check/download/apply; reload blocked during calls or while agent is running |
-| Design               | Shared sage background, transparent white mark, Allo type, shorter copy; four-page mobile setup with progress dots and dropdowns                   |
+| Design               | Solar-flare gradient, wordmark branding, rounded Allo, larger Kubai icons, minimal copy, centered setup, Refero-style sheets, keyboard-safe forms |
 | Android build        | [APK ready](https://expo.dev/artifacts/eas/SFmBdZODQMx5TNpYsaxfe_191UOYZYII6gJDCQO8e0c.apk), version 0.2.0 / build 3; installed on Samsung by ADB  |
-| Remaining acceptance | UI review and OTA approval, Gemini conversation, incoming calls while locked, interruption/recovery and OTA on-device test                         |
+| Remaining acceptance | Default-phone eligibility, OTA 5 on device, Gemini conversation, incoming calls while locked, interruption/recovery                                 |
+
+A dedicated Gemini-only restricted key and workspace account were created privately. The Gemini 3.8 Live WebSocket accepted setup; that is not a completed cellular conversation. Both are now saved privately on the Samsung. Credentials are excluded from Git, APK assets and OTA bundles. Firebase is on pay-as-you-go billing; that does not by itself confirm Gemini paid-tier quotas. See [OTA release metadata](artifacts/ota-updates.json).
 
 This README records verified progress as changes are pushed. Build links are live; their pages are authoritative for queue/completion state. The working product name is **Linekeeper**. Build and install metadata are in [android-build.json](artifacts/android-build.json).
 
@@ -40,7 +42,7 @@ Human escalation currently offers a local **Human takeover — stop AI** button 
 - Dashboard: incoming/outgoing/failed counts, call details, transcripts, summaries, CSV export, tasks, contact CSV queues, settings, device heartbeat, charging/battery/internet status and remote stop.
 - Tamil/English/Hindi instructions, business reference, auto-answer option, local outgoing allowlist, daily limit, calling hours, call duration cap, bounded audio queues and expiring commands.
 - MCP stdio tools to list phones, request authorized calls, check tasks, read calls/transcripts and stop an agent.
-- The dashboard starts empty when disconnected. Sample calls appear only after choosing **View sample data** and are labelled.
+- The dashboard starts empty when disconnected. Sample calls appear only after choosing **Sample data** and are labelled.
 - Expo Go supports a clearly labelled, read-only UI preview; device operations still require the custom APK. No real keys are needed to review onboarding.
 - Settings for required runtime permissions, default-dialer role, full-screen calls, notifications and battery access; no unrelated contacts/SMS/storage permissions.
 - Expo OTA for compatible JavaScript and image changes. Native code and permission changes need a new APK. See [OTA guide](docs/UPDATES.md).

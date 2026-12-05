@@ -6,27 +6,37 @@ Updated 5 December 2026. Checked items mean observed completion. A source implem
 
 - [x] Cloud APK built: version 0.2.0, Android build 3.
 - [x] APK integrity checked and ADB installation/launch succeeded on the Samsung S25 FE.
-- [x] Mobile redesign implemented: four setup pages, progress dots, forward/back slides, dropdown selections, advanced disclosures, compact home and Settings.
-- [x] Allo assets bundled for app/web with the SIL Open Font License retained.
+- [x] Mobile redesign implemented: four centered setup pages, fixed progress dots, content fades, bottom navigation, dropdown sheets, optional instructions/advanced sheets, compact home and Settings.
+- [x] Rounded Allo assets bundled for app/web with the SIL Open Font License retained.
+- [x] Added Kubai icons, FeralUI Mint sky colours and the free Hazeglow web renderer; native gradient animation adds no native dependency.
+- [x] Reused owner Refero patterns for pills, selection sheets, error pop-ups and quiet confirmation toasts.
 - [x] Expo Go UI preview implemented with calling, credentials saving and device controls disabled.
 - [x] Preview loaded on the physical S25 FE; workspace and Android-access onboarding pages observed with Allo and progress dots. Direct LAN download failed; ADB reverse transport worked.
 - [x] Simplified dashboard implemented: Calls, Tasks, Devices, Settings; optional workspace panel; explicit sample data; CSV import inside Tasks.
 - [x] Exact Firebase site `linekeeper.web.app` created and added to Auth’s authorized domains.
 - [x] Verified canonical dashboard in Safari Personal: empty default, explicit sample data, failed-call filter (2/4), call details/transcript, Tasks CSV placement, connection modal/Escape and disabled settings save in preview.
 - [ ] Complete small-screen browser layout and keyboard-only drawer review.
-- [ ] Owner reviews the mobile preview on the Samsung and gives OTA go-ahead.
+- [x] Owner reviewed the Samsung preview and explicitly approved OTA publication.
 - [x] Current UI fingerprint matches build 3: `6e45ef1d41bf8b9e001cbb09f290570f8316d530`.
-- [ ] Publish the approved UI/asset update to preview.
-- [ ] Download/apply OTA on Samsung; verify version/build remain 0.2.0/3 and OTA sequence/UUID change.
+- [x] Published the approved UI to preview; OTA 3 added stronger haze, larger icons and thin clear borders. OTA 4 set 90% field backgrounds and receptionist defaults. OTA 5 added the solar-flare gradient, wordmark-only branding and keyboard-safe forms.
+- [x] Solar-flare dashboard deployed to linekeeper.web.app.
+- [ ] Longer fades and smooth movement when sections expand (requested, not started).
+- [ ] Download/apply OTA 5 on Samsung; verify the gradient and keyboard fix; verify version/build remain 0.2.0/3 and OTA sequence/UUID change.
 - [ ] Confirm an active agent/call blocks manual reload.
 
-OTA publication is intentionally held for the owner’s requested preview approval. The installed APK contains the prior UI until the approved compatible update arrives. Expo Go is a UI preview, not a SIM agent.
+OTA publication is approved and complete. Installation must be verified in the custom APK; Expo Go is a separate UI preview, not a SIM agent.
 
 ## Phone acceptance
 
-- [ ] Create the application workspace and enter its credentials plus a Gemini key privately on the APK.
+- [x] Created the workspace account and a dedicated Gemini-only restricted key in private local configuration.
+- [x] Verified Gemini 3.8 Live accepts an authenticated WebSocket setup (no SIM conversation started).
+- [x] Saved the private workspace credentials and Gemini key on the APK.
+- [x] Firebase pay-as-you-go billing verified.
+- [ ] Verify Gemini paid-tier access and quotas; Firebase billing alone does not guarantee them.
+- [ ] Fix default-phone eligibility: Samsung currently rejects Linekeeper as the default Phone app. May need manifest changes and a new cloud APK.
 - [ ] Grant runtime permissions, choose Linekeeper as default Phone app, allow full-screen calls and unrestricted battery access.
 - [ ] Bootstrap the authenticated ADB audio helper for the installed APK.
+- [x] SIM greeting playback and echo fix confirmed by the remote listener (standalone probe).
 - [ ] Make a full Gemini conversation to the authorized tester **+91 9884116525**; verify downlink transcription, uplink speech and no echo.
 - [ ] Check English/Tamil and a language switch during one call.
 - [ ] Check transcript order, timestamps, summary, call outcome and dashboard counts against the actual call.
@@ -40,7 +50,7 @@ OTA publication is intentionally held for the owner’s requested preview approv
 - [ ] Add/hold/merge carrier conference when supported. Current runtime rejects second calls and must be changed carefully. BSNL conference support requires a real three-phone test; do not call it a completed transfer.
 - [ ] Add phone-visible call history/task status if needed beyond the existing browser dashboard.
 - [ ] Qualify MCP owner/device enrollment and remote connector deployment; current adapter is desktop stdio. Siri integration is future work.
-- [ ] Evaluate the requested `react-native-screen-transitions`/Skia shader technique in a separate native build. Current APK has neither Skia nor Reanimated; its OTA uses existing Expo Router native slide transitions.
+- [ ] Evaluate the requested `react-native-screen-transitions`/Skia shader technique in a separate native build. Current APK has neither Skia nor Reanimated; its OTA uses the existing native Animated module and Expo Router fades, with a fixed onboarding frame.
 
 ## Before production use
 

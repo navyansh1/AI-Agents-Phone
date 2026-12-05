@@ -1,17 +1,47 @@
-import { Stack } from "expo-router";
-import { useReducedMotion } from "../../useReducedMotion";
+import React from "react";
+import { Stack, usePathname } from "expo-router";
+import { KeyboardAvoidingView, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { SetupProvider } from "../../setup";
+import { SetupProgress } from "../../components/SetupProgress";
+import { Wordmark } from "../../components/Wordmark";
+const routes = [
+  "/setup",
+  "/setup/receptionist",
+  "/setup/calling",
+  "/setup/access",
+];
 export default function SetupLayout() {
-  const reduced = useReducedMotion();
+  const path = usePathname();
+  const step = Math.max(0, routes.indexOf(path.replace(/\/$/, "")));
   return (
     <SetupProvider>
-      <Stack
-        screenOptions={{
-          headerShown: false,
-          animation: reduced ? "none" : "slide_from_right",
-          contentStyle: { backgroundColor: "transparent" },
-        }}
-      />
+      <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
+        <SafeAreaView style={{ flex: 1 }} edges={["top", "bottom"]}>
+          <View
+            style={{
+              height: 86,
+              paddingHorizontal: 20,
+              flexDirection: "row",
+              alignItems: "center",
+              justifyContent: "center",
+            }}
+          >
+            <View style={{ alignItems: "center", gap: 12 }}>
+              <Wordmark />
+              <SetupProgress step={step} />
+            </View>
+          </View>
+          <Stack
+            screenOptions={{
+              headerShown: false,
+              animation: "none",
+              gestureEnabled: false,
+              contentStyle: { backgroundColor: "transparent" },
+            }}
+          />
+        </SafeAreaView>
+      </KeyboardAvoidingView>
     </SetupProvider>
   );
 }

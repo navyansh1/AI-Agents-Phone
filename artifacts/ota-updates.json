@@ -1,0 +1,69 @@
+{
+  "channel": "preview",
+  "nativeVersion": "0.2.0",
+  "nativeBuild": "3",
+  "latestSequence": 5,
+  "updates": [
+    {
+      "id": "01a244f0-8961-7ceb-95f7-f25d76cd0c41",
+      "createdAt": "2026-12-05T06:42:24.225Z",
+      "group": "bb2b4518-8ebf-452d-92aa-42baace3a979",
+      "branch": "preview",
+      "message": "Centered setup, clearer buttons, Refero sheets and 12-hour time",
+      "runtimeVersion": "6e45ef1d41bf8b9e001cbb09f290570f8316d530",
+      "platform": "android",
+      "manifestPermalink": "https://u.expo.dev/update/01a244f0-8961-7ceb-95f7-f25d76cd0c41",
+      "isRollBackToEmbedded": false,
+      "gitCommitHash": "b359b0ac8519f0f582200403f6f0c3b18a168a9a"
+    },
+    {
+      "id": "01a244f2-17a8-7984-8de1-23942514dc06",
+      "createdAt": "2026-12-05T06:44:06.184Z",
+      "group": "ad3c66d1-364b-416e-8817-28bad71949be",
+      "branch": "preview",
+      "message": "Refine borders and enlarge icons in centered Linekeeper setup",
+      "runtimeVersion": "6e45ef1d41bf8b9e001cbb09f290570f8316d530",
+      "platform": "android",
+      "manifestPermalink": "https://u.expo.dev/update/01a244f2-17a8-7984-8de1-23942514dc06",
+      "isRollBackToEmbedded": false,
+      "gitCommitHash": "b359b0ac8519f0f582200403f6f0c3b18a168a9a"
+    },
+    {
+      "id": "01a244f4-f331-7661-a622-af865d3e89be",
+      "createdAt": "2026-12-05T06:47:13.457Z",
+      "group": "06be4d3b-397b-4c54-bb76-f28561476dc7",
+      "branch": "preview",
+      "message": "Visible Mint sky on every screen and sheet, slim clear borders, larger icons and 95-percent field backgrounds",
+      "runtimeVersion": "6e45ef1d41bf8b9e001cbb09f290570f8316d530",
+      "platform": "android",
+      "manifestPermalink": "https://u.expo.dev/update/01a244f4-f331-7661-a622-af865d3e89be",
+      "isRollBackToEmbedded": false,
+      "gitCommitHash": "b359b0ac8519f0f582200403f6f0c3b18a168a9a"
+    },
+    {
+      "id": "01a244fc-98ad-7a4b-9c8c-931d815c2fae",
+      "createdAt": "2026-12-05T06:55:34.573Z",
+      "group": "cd7b3916-7384-4dd7-a7bf-80769f829fda",
+      "branch": "preview",
+      "message": "90-percent field backgrounds and ready-to-use receptionist defaults",
+      "runtimeVersion": "6e45ef1d41bf8b9e001cbb09f290570f8316d530",
+      "platform": "android",
+      "manifestPermalink": "https://u.expo.dev/update/01a244fc-98ad-7a4b-9c8c-931d815c2fae",
+      "isRollBackToEmbedded": false,
+      "gitCommitHash": "b359b0ac8519f0f582200403f6f0c3b18a168a9a"
+    },
+    {
+      "id": "01a24509-23dd-76ae-a6be-9ef42b559ba2",
+      "createdAt": "2026-12-05T07:09:16.637Z",
+      "group": "961cc6e2-4d2f-4372-bd16-fca025904120",
+      "branch": "preview",
+      "message": "Solar flare, wordmark-only branding and keyboard-safe forms",
+      "runtimeVersion": "6e45ef1d41bf8b9e001cbb09f290570f8316d530",
+      "platform": "android",
+      "manifestPermalink": "https://u.expo.dev/update/01a24509-23dd-76ae-a6be-9ef42b559ba2",
+      "isRollBackToEmbedded": false,
+      "gitCommitHash": "b359b0ac8519f0f582200403f6f0c3b18a168a9a"
+    }
+  ],
+  "installation": "OTA 5 not yet verified on the Samsung"
+}

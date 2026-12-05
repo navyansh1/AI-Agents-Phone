@@ -1,13 +1,14 @@
 import React from "react";
+import { AppIcon, type IconName } from "./components/AppIcon";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 export const colors = {
-  background: "#101c18",
-  surface: "#192b23",
-  border: "#354a3e",
-  text: "#f0f4ec",
-  muted: "#b0c2b5",
-  accent: "#d5e8bd",
+  background: "#241e28",
+  surface: "#2c2330e6",
+  border: "#786575",
+  text: "#faf5f0",
+  muted: "#eee6df",
+  accent: "#f3d6b0",
   danger: "#efb4a9",
 };
 export function Button({
@@ -16,34 +17,89 @@ export function Button({
   disabled = false,
   primary = false,
   danger = false,
+  icon,
 }: {
   label: string;
   onPress?: () => void;
   disabled?: boolean;
   primary?: boolean;
   danger?: boolean;
+  icon?: IconName;
 }) {
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityState={{ disabled }}
       disabled={disabled}
       onPress={onPress}
       style={({ pressed }) => [
         ui.button,
         primary && ui.primary,
         danger && ui.dangerButton,
-        (disabled || pressed) && { opacity: disabled ? 0.4 : 0.75 },
+        disabled && { opacity: 0.4 },
+        pressed && !disabled && { opacity: 0.85, transform: [{ scale: 0.98 }] },
       ]}
     >
-      <Text
-        style={[
-          ui.buttonText,
-          primary && { color: colors.background },
-          danger && { color: colors.danger },
-        ]}
-      >
-        {label}
-      </Text>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+        {icon && (
+          <AppIcon
+            name={icon}
+            size={28}
+            tintColor={primary ? colors.background : undefined}
+          />
+        )}
+        <Text
+          style={[
+            ui.buttonText,
+            primary && { color: colors.background },
+            danger && { color: colors.danger },
+          ]}
+        >
+          {label}
+        </Text>
+      </View>
+    </Pressable>
+  );
+}
+export function Chevron({ expanded = false }: { expanded?: boolean }) {
+  return (
+    <View
+      accessible={false}
+      style={{
+        width: 7,
+        height: 7,
+        borderRightWidth: 1.5,
+        borderBottomWidth: 1.5,
+        borderColor: colors.text,
+        transform: [{ rotate: expanded ? "225deg" : "45deg" }],
+        margin: 4,
+      }}
+    />
+  );
+}
+export function Disclosure({
+  label,
+  expanded,
+  onPress,
+}: {
+  label: string;
+  expanded: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ expanded }}
+      onPress={onPress}
+      style={({ pressed }) => [
+        ui.button,
+        { borderRadius: 14, opacity: pressed ? 0.8 : 1 },
+      ]}
+    >
+      <Text style={ui.buttonText}>{label}</Text>
+      <View style={{ position: "absolute", right: 16 }}>
+        <Chevron expanded={expanded} />
+      </View>
     </Pressable>
   );
 }
@@ -58,66 +114,93 @@ export function InfoRow({ label, value }: { label: string; value: string }) {
   );
 }
 export const ui = StyleSheet.create({
-  page: { padding: 22, paddingBottom: 48, gap: 24 },
+  page: {
+    padding: 24,
+    paddingBottom: 32,
+    gap: 20,
+    width: "100%",
+    maxWidth: 440,
+    alignSelf: "center",
+  },
+  centered: { flexGrow: 1, justifyContent: "center", paddingBottom: 64 },
   title: {
     color: colors.text,
-    fontSize: 28,
+    fontSize: 20,
     fontFamily: "Allo-SemiBold",
-    lineHeight: 35,
+    lineHeight: 27,
   },
-  heading: { color: colors.text, fontSize: 19, fontFamily: "Allo-SemiBold" },
+  heading: {
+    color: colors.text,
+    fontSize: 17,
+    fontFamily: "Allo-SemiBold",
+    textAlign: "center",
+  },
   body: {
     color: colors.muted,
-    fontSize: 15,
+    fontSize: 14,
     fontFamily: "Allo",
-    lineHeight: 23,
+    lineHeight: 21,
   },
   note: {
     color: colors.muted,
-    fontSize: 13,
+    fontSize: 12,
     fontFamily: "Allo",
-    lineHeight: 20,
+    lineHeight: 18,
   },
-  section: { gap: 14 },
+  section: { gap: 12 },
   surface: {
     backgroundColor: colors.surface,
-    padding: 18,
+    padding: 14,
     borderRadius: 8,
-    gap: 14,
+    gap: 12,
+  },
+  accessRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    paddingVertical: 12,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.border,
   },
   divider: { height: StyleSheet.hairlineWidth, backgroundColor: colors.border },
   label: {
     color: colors.text,
     fontSize: 14,
     fontFamily: "Allo",
-    lineHeight: 20,
+    lineHeight: 18,
   },
   input: {
     color: colors.text,
-    fontSize: 16,
+    fontSize: 14,
     fontFamily: "Allo",
-    backgroundColor: "#132219",
-    borderColor: colors.border,
-    borderWidth: 1,
-    borderRadius: 6,
-    padding: 13,
+    backgroundColor: "#201e24e6",
+    borderColor: "#bdaab9",
+    borderWidth: 0.75,
+    borderRadius: 14,
+    padding: 11,
     minHeight: 48,
   },
   button: {
     minHeight: 48,
     paddingHorizontal: 16,
-    paddingVertical: 13,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 6,
+    paddingVertical: 11,
+    borderWidth: 0.75,
+    borderColor: "#bdaab9",
+    backgroundColor: "#332734",
+    borderRadius: 24,
     alignItems: "center",
     justifyContent: "center",
   },
-  primary: { backgroundColor: colors.accent, borderColor: colors.accent },
+  primary: {
+    backgroundColor: colors.accent,
+    borderColor: "#f3d6b0",
+    backgroundImage:
+      "linear-gradient(115deg, #f6d5a3 0%, #e5b09a 55%, #cfabc8 100%)",
+  },
   dangerButton: { borderColor: "#68463e" },
   buttonText: {
     color: colors.text,
-    fontSize: 15,
+    fontSize: 14,
     fontFamily: "Allo-SemiBold",
     textAlign: "center",
   },
@@ -142,5 +225,6 @@ export const ui = StyleSheet.create({
     fontFamily: "Allo",
     fontSize: 14,
     lineHeight: 21,
+    textAlign: "center",
   },
 });

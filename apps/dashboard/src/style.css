@@ -10,9 +10,9 @@
   color: #20352b;
   background: #f4f7f2;
   font-synthesis: none;
-  font-variation-settings: "ROND" 50;
+  font-variation-settings: "ROND" 90;
   font-optical-sizing: auto;
-  font-size: 15px;
+  font-size: 14px;
   --green: #1b4732;
   --line: #dfe6dc;
   --muted: #637366;
@@ -22,9 +22,7 @@
 }
 body {
   margin: 0;
-  background:
-    linear-gradient(#f4f7f2ed, #f4f7f2ed),
-    url("/sage-background.png") center/cover fixed;
+  background: #f3eee8;
 }
 button,
 input,
@@ -56,7 +54,7 @@ textarea,
 select {
   width: 100%;
   border: 1px solid #cdd8c9;
-  background: #fff;
+  background: #ffffffe6;
   border-radius: 5px;
   padding: 11px 12px;
   color: #20352b;
@@ -91,13 +89,13 @@ p {
   margin-top: 0;
 }
 h1 {
-  font-size: 29px;
+  font-size: 24px;
   letter-spacing: -0.8px;
   font-weight: 600;
   margin: 0;
 }
 h2 {
-  font-size: 19px;
+  font-size: 18px;
   font-weight: 600;
   letter-spacing: -0.3px;
   margin-bottom: 8px;
@@ -190,6 +188,7 @@ small {
 .shell {
   display: flex;
   min-height: 100vh;
+  isolation: isolate;
 }
 .sidebar {
   width: 228px;
@@ -199,9 +198,8 @@ small {
   flex-direction: column;
   padding: 30px 18px 20px;
   color: #cad8ca;
-  background:
-    linear-gradient(#13291ff5, #13291fef),
-    url("/sage-background.png") center/cover;
+  background: #142d22f2;
+  z-index: 2;
 }
 .brand {
   display: flex;
@@ -229,8 +227,9 @@ small {
   filter: brightness(0) invert(1);
 }
 .wordmark {
+  font-variation-settings: "ROND" 100;
   font-family: "Allo", sans-serif;
-  font-size: 27px;
+  font-size: 26px;
   font-weight: 600;
   letter-spacing: -0.8px;
   font-optical-sizing: auto;
@@ -376,7 +375,8 @@ main {
 .metric span {
   display: block;
   font-size: 13px;
-  color: #62745f;
+  color: #203b2d;
+  font-weight: 550;
   margin-bottom: 10px;
 }
 .metric strong {
@@ -619,7 +619,7 @@ td:first-child small {
   background: #a3b198;
 }
 .device h2 {
-  font-size: 19px;
+  font-size: 18px;
 }
 .device-facts {
   display: grid;
@@ -668,6 +668,9 @@ code {
 .settings {
   padding: 26px;
   max-width: 810px;
+}
+.settings > label:first-child {
+  margin-top: 0;
 }
 .settings > .section-heading {
   padding: 0;
@@ -850,6 +853,7 @@ code {
     padding-right: 13px;
   }
   .wordmark {
+    font-variation-settings: "ROND" 100;
     font-size: 25px;
   }
   main {
@@ -881,6 +885,7 @@ code {
     padding: 25px 12px;
   }
   .wordmark {
+    font-variation-settings: "ROND" 100;
     font-size: 22px;
   }
   .brand {
@@ -971,6 +976,7 @@ code {
     height: 32px;
   }
   .wordmark {
+    font-variation-settings: "ROND" 100;
     font-size: 26px;
   }
   nav {
@@ -1114,5 +1120,40 @@ code {
 @media (prefers-reduced-motion: reduce) {
   .t-modal {
     transition: none !important;
+  }
+}
+
+.portal-haze {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0.48;
+  background: #f3eee8;
+}
+.content {
+  transition: opacity 160ms ease-in-out;
+}
+.form-details {
+  border-top: 1px solid var(--line);
+  margin: 22px 0;
+  padding-top: 18px;
+}
+.form-details summary {
+  cursor: pointer;
+  font-weight: 550;
+}
+input::placeholder,
+textarea::placeholder {
+  color: #657667;
+  opacity: 1;
+}
+.content.page-changing {
+  opacity: 0;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .content {
+    transition: none;
   }
 }
