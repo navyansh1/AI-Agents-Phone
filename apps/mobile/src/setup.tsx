@@ -11,7 +11,7 @@ export const defaults = {
   businessName: "Linekeeper",
   language: "English, Hindi and Tamil",
   voice: "Zephyr",
-  liveModel: "gemini-3.8-live",
+  liveModel: "gemini-4-live",
   summaryModel: "gemini-3.8-flash",
   allowlist: "+919884116525",
   humanNumber: "",

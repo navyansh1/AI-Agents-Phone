@@ -17,6 +17,7 @@ import { Button, Disclosure, InfoRow, Reveal, colors, ui } from "../ui";
 import { ReachablePage } from "../components/ReachablePage";
 import { FeedbackSheet } from "../components/BottomSheet";
 import { useToast } from "../components/Toast";
+import { pricingNote } from "../pricing";
 
 type Access = {
   label: string;
@@ -185,6 +186,15 @@ export default function SettingsScreen() {
             </View>
           ))
         )}
+      </View>
+
+      <View style={ui.divider} />
+
+      <View style={ui.section}>
+        <Text style={ui.heading}>Cost</Text>
+        <Text style={ui.note}>
+          {pricingNote}. Gemini audio only; your SIM plan covers the call.
+        </Text>
       </View>
 
       <View style={ui.divider} />

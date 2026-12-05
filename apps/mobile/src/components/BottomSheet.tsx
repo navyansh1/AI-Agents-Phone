@@ -107,7 +107,7 @@ export function BottomSheet({
                 height: 4,
                 borderRadius: 2,
                 alignSelf: "center",
-                backgroundColor: "#719584",
+                backgroundColor: "#bdaab9",
               }}
             />
             <Text accessibilityRole="header" style={ui.heading}>

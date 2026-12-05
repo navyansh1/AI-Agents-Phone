@@ -42,6 +42,7 @@ import {
 } from "../../../packages/core";
 import { PortalHaze } from "./PortalHaze";
 import { Connectors } from "./Connectors";
+import { callCost, rupees } from "../../../packages/pricing";
 import { MotionOverlay } from "./MotionOverlay";
 import "./style.css";
 type Turn = { role: string; text: string; at: number; sequence: number };
@@ -502,10 +503,23 @@ function App() {
                 ["Incoming", stats.inbound],
                 ["Completed", stats.completed],
                 ["Didn’t connect", stats.failed],
+                [
+                  "Est. AI cost",
+                  rupees(
+                    calls.reduce(
+                      (sum, c) => sum + callCost(c.durationSeconds || 0),
+                      0,
+                    ),
+                  ),
+                ],
               ].map(([label, value]) => (
                 <div className="metric" key={label}>
                   <span>{label}</span>
-                  <strong>{Number(value).toLocaleString("en-IN")}</strong>
+                  <strong>
+                    {typeof value === "string"
+                      ? value
+                      : Number(value).toLocaleString("en-IN")}
+                  </strong>
                 </div>
               ))}
             </div>

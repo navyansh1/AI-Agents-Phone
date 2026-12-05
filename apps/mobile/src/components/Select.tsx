@@ -66,7 +66,7 @@ export default function Select({
                 paddingHorizontal: 28,
                 borderBottomWidth: 0,
                 backgroundColor:
-                  option.value === value ? "#2a5544" : "transparent",
+                  option.value === value ? "#f3d6b024" : "transparent",
                 justifyContent: "center",
               },
             ]}
