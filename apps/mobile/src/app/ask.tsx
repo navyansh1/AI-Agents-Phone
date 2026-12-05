@@ -5,7 +5,7 @@ import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 import * as Location from "expo-location";
 import { Screen } from "../components/Screen";
 import { BackArrow } from "../components/BackArrow";
-import { colors, ui } from "../ui";
+import { colors, ui, radius } from "../ui";
 import { api, needsUpdate, serverReady } from "../server";
 
 // Ask DialSonic: tell the phone what to do in plain words. The server agent finds places,
@@ -145,8 +145,8 @@ export default function Ask() {
 const s = StyleSheet.create({
   header: { height: 64, justifyContent: "center", alignItems: "center" },
   clear: { position: "absolute", right: 20 },
-  idea: { borderWidth: 0.75, borderColor: "#bdaab9", backgroundColor: "#332734", borderRadius: 16, padding: 14 },
-  bubble: { maxWidth: "86%", borderRadius: 18, paddingHorizontal: 14, paddingVertical: 10 },
+  idea: { borderWidth: 0.75, borderColor: "#bdaab9", backgroundColor: "#332734", borderRadius: radius.box, padding: 14 },
+  bubble: { maxWidth: "86%", borderRadius: radius.box, paddingHorizontal: 14, paddingVertical: 10 },
   mine: { alignSelf: "flex-end", backgroundColor: colors.accent, borderBottomRightRadius: 6 },
   theirs: { alignSelf: "flex-start", backgroundColor: "#332734", borderBottomLeftRadius: 6 },
   bar: { flexDirection: "row", alignItems: "flex-end", gap: 10, paddingHorizontal: 16, paddingBottom: 12, paddingTop: 6 },

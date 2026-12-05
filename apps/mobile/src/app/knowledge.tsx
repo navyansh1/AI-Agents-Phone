@@ -6,7 +6,7 @@ import * as FileSystem from "expo-file-system/legacy";
 import * as Sharing from "expo-sharing";
 import { ReachablePage } from "../components/ReachablePage";
 import { useToast } from "../components/Toast";
-import { Button, Collapse, colors, ui } from "../ui";
+import { Button, Collapse, colors, ui, radius } from "../ui";
 import { Agent } from "../agent";
 import { api, serverReady } from "../server";
 import { add, get, query, type Device } from "../workspace";
@@ -151,7 +151,7 @@ export default function Knowledge() {
                       {isImage && blob && (
                         <Image
                           source={{ uri: `data:${blob.mimeType};base64,${blob.data}` }}
-                          style={{ width: "100%", height: 220, borderRadius: 12 }}
+                          style={{ width: "100%", height: 220, borderRadius: radius.box }}
                           resizeMode="contain"
                           accessibilityLabel={f.name}
                         />

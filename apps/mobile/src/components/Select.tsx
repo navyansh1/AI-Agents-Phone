@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { Pressable, Text, View } from "react-native";
-import { Chevron, colors, ui } from "../ui";
+import { Chevron, colors, ui, radius } from "../ui";
 import { BottomSheet } from "./BottomSheet";
 export type Option = { label: string; value: string };
 export default function Select({
@@ -62,7 +62,7 @@ export default function Select({
               ui.infoRow,
               {
                 minHeight: 48,
-                borderRadius: 12,
+                borderRadius: radius.box,
                 paddingHorizontal: 28,
                 borderBottomWidth: 0,
                 backgroundColor:
