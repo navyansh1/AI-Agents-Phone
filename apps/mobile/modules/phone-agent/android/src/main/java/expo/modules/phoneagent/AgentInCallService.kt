@@ -72,7 +72,7 @@ class CallActivity : Activity() {
         if(call==null || call.state==Call.STATE_DISCONNECTED) { finish(); return }
         fun text(value: String,size: Float) = root.addView(TextView(this).apply { text=value; textSize=size; setTextColor(0xfff2f5f0.toInt()); setPadding(0,20,0,20) })
         fun button(label: String, action: () -> Unit) = root.addView(Button(this).apply { text=label; setOnClickListener { action() } })
-        text("LINEKEEPER",18f); text(call.details.handle?.schemeSpecificPart ?: "Unknown caller",30f)
+        text("DIALSONIC",18f); text(call.details.handle?.schemeSpecificPart ?: "Unknown caller",30f)
         text(if(call.state==Call.STATE_RINGING) "Incoming call" else "Call in progress",18f)
         if(call.state==Call.STATE_RINGING) button("Answer") { call.answer(VideoProfile.STATE_AUDIO_ONLY); render() }
         button("End call") { if(call.state==Call.STATE_RINGING) call.reject(false,null) else call.disconnect() }

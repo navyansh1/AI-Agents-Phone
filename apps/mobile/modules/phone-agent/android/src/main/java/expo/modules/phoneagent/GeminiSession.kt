@@ -81,6 +81,12 @@ Task: ${mission.take(3000)}"""
         socket?.send(JSONObject().put("realtimeInput",JSONObject().put("audio",JSONObject().put("mimeType","audio/pcm;rate=16000").put("data",base64))).toString())
     }
     override fun onFailure(ws: WebSocket, t: Throwable, response: Response?) { if (!closed) failed("Gemini connection failed (HTTP ${response?.code ?: 0}); check key, model, quota and internet") }
+    // Google closes with a reason (e.g. 1011 "prepayment credits are depleted"); onClosed only follows
+    // if we answer the close, so report it here or the call sits in silence.
+    override fun onClosing(ws: WebSocket, code: Int, reason: String) {
+        ws.close(1000, null)
+        if (!closed) failed("Gemini closed the session ($code): ${reason.take(160)}")
+    }
     override fun onClosed(ws: WebSocket, code: Int, reason: String) { if (!closed) failed("Gemini session closed ($code): ${reason.take(160)}") }
     fun close() { closed = true; socket?.close(1000,"Call ended"); socket = null; client.dispatcher.executorService.shutdown() }
 }

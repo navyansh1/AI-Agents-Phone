@@ -271,7 +271,7 @@ class AgentService : Service() {
         if (call != null && call !== c) return // never merge calls or bridge a second call
         call=c
         if (callId==null) {
-            callId=UUID.randomUUID().toString(); direction="inbound"; probeCall=false; startedAt=System.currentTimeMillis(); connectedAt=0; turns.clear()
+            callId=UUID.randomUUID().toString(); direction="inbound"; probeCall=false; startedAt=System.currentTimeMillis(); connectedAt=0; turns.clear(); lastError=""
             mission=cfg.optString("receptionistPrompt","Greet the caller, answer from the business reference, and take a message with callback details.")
             updateCall(mapOf("id" to callId!!,"deviceId" to cfg.getString("deviceId"),"to" to (c.details.handle?.schemeSpecificPart ?: "Unknown"),
                 "direction" to direction,"status" to "ringing","createdAt" to startedAt,"mission" to mission))
