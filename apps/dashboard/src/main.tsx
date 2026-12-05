@@ -12,7 +12,7 @@ import BatteryCharging from "kubai-icons-react/duotone/icons/battery-charging";
 import LogOut from "kubai-icons-react/duotone/icons/log-out";
 import Clock from "kubai-icons-react/duotone/icons/clock";
 import Shield from "kubai-icons-react/duotone/icons/shield";
-import { ArrowUpRight, ArrowDownLeft, Plus, X } from "lucide-react";
+import { MessageSquare, ArrowUpRight, ArrowDownLeft, Plus, X } from "lucide-react";
 import {
   onAuthStateChanged,
   signInWithEmailAndPassword,
@@ -101,7 +101,7 @@ function App() {
   const [language, setLanguage] = useState("English, Hindi and Tamil"),
     [knowledge, setKnowledge] = useState(""),
     [businessName, setBusinessName] = useState(""),
-    [autoAnswer, setAutoAnswer] = useState(false),
+    [autoAnswer, setAutoAnswer] = useState<boolean | undefined>(undefined),
     [dailyLimit, setDailyLimit] = useState(10),
     [startHour, setStartHour] = useState(9),
     [endHour, setEndHour] = useState(20);
@@ -352,11 +352,11 @@ function App() {
     {
       key: "direction",
       label: "Direction",
-      value: (c) => (c.direction === "inbound" ? "Incoming" : "Outgoing"),
+      value: (c) => (c.direction === "sms" ? "SMS sent" : c.direction === "inbound" ? "Incoming" : "Outgoing"),
       render: (c) => (
         <span className="direction">
-          {c.direction === "inbound" ? <ArrowDownLeft size={15} /> : <ArrowUpRight size={15} />}{" "}
-          {c.direction === "inbound" ? "Incoming" : "Outgoing"}
+          {c.direction === "sms" ? <MessageSquare size={15} /> : c.direction === "inbound" ? <ArrowDownLeft size={15} /> : <ArrowUpRight size={15} />}{" "}
+          {c.direction === "sms" ? "SMS sent" : c.direction === "inbound" ? "Incoming" : "Outgoing"}
         </span>
       ),
     },
@@ -579,7 +579,7 @@ function App() {
               </div>
               <div className="tabs">
                 {[
-                  ["all", "All calls"],
+                  ["all", "All activity"], ["sms", "SMS sent"],
                   ["inbound", "Incoming"],
                   ["outbound", "Outgoing"],
                   ["completed", "Completed"],
@@ -782,13 +782,10 @@ function App() {
                   />
                 </label>
               </details>
-              <label className="checkbox">
-                <input
-                  type="checkbox"
-                  checked={autoAnswer}
-                  onChange={(e) => setAutoAnswer(e.target.checked)}
-                />
-                Auto-answer after audio test
+              <label>Auto-answer after audio test
+                <select value={String(autoAnswer ?? "")} onChange={e => setAutoAnswer(e.target.value === "" ? undefined : e.target.value === "true")}>
+                  <option value="">Keep phone setting</option><option value="true">On</option><option value="false">Off</option>
+                </select>
               </label>
               <details className="form-details">
                 <summary>Calling limits</summary>
@@ -852,7 +849,7 @@ function App() {
                         businessName,
                         language,
                         knowledge,
-                        autoAnswer,
+                        ...(autoAnswer === undefined ? {} : {autoAnswer}),
                         dailyLimit,
                         startHour,
                         endHour,
@@ -862,6 +859,7 @@ function App() {
                       collection(db, `users/${user.uid}/commands`),
                       command,
                     );
+                    setAutoAnswer(undefined);
                     notify("Settings queued. Check Tasks for delivery.");
                   })
                 }
@@ -1037,7 +1035,7 @@ function App() {
             className="drawer"
             role="dialog"
             aria-modal="true"
-            aria-label="Call details"
+            aria-label={selected.direction === "sms" ? "Sent SMS" : "Call details"}
             onClick={(e) => e.stopPropagation()}
           >
             <button
@@ -1048,6 +1046,7 @@ function App() {
               <X />
             </button>
             <h2>{selected.to}</h2>
+            {selected.direction === "sms" ? <><h3>SMS sent</h3><small>{date(selected.createdAt)} · {time(selected.createdAt)}</small><p>{selected.summary}</p></> : <>
             <div className="call-meta">
               <span className={`badge ${selected.status}`}>
                 {selected.status.replaceAll("_", " ")}
@@ -1102,6 +1101,7 @@ function App() {
             >
               Create follow-up task
             </button>
+          </>}
           </aside>
         </div>
       )}

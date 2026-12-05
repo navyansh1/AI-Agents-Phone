@@ -1560,3 +1560,7 @@ tbody tr:hover {
 .col-filter label:hover { background: #f3d6b012; }
 .col-filter input[type="checkbox"] { width: 15px; height: 15px; margin: 0; flex: 0 0 auto; }
 .col-filter { left: 0; text-align: left; }
+.plum .turn strong, .plum .turn.agent strong { color: var(--accent); }
+.plum .turn, .plum .summary { background: #332734; color: #faf5f0; }
+.plum .primary svg { color: #241e28; }
+.plum select { color-scheme: dark; }
