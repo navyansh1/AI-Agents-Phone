@@ -111,6 +111,20 @@ class AgentService : Service() {
     private fun collection(name: String) = uid?.let { db?.collection("users")?.document(it)?.collection(name) }
     private fun device() = collection("devices")?.document(cfg.getString("deviceId"))
     fun reloadConfig() { cfg=Store.config(this) }
+    private fun e164(raw: String?): String? {
+        val d = raw?.filter { it.isDigit() || it == '+' } ?: return null
+        return when { d.matches(Regex("\\+[1-9][0-9]{7,14}")) -> d; d.length == 10 -> "+91$d"; d.length == 12 && d.startsWith("91") -> "+$d"; else -> null }
+    }
+    /** Books a follow-up call as a scheduled command; pump() only runs it once notBefore has passed. */
+    private fun scheduleCallback(minutes: Double, note: String) {
+        val to = e164(call?.details?.handle?.schemeSpecificPart) ?: run { appendTranscript("system","Callback not scheduled: unknown number"); return }
+        val due = System.currentTimeMillis() + minutes.toLong().coerceIn(1, 10080) * 60_000
+        val context = turns.takeLast(12).joinToString(" | ") { "${it["role"]}: ${it["text"]}" }.take(1500)
+        collection("commands")?.add(mapOf("deviceId" to cfg.getString("deviceId"), "type" to "call", "to" to to, "status" to "pending",
+            "mission" to "Call back as promised${if (note.isNotBlank()) ": ${note.take(300)}" else ""}. Earlier conversation (context only): $context".take(3000),
+            "createdAt" to System.currentTimeMillis(), "notBefore" to due, "expiresAt" to due + 15 * 60_000, "addToAllowlist" to true, "source" to "callback"))
+        appendTranscript("system","Callback scheduled for ${java.text.SimpleDateFormat("h:mm a", java.util.Locale.ENGLISH).format(java.util.Date(due))}")
+    }
     private fun humanNumber() = cfg.optString("humanNumber").trim().takeIf { it.matches(Regex("\\+[1-9][0-9]{7,14}")) }
     private fun handoff(reason: String) {
         val primary=call ?: return
@@ -185,7 +199,9 @@ class AgentService : Service() {
     }
     private fun pump() {
         if (processing) return
-        val next = pending.firstOrNull { callId == null || it.getString("type") == "stop" } ?: return
+        val now = System.currentTimeMillis()
+        // Scheduled commands (callbacks) wait until notBefore; tick() re-runs pump every 5 s.
+        val next = pending.firstOrNull { (callId == null || it.getString("type") == "stop") && (it.getLong("notBefore") ?: 0L) <= now } ?: return
         processing = true
         db!!.runTransaction { tx ->
             val fresh = tx.get(next.reference)
@@ -202,7 +218,7 @@ class AgentService : Service() {
                     "stop" -> { call?.disconnect(); d.reference.update("status","completed"); Store.enabled(this,false); stopSelf(); return@addOnSuccessListener }
                     "settings" -> {
                         val settings=d.get("settings") as? Map<*,*> ?: error("Settings missing")
-                        val allowed=setOf("businessName","language","knowledge","receptionistPrompt","autoAnswer","answerOnly","humanNumber","dailyLimit","startHour","endHour","liveModel","summaryModel","voice")
+                        val allowed=setOf("businessName","language","knowledge","receptionistPrompt","callPrompt","autoAnswer","answerOnly","humanNumber","dailyLimit","startHour","endHour","liveModel","summaryModel","voice")
                         for ((k,v) in settings) if(k is String && k in allowed) cfg.put(k,v)
                         check(cfg.optInt("dailyLimit") in 1..100 && cfg.optInt("startHour") in 0..23 && cfg.optInt("endHour") in 1..24 && cfg.optInt("startHour")<cfg.optInt("endHour")) { "Invalid limits or calling hours" }
                         check(cfg.optString("knowledge").length<=12000) { "Reference must be at most 12000 characters" }
@@ -321,9 +337,14 @@ class AgentService : Service() {
                     }
                     "send_dtmf" -> args.optString("digit").singleOrNull()?.takeIf { it in "0123456789*#" }?.let { call?.playDtmfTone(it); handler.postDelayed({call?.stopDtmfTone()},180) }
                     "transfer_to_human" -> if(humanNumber()!=null) handler.postDelayed({ handoff(args.optString("reason")) },1200)
+                    "schedule_callback" -> scheduleCallback(args.optDouble("minutes",5.0), args.optString("note"))
                 }
             }
-            if(name=="transfer_to_human") JSONObject().put("status",if(humanNumber()!=null) "connecting" else "unavailable") else null })
+            when(name) {
+                "transfer_to_human" -> JSONObject().put("status",if(humanNumber()!=null) "connecting" else "unavailable")
+                "schedule_callback" -> JSONObject().put("scheduled",true).put("inMinutes",args.optDouble("minutes",5.0).toInt().coerceIn(1,10080))
+                else -> null
+            } })
         live=session
         b.start({ session.input(it) },{ error -> handler.post { fail(error) } })
         session.start()
