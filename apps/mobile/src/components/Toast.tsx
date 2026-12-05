@@ -72,7 +72,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
               paddingVertical: 14,
               backgroundColor: "#173e30",
               borderWidth: 0.75,
-              borderColor: "#91b5a3",
+              borderColor: "#bdaab9",
               borderRadius: 28,
             }}
           >

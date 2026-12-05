@@ -19,6 +19,7 @@ import { useReducedMotion } from "../useReducedMotion";
 import { BottomSheet, FeedbackSheet } from "./BottomSheet";
 import { FocusScrollView } from "./FocusScrollView";
 import { SETUP_HEADER_HEIGHT, useSetupScroll } from "./SetupScroll";
+import { pricingNote } from "../pricing";
 const routes = [
   "/setup",
   "/setup/receptionist",
@@ -389,13 +390,14 @@ export function SetupStep({ step }: { step: number }) {
                         "liveModel",
                         "Live model",
                         choices([
-                          "gemini-3.8-live",
                           "gemini-4-live",
+                          "gemini-3.8-live",
                           "gemini-3.8-live-extended-thinking",
                           "gemini-3.1-flash-live-preview",
                           "gemini-2.5-flash-native-audio-latest",
                         ]),
                       )}
+                      <Text style={ui.note}>{pricingNote}</Text>
                       {select(
                         "summaryModel",
                         "Summary model",
