@@ -26,7 +26,7 @@ export function ReachablePage({
         </View>
         <FocusScrollView
           keyboardShouldPersistTaps="handled"
-          contentContainerStyle={[ui.page, ui.centered]}
+          contentContainerStyle={ui.page}
         >
           {children}
         </FocusScrollView>

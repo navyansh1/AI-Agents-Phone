@@ -168,6 +168,11 @@ export default function SettingsScreen() {
             </View>
           ),
         )}
+        <InfoRow label="Phone" value={status.model || "…"} />
+        {!!status.message && status.message !== "Not started" && <Text style={ui.note}>{status.message}</Text>}
+        <Link href="/qualification" asChild>
+          <Button label="Test call" icon="phone" leading />
+        </Link>
         <Text style={ui.note}>On Samsung, also add DialSonic to Never sleeping apps.</Text>
       </Group>
 
@@ -201,7 +206,7 @@ export default function SettingsScreen() {
 
       <Group label="Updates" icon="settings">
         <UpdateCard version={version} />
-        <InfoRow label="Update ID" value={Updates.updateId || "Bundled"} />
+        <InfoRow label="Update ID" value={(Updates.updateId || "Bundled").slice(0, 8)} />
         <InfoRow label="Channel" value={Updates.channel || "Preview"} />
         <InfoRow label="Runtime" value={(Updates.runtimeVersion || "dev").slice(0, 12)} />
       </Group>
@@ -248,7 +253,7 @@ function Group({ label, icon, startOpen = false, children }: { label: string; ic
     <View style={{ gap: 4 }}>
       <Disclosure label={label} icon={icon} expanded={open} onPress={() => setOpen(!open)} />
       <Collapse open={open}>
-        <View style={{ gap: 12, paddingTop: 8, paddingHorizontal: 4 }}>{children}</View>
+        <View style={{ gap: 12, paddingTop: 8 }}>{children}</View>
       </Collapse>
     </View>
   );

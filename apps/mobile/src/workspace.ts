@@ -95,6 +95,10 @@ export function when(t: number) {
   if (d.toDateString() === today.toDateString()) return clock;
   return `${d.getDate()} ${months[d.getMonth()]}, ${clock}`;
 }
+/** Model summaries come back as Markdown; show them as plain text. */
+export const plain = (text = "") => text.replace(/\*\*|__|`|^#+\s*/gm, "").replace(/^\s*[-*]\s+/gm, "").trim();
+/** +919884116525 → +91 98841 16525 (other countries unchanged). */
+export const pretty = (n = "") => (/^\+91\d{10}$/.test(n) ? `+91 ${n.slice(3, 8)} ${n.slice(8)}` : n);
 export function day(t: number) {
   const d = new Date(t);
   return `${d.getDate()} ${months[d.getMonth()]}`;
