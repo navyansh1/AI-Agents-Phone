@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
 import { Agent } from "./agent";
+import { normaliseList } from "./components/PhoneInput";
 import firebase from "../../../config/firebase.json";
 import androidFirebase from "../../../config/android-firebase.json";
 import portal from "../../../config/portal.json";
@@ -14,7 +15,7 @@ export const defaults = {
   liveModel: "gemini-4-live",
   summaryModel: "gemini-3.8-flash",
   allowlist: "+919884116525",
-  humanNumber: "",
+  humanNumber: "+919884116525",
   answerOnly: "",
   knowledge:
     "A personal phone assistant. No hours, prices or appointment availability have been provided. Take a message when details are unknown.",
@@ -80,6 +81,8 @@ export function SetupProvider({ children }: { children: React.ReactNode }) {
       JSON.stringify({
         ...form,
         email: form.email.trim(),
+        allowlist: normaliseList(form.allowlist),
+        answerOnly: normaliseList(form.answerOnly),
         dailyLimit: Number(form.dailyLimit),
         maxCallSeconds: Number(form.maxCallSeconds),
         startHour: Number(form.startHour),
