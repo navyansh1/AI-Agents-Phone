@@ -216,9 +216,17 @@ export const ui = StyleSheet.create({
   centered: { flexGrow: 1, justifyContent: "center", paddingBottom: 64 },
   title: {
     color: colors.text,
-    fontSize: 20,
-    fontFamily: "Allo-SemiBold",
-    lineHeight: 27,
+    fontSize: 28,
+    fontFamily: "Serif",
+    lineHeight: 34,
+    letterSpacing: 0.2,
+  },
+  display: {
+    color: colors.text,
+    fontSize: 52,
+    fontFamily: "Serif-Italic",
+    lineHeight: 58,
+    textAlign: "center",
   },
   heading: {
     color: colors.text,

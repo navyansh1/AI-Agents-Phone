@@ -94,7 +94,7 @@ export default function App() {
         )}
         <View style={[ui.section, { alignItems: "stretch" }]}>
           <AgentOrb state={status.callActive ? "call" : status.service ? "on" : "off"} />
-          <Text style={[ui.title, { textAlign: "center", fontSize: 22 }]}>
+          <Text style={ui.display}>
             {status.callActive
               ? "On a call"
               : status.service
@@ -196,5 +196,5 @@ const s = StyleSheet.create({
   },
   dot: { height: 8, width: 8, borderRadius: 4, backgroundColor: "#8a7a85" },
   needs: { flexDirection: "row", alignItems: "center", gap: 14, paddingVertical: 12, borderWidth: 1, borderColor: colors.accent },
-  needsCount: { color: colors.accent, fontFamily: "Allo-Bold", fontSize: 24, minWidth: 24, textAlign: "center" },
+  needsCount: { color: colors.accent, fontFamily: "Serif-Italic", fontSize: 34, minWidth: 24, textAlign: "center" },
 });

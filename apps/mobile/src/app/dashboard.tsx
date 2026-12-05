@@ -448,7 +448,7 @@ const s = StyleSheet.create({
   status: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, marginTop: -8 },
   dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.border },
   strip: { ...StyleSheet.flatten(ui.surface), flexDirection: "row", justifyContent: "space-around", paddingVertical: 12 },
-  statValue: { color: colors.text, fontFamily: "Allo-Bold", fontSize: 22, textAlign: "center" },
+  statValue: { color: colors.text, fontFamily: "Serif", fontSize: 30, textAlign: "center" },
   dotOn: { backgroundColor: colors.accent },
   tabs: {
     flexDirection: "row",
@@ -467,7 +467,7 @@ const s = StyleSheet.create({
   tabTextOn: { color: colors.background },
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
   metric: { ...StyleSheet.flatten(ui.surface), flexBasis: "47%", flexGrow: 1, gap: 4 },
-  metricValue: { color: colors.text, fontFamily: "Allo-Bold", fontSize: 22 },
+  metricValue: { color: colors.text, fontFamily: "Serif", fontSize: 32 },
   row: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 10 },
   rowRule: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
   number: { color: colors.text, fontFamily: "Allo-SemiBold", fontSize: 15 },

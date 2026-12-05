@@ -13,6 +13,9 @@ export default function RootLayout() {
     Allo: require("../../assets/fonts/Allo-Rounded-Regular.ttf"),
     "Allo-SemiBold": require("../../assets/fonts/Allo-Rounded-SemiBold.ttf"),
     "Allo-Bold": require("../../assets/fonts/Allo-Rounded-Bold.ttf"),
+    // Editorial display face for titles, status and numbers (SIL OFL).
+    Serif: require("../../assets/fonts/InstrumentSerif-Regular.ttf"),
+    "Serif-Italic": require("../../assets/fonts/InstrumentSerif-Italic.ttf"),
   });
   const reduced = useReducedMotion();
   return (

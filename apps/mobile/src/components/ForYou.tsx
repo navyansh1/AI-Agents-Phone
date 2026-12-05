@@ -184,7 +184,7 @@ function Action({ label, onPress, primary = false }: { label: string; onPress: (
 
 const s = StyleSheet.create({
   hero: { alignItems: "center", paddingVertical: 6 },
-  heroCount: { color: colors.accent, fontFamily: "Allo-Bold", fontSize: 44, lineHeight: 50 },
+  heroCount: { color: colors.accent, fontFamily: "Serif-Italic", fontSize: 64, lineHeight: 70 },
   card: { ...StyleSheet.flatten(ui.surface), borderLeftWidth: 3, gap: 6 },
   kind: { fontFamily: "Allo-SemiBold", fontSize: 12, letterSpacing: 0.6, textTransform: "uppercase" },
   number: { color: colors.text, fontFamily: "Allo-SemiBold", fontSize: 18 },
