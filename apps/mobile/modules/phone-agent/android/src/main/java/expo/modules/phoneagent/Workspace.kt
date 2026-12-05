@@ -37,6 +37,13 @@ object Workspace {
         return FirebaseFirestore.getInstance(a).collection("users").document(user.uid)
     }
 
+    /** Firebase ID token so app screens (shipped by OTA) can call the DialSonic server, e.g. knowledge uploads. */
+    fun idToken(c: Context): String {
+        base(c)
+        val user = FirebaseAuth.getInstance(app(c)).currentUser ?: error("Not signed in")
+        return Tasks.await(user.getIdToken(false), 30, TimeUnit.SECONDS).token ?: error("No token")
+    }
+
     private fun clean(path: String): String {
         require(path.matches(Regex("[\\w-]+(/[\\w-]+)*"))) { "Invalid workspace path" }
         return path

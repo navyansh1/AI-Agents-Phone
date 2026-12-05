@@ -83,6 +83,7 @@ class PhoneAgentModule : Module() {
         AsyncFunction("workspaceQuery") { path: String, orderBy: String?, descending: Boolean, limit: Int, field: String?, value: String? ->
             Workspace.query(context, path, orderBy, descending, limit, field, value)
         }
+        AsyncFunction("idToken") { Workspace.idToken(context) }
         AsyncFunction("workspaceGet") { path: String -> Workspace.get(context, path) }
         AsyncFunction("workspaceAdd") { path: String, json: String -> Workspace.add(context, path, json) }
         AsyncFunction("workspaceUpdate") { path: String, json: String -> Workspace.update(context, path, json) }

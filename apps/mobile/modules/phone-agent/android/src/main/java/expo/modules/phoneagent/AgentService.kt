@@ -48,6 +48,12 @@ class AgentService : Service() {
     private var lastHeartbeat = 0L
     private var silenceDeadline = 0L
     private var sourceCommand: String? = null
+    // Owner mode, knowledge base, server skills and token usage (see GeminiSession).
+    private var knowledgeText = ""
+    private var ownerTools = org.json.JSONArray(); private var callerTools = org.json.JSONArray(); private var toolsFetchedAt = 0L
+    private var usageLast: JSONObject? = null; private var usageMessages = 0
+    private var ownerCall = false
+    private val http = OkHttpClient.Builder().callTimeout(25, TimeUnit.SECONDS).build()
     // Human handoff: a second outgoing call to the owner, merged into a conference with the caller.
     @Volatile var expectingHandoff = false
     private var handoffCall: Call? = null
@@ -98,6 +104,8 @@ class AgentService : Service() {
                         if (snapshot == null || snapshot.metadata.isFromCache) return@addSnapshotListener
                         pending = snapshot.documents.sortedBy { d -> d.getLong("createdAt") ?: 0L }; pump()
                     }
+                collection("knowledge")?.document("compiled")?.addSnapshotListener { snap, _ -> knowledgeText = snap?.getString("text") ?: "" }
+                refreshTools()
                 heartbeat(); signInDelay=5000L
                 callId?.let { updateCall(mapOf("id" to it,"deviceId" to cfg.getString("deviceId"),"direction" to direction,"createdAt" to startedAt,"mission" to mission,
                     "to" to (call?.details?.handle?.schemeSpecificPart ?: "Unknown"))) }
@@ -124,6 +132,42 @@ class AgentService : Service() {
             "mission" to "Call back as promised${if (note.isNotBlank()) ": ${note.take(300)}" else ""}. Earlier conversation (context only): $context".take(3000),
             "createdAt" to System.currentTimeMillis(), "notBefore" to due, "expiresAt" to due + 15 * 60_000, "addToAllowlist" to true, "source" to "callback"))
         appendTranscript("system","Callback scheduled for ${java.text.SimpleDateFormat("h:mm a", java.util.Locale.ENGLISH).format(java.util.Date(due))}")
+    }
+    private fun relay() = cfg.optString("relayUrl").ifBlank { "https://linekeeper-mcp-504093129095.asia-south1.run.app" }
+    private fun idToken(): String? = runCatching {
+        com.google.android.gms.tasks.Tasks.await(FirebaseAuth.getInstance(FirebaseApp.getInstance("linekeeper")).currentUser!!.getIdToken(false), 15, TimeUnit.SECONDS).token
+    }.getOrNull()
+    private fun ownerNumbers() = (cfg.optString("ownerNumbers").split(',') + listOf(cfg.optString("humanNumber"))).mapNotNull { e164(it.trim()) }.toSet()
+    /** Server skill list for owner and caller sessions; failures keep the last good list. */
+    private fun refreshTools() {
+        toolsFetchedAt = System.currentTimeMillis()
+        Thread { runCatching {
+            val token = idToken() ?: return@runCatching
+            http.newCall(Request.Builder().url(relay() + "/tools").header("Authorization", "Bearer $token").build()).execute().use { r ->
+                check(r.isSuccessful); val o = JSONObject(r.body!!.string())
+                ownerTools = o.optJSONArray("owner") ?: ownerTools; callerTools = o.optJSONArray("caller") ?: callerTools
+            }
+        } }.start()
+    }
+    private fun lastLocation(): String? = runCatching {
+        val lm = getSystemService(android.location.LocationManager::class.java)
+        listOf(android.location.LocationManager.NETWORK_PROVIDER, android.location.LocationManager.GPS_PROVIDER)
+            .mapNotNull { lm.getLastKnownLocation(it) }.maxByOrNull { it.time }?.let { "${it.latitude},${it.longitude}" }
+    }.getOrNull()
+    /** Runs a server skill for the live call and returns its JSON to Gemini. */
+    private fun backendTool(name: String, args: JSONObject, respond: (JSONObject) -> Unit) {
+        val body = JSONObject().put("name", name).put("args", args).put("deviceId", cfg.optString("deviceId")).put("callId", callId ?: "")
+            .put("callNumber", e164(call?.details?.handle?.schemeSpecificPart) ?: "").put("owner", ownerCall).put("location", lastLocation() ?: "")
+        Thread {
+            val result = runCatching {
+                val token = idToken() ?: error("Not signed in")
+                http.newCall(Request.Builder().url(relay() + "/tool").header("Authorization", "Bearer $token")
+                    .post(body.toString().toRequestBody("application/json".toMediaType())).build()).execute().use { r ->
+                    JSONObject(r.body?.string()?.ifBlank { "{}" } ?: "{}").also { if (!r.isSuccessful && !it.has("error")) it.put("error", "Skill failed (${r.code})") }
+                }
+            }.getOrElse { JSONObject().put("error", it.message ?: "Skill unavailable") }
+            respond(result)
+        }.start()
     }
     private fun humanNumber() = cfg.optString("humanNumber").trim().takeIf { it.matches(Regex("\\+[1-9][0-9]{7,14}")) }
     private fun handoff(reason: String) {
@@ -189,6 +233,7 @@ class AgentService : Service() {
     }
     private fun tick() {
         val now=System.currentTimeMillis()
+        if (uid != null && now - toolsFetchedAt > 15 * 60_000) refreshTools()
         if (now-lastHeartbeat>60000) { lastHeartbeat=now; heartbeat() }
         bridge?.keepAlive()
         if (callId != null && call == null && dialDeadline>0 && now>dialDeadline) finish("failed", "No Telecom call appeared after dialing")
@@ -218,7 +263,7 @@ class AgentService : Service() {
                     "stop" -> { call?.disconnect(); d.reference.update("status","completed"); Store.enabled(this,false); stopSelf(); return@addOnSuccessListener }
                     "settings" -> {
                         val settings=d.get("settings") as? Map<*,*> ?: error("Settings missing")
-                        val allowed=setOf("businessName","language","knowledge","receptionistPrompt","callPrompt","autoAnswer","answerOnly","humanNumber","dailyLimit","startHour","endHour","liveModel","summaryModel","voice")
+                        val allowed=setOf("businessName","language","knowledge","receptionistPrompt","callPrompt","ownerPrompt","ownerNumbers","autoAnswer","answerOnly","humanNumber","dailyLimit","startHour","endHour","liveModel","summaryModel","voice")
                         for ((k,v) in settings) if(k is String && k in allowed) cfg.put(k,v)
                         check(cfg.optInt("dailyLimit") in 1..100 && cfg.optInt("startHour") in 0..23 && cfg.optInt("endHour") in 1..24 && cfg.optInt("startHour")<cfg.optInt("endHour")) { "Invalid limits or calling hours" }
                         check(cfg.optString("knowledge").length<=12000) { "Reference must be at most 12000 characters" }
@@ -288,7 +333,8 @@ class AgentService : Service() {
         call=c
         if (callId==null) {
             callId=UUID.randomUUID().toString(); direction="inbound"; probeCall=false; startedAt=System.currentTimeMillis(); connectedAt=0; turns.clear(); lastError=""
-            mission=cfg.optString("receptionistPrompt","Greet the caller, answer from the business reference, and take a message with callback details.")
+            mission=if (e164(c.details.handle?.schemeSpecificPart) in ownerNumbers()) "The owner is calling. Help with whatever they ask."
+                else cfg.optString("receptionistPrompt","Greet the caller, answer from the business reference, and take a message with callback details.")
             updateCall(mapOf("id" to callId!!,"deviceId" to cfg.getString("deviceId"),"to" to (c.details.handle?.schemeSpecificPart ?: "Unknown"),
                 "direction" to direction,"status" to "ringing","createdAt" to startedAt,"mission" to mission))
             val from=c.details.handle?.schemeSpecificPart ?: ""
@@ -323,28 +369,39 @@ class AgentService : Service() {
         wake=getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK,"linekeeper:call").apply { acquire(16*60*1000L) }
         val b=Bridge(this); bridge=b
         silenceDeadline=System.currentTimeMillis()+20000
-        val session=GeminiSession(cfg,mission,{ data -> runCatching { b.play(data) }.onFailure { handler.post { fail("Audio playback failed") } } },
+        ownerCall = e164(call?.details?.handle?.schemeSpecificPart) in ownerNumbers()
+        usageLast = null; usageMessages = 0
+        val sessionCfg = JSONObject(cfg.toString()).put("knowledgeBase", knowledgeText).put("ownerMode", ownerCall)
+            .put("remoteTools", if (ownerCall) ownerTools else callerTools)
+        val native = setOf("hang_up","opt_out","send_dtmf","transfer_to_human","schedule_callback")
+        val session=GeminiSession(sessionCfg,mission,{ data -> runCatching { b.play(data) }.onFailure { handler.post { fail("Audio playback failed") } } },
             { runCatching { b.clear() } },{ role,text -> handler.post { appendTranscript(role,text) } },
             { handler.post { silenceDeadline=0; Store.status(this,"AI session connected") } },
             { error -> handler.post { fail(error) } },
-            { name,args -> handler.post {
-                when(name) {
-                    "hang_up" -> handler.postDelayed({ call?.disconnect() },1500)
-                    "opt_out" -> {
-                        val number=call?.details?.handle?.schemeSpecificPart ?: ""
-                        cfg.put("optOuts",(cfg.optString("optOuts").split(',')+number).filter { it.isNotBlank() }.distinct().joinToString(","))
-                        Store.save(this,cfg.toString()); collection("optOuts")?.document(number.ifEmpty { "unknown" })?.set(mapOf("number" to number,"createdAt" to System.currentTimeMillis()))
+            { name,args,respond ->
+                if (name !in native) { handler.post { appendTranscript("system","Using $name") }; backendTool(name, args, respond) }
+                else {
+                    handler.post {
+                        when(name) {
+                            "hang_up" -> handler.postDelayed({ call?.disconnect() },1500)
+                            "opt_out" -> {
+                                val number=call?.details?.handle?.schemeSpecificPart ?: ""
+                                cfg.put("optOuts",(cfg.optString("optOuts").split(',')+number).filter { it.isNotBlank() }.distinct().joinToString(","))
+                                Store.save(this,cfg.toString()); collection("optOuts")?.document(number.ifEmpty { "unknown" })?.set(mapOf("number" to number,"createdAt" to System.currentTimeMillis()))
+                            }
+                            "send_dtmf" -> args.optString("digit").singleOrNull()?.takeIf { it in "0123456789*#" }?.let { call?.playDtmfTone(it); handler.postDelayed({call?.stopDtmfTone()},180) }
+                            "transfer_to_human" -> if(humanNumber()!=null) handler.postDelayed({ handoff(args.optString("reason")) },1200)
+                            "schedule_callback" -> scheduleCallback(args.optDouble("minutes",5.0), args.optString("note"))
+                        }
                     }
-                    "send_dtmf" -> args.optString("digit").singleOrNull()?.takeIf { it in "0123456789*#" }?.let { call?.playDtmfTone(it); handler.postDelayed({call?.stopDtmfTone()},180) }
-                    "transfer_to_human" -> if(humanNumber()!=null) handler.postDelayed({ handoff(args.optString("reason")) },1200)
-                    "schedule_callback" -> scheduleCallback(args.optDouble("minutes",5.0), args.optString("note"))
+                    respond(when(name) {
+                        "transfer_to_human" -> JSONObject().put("status",if(humanNumber()!=null) "connecting" else "unavailable")
+                        "schedule_callback" -> JSONObject().put("scheduled",true).put("inMinutes",args.optDouble("minutes",5.0).toInt().coerceIn(1,10080))
+                        else -> JSONObject().put("accepted",true)
+                    })
                 }
-            }
-            when(name) {
-                "transfer_to_human" -> JSONObject().put("status",if(humanNumber()!=null) "connecting" else "unavailable")
-                "schedule_callback" -> JSONObject().put("scheduled",true).put("inMinutes",args.optDouble("minutes",5.0).toInt().coerceIn(1,10080))
-                else -> null
-            } })
+            },
+            { u -> handler.post { usageLast = u; usageMessages++ } })
         live=session
         b.start({ session.input(it) },{ error -> handler.post { fail(error) } })
         session.start()
@@ -364,7 +421,8 @@ class AgentService : Service() {
         if(wake?.isHeld==true) wake?.release(); wake=null
         val transcript=turns.toList()
         updateCall(mapOf("status" to status,"endedAt" to System.currentTimeMillis(),"durationSeconds" to (if(connectedAt>0) (System.currentTimeMillis()-connectedAt)/1000 else 0),
-            "error" to error,"summaryStatus" to if(transcript.isEmpty()) "no_transcript" else "pending"))
+            "error" to error,"summaryStatus" to if(transcript.isEmpty()) "no_transcript" else "pending",
+            "usage" to (usageLast?.toString() ?: ""),"usageMessages" to usageMessages,"ownerCall" to ownerCall,"liveModel" to cfg.optString("liveModel","gemini-3.8-live")))
         callId=null; dialDeadline=0; sourceCommand=null
         if(transcript.isNotEmpty()) summarize(id,transcript)
         heartbeat()
