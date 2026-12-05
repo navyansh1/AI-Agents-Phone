@@ -16,6 +16,7 @@ import { BackArrow } from "../components/BackArrow";
 import { PhoneInput } from "../components/PhoneInput";
 import { useToast } from "../components/Toast";
 import { Badge } from "../components/Badge";
+import { serverReady } from "../server";
 import { Button, colors, InfoRow, ui } from "../ui";
 import { callCost, rupees, rupeesPerMinute } from "../pricing";
 import { isOnline, makeCommand, metrics } from "../../../../packages/core";
@@ -87,6 +88,7 @@ export default function Dashboard() {
         ))}
       </View>
       <ScrollView
+        showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={[ui.page, { paddingTop: 8 }]}
         refreshControl={
@@ -124,6 +126,8 @@ const filters = [
 function Calls({ calls, loading }: { calls: Call[]; loading: boolean }) {
   const [filter, setFilter] = useState("all");
   const [search, setSearch] = useState("");
+  // Render a page at a time so long histories scroll smoothly.
+  const [limit, setLimit] = useState(40);
   const stats = metrics(calls);
   const shown = calls.filter(
     (c) =>
@@ -160,7 +164,7 @@ function Calls({ calls, loading }: { calls: Call[]; loading: boolean }) {
         <ActivityIndicator color={colors.accent} style={{ marginTop: 24 }} />
       ) : shown.length ? (
         <View style={ui.surface}>
-          {shown.map((c, i) => (
+          {shown.slice(0, limit).map((c, i) => (
             <Link key={c.id} href={{ pathname: "/call", params: { id: c.id } }} asChild>
               <Pressable
                 accessibilityRole="button"
@@ -189,6 +193,9 @@ function Calls({ calls, loading }: { calls: Call[]; loading: boolean }) {
         <Text style={[ui.body, { textAlign: "center", marginTop: 24 }]}>
           {calls.length ? "No matching calls" : "No calls yet"}
         </Text>
+      )}
+      {shown.length > limit && (
+        <Button label={`Show ${Math.min(40, shown.length - limit)} more`} onPress={() => setLimit(limit + 40)} />
       )}
       {calls.length > 0 && (
         <Text style={[ui.note, { textAlign: "center" }]}>
@@ -246,7 +253,7 @@ function Tasks({
         />
         <Button label={busy ? "Queuing…" : "Queue call"} primary disabled={busy || !to || !mission.trim()} onPress={queue} />
       </View>
-      <Link href={{ pathname: "/web", params: { section: "tasks" } }} asChild>
+      <Link href={serverReady ? "/campaign" : "/web?section=tasks"} asChild>
         <Button label="Import a sheet (Excel or CSV)" icon="tasks" leading />
       </Link>
       {tasks.length ? (
@@ -392,8 +399,11 @@ function Phones({ devices, onChanged }: { devices: Device[]; onChanged: () => vo
         </View>
       ))}
       {!devices.length && <Text style={[ui.body, { textAlign: "center" }]}>No phone in this workspace yet</Text>}
-      <Link href={{ pathname: "/web", params: { section: "settings" } }} asChild>
-        <Button label="Knowledge base and AI apps" icon="workspace" leading />
+      <Link href={serverReady ? "/knowledge" : "/web?section=settings"} asChild>
+        <Button label="Knowledge base" icon="workspace" leading />
+      </Link>
+      <Link href={serverReady ? "/connect" : "/web?section=settings"} asChild>
+        <Button label="Connect AI apps" icon="dashboard" leading />
       </Link>
       <Link href="/web" asChild>
         <Button label="Open the web dashboard" icon="dashboard" leading />

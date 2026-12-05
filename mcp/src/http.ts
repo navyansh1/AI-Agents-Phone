@@ -6,8 +6,9 @@ import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/
 import { initializeApp, applicationDefault } from "firebase-admin/app";
 import { getFirestore } from "firebase-admin/firestore";
 import { getAuth } from "firebase-admin/auth";
-import { compileKnowledge, extractText, runSkill, skillDeclarations } from "./skills.js";
+import { batchReport, compileKnowledge, extractText, runSkill, skillDeclarations } from "./skills.js";
 import { registerTools } from "./tools.js";
+import { ask, chatHistory } from "./agent.js";
 
 // Remote MCP endpoint for Claude (claude.ai connector or `claude mcp add --transport http`).
 // Each user creates links in the dashboard; only SHA-256(secret) -> uid is stored in
@@ -85,6 +86,22 @@ async function appRoutes(req: any, res: any, url: URL) {
       await kb.collection("files").doc(del[1]).delete();
       return json(res, 200, await compileKnowledge(base));
     }
+    // The phone reports a finished batch call; returns the batch report once every call is done.
+    if (url.pathname === "/batch-done" && req.method === "POST") {
+      const b = await readBody(req, 10_000);
+      return json(res, 200, await batchReport(base, String(b.batchId || "")));
+    }
+    // "Ask DialSonic" chat agent for the phone app.
+    if (url.pathname === "/agent" && req.method === "GET") return json(res, 200, { messages: await chatHistory(base) });
+    if (url.pathname === "/agent" && req.method === "POST") {
+      const b = await readBody(req, 50_000);
+      if (!String(b.text || "").trim()) return json(res, 400, { error: "Say something" });
+      return json(res, 200, await ask(base, String(b.text), { deviceId: b.deviceId ? String(b.deviceId) : undefined, location: b.location ? String(b.location) : undefined }));
+    }
+    if (url.pathname === "/agent" && req.method === "DELETE") {
+      await base.collection("assistant").doc("chat").delete();
+      return json(res, 200, { messages: [] });
+    }
     // AI-app links for the phone app (the web dashboard writes connectorTokens directly).
     const tokens = db.collection("connectorTokens");
     if (url.pathname === "/connectors" && req.method === "GET") {
@@ -121,7 +138,7 @@ async function appRoutes(req: any, res: any, url: URL) {
 createServer(async (req, res) => {
   const url = new URL(req.url || "/", "http://local");
   if (url.pathname === "/healthz") return void res.end("ok");
-  if (/^\/(tools?|kb|connectors|sheet)(\/|$)/.test(url.pathname)) return appRoutes(req, res, url);
+  if (/^\/(tools?|kb|connectors|sheet|agent|batch-done)(\/|$)/.test(url.pathname)) return appRoutes(req, res, url);
   const bearer = (req.headers.authorization || "").replace(/^Bearer /, "");
   const pathToken = url.pathname.match(/^\/mcp\/([\w-]+)$/)?.[1] || "";
   const uid =

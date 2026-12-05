@@ -62,6 +62,7 @@ export function FocusScrollView({
   }, [schedule]);
   return (
     <ScrollView
+      showsVerticalScrollIndicator={false}
       {...props}
       ref={scroll}
       keyboardShouldPersistTaps="handled"
