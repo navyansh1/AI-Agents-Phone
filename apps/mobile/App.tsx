@@ -196,5 +196,5 @@ const s = StyleSheet.create({
   },
   dot: { height: 8, width: 8, borderRadius: 4, backgroundColor: "#8a7a85" },
   needs: { flexDirection: "row", alignItems: "center", gap: 14, paddingVertical: 12, borderWidth: 1, borderColor: colors.accent },
-  needsCount: { color: colors.accent, fontFamily: "Serif-Italic", fontSize: 34, minWidth: 24, textAlign: "center" },
+  needsCount: { color: colors.accent, fontFamily: "Display", fontSize: 34, minWidth: 24, textAlign: "center" },
 });
