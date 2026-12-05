@@ -12,7 +12,6 @@ import * as Application from "expo-application";
 import * as Updates from "expo-updates";
 import Constants from "expo-constants";
 import { Agent, isDevicePreview, runtimePermissions } from "../agent";
-import { release } from "../release";
 import { Button, Disclosure, InfoRow, Reveal, colors, ui } from "../ui";
 import { ReachablePage } from "../components/ReachablePage";
 import { FeedbackSheet } from "../components/BottomSheet";
@@ -138,7 +137,7 @@ export default function SettingsScreen() {
       : Constants.expoConfig?.version || "dev",
     `build ${isDevicePreview ? "preview" : Application.nativeBuildVersion || "dev"}`,
     Updates.isEnabled && !Updates.isEmbeddedLaunch
-      ? `update ${release.otaSequence}`
+      ? `update ${published(Updates.createdAt)}`
       : "bundled",
   ].join(" · ");
 
@@ -270,7 +269,6 @@ export default function SettingsScreen() {
         />
         {details && (
           <Reveal>
-            <InfoRow label="Release" value={release.label} />
             <InfoRow label="Update ID" value={Updates.updateId || "Bundled"} />
             <InfoRow label="Channel" value={Updates.channel || "Preview"} />
             <InfoRow label="Runtime" value={Updates.runtimeVersion || "dev"} />
@@ -302,4 +300,13 @@ export default function SettingsScreen() {
       <FeedbackSheet message={message} onClose={() => setMessage("")} />
     </ReachablePage>
   );
+}
+
+// When this OTA was published, e.g. "5 Dec 4:51 pm"; read from the update itself so it never goes stale.
+function published(date: Date | null) {
+  if (!date) return "unknown";
+  const month = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][date.getMonth()];
+  const hour = date.getHours() % 12 || 12;
+  const minute = String(date.getMinutes()).padStart(2, "0");
+  return `${date.getDate()} ${month} ${hour}:${minute} ${date.getHours() < 12 ? "am" : "pm"}`;
 }
