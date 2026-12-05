@@ -2,7 +2,7 @@
 
 An Expo / React Native Android phone agent, with a native Kotlin call runtime, Gemini Live streaming, a React dashboard, Firebase Authentication/Firestore/Hosting, and an MCP bridge.
 
-**Dashboard:** https://linekeeper.web.app
+**Dashboard:** https://dialsonic.web.app
 **Expo project:** https://expo.dev/accounts/navycodesvibrance/projects/linekeeper
 
 ## Status

@@ -256,7 +256,7 @@ export function SetupStep({ step }: { step: number }) {
                   <Button
                     label="Create workspace ↗"
                     onPress={() =>
-                      void Linking.openURL("https://linekeeper.web.app")
+                      void Linking.openURL("https://dialsonic.web.app")
                     }
                   />
                 </>
