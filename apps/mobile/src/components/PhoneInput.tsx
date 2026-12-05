@@ -5,15 +5,28 @@ import { BottomSheet } from "./BottomSheet";
 
 // Country code defaults to India; the owner types only the local number.
 const codes = [
-  ["+91", "India"],
-  ["+1", "USA / Canada"],
-  ["+44", "United Kingdom"],
-  ["+971", "UAE"],
-  ["+65", "Singapore"],
-  ["+61", "Australia"],
-  ["+966", "Saudi Arabia"],
-  ["+974", "Qatar"],
+  ["+91", "India", "🇮🇳"],
+  ["+1", "USA / Canada", "🇺🇸"],
+  ["+44", "United Kingdom", "🇬🇧"],
+  ["+971", "UAE", "🇦🇪"],
+  ["+966", "Saudi Arabia", "🇸🇦"],
+  ["+974", "Qatar", "🇶🇦"],
+  ["+965", "Kuwait", "🇰🇼"],
+  ["+968", "Oman", "🇴🇲"],
+  ["+973", "Bahrain", "🇧🇭"],
+  ["+65", "Singapore", "🇸🇬"],
+  ["+60", "Malaysia", "🇲🇾"],
+  ["+977", "Nepal", "🇳🇵"],
+  ["+94", "Sri Lanka", "🇱🇰"],
+  ["+880", "Bangladesh", "🇧🇩"],
+  ["+61", "Australia", "🇦🇺"],
+  ["+64", "New Zealand", "🇳🇿"],
+  ["+49", "Germany", "🇩🇪"],
+  ["+33", "France", "🇫🇷"],
+  ["+81", "Japan", "🇯🇵"],
+  ["+27", "South Africa", "🇿🇦"],
 ] as const;
+const flag = (code: string) => codes.find(([c]) => c === code)?.[2] || "🌐";
 
 /** Normalises "9884116525", "09884116525", "919884116525" or "+1…" to E.164 (+91 default). */
 export function toE164(raw: string, code = "+91") {
@@ -48,7 +61,8 @@ export function PhoneInput({
   value: string;
   onChange: (e164: string) => void;
 }) {
-  const match = codes.find(([c]) => value.startsWith(c));
+  // Longest code first so +971 is never read as +9….
+  const match = [...codes].sort((a, b) => b[0].length - a[0].length).find(([c]) => value.startsWith(c));
   const [code, setCode] = useState<string>(match?.[0] || "+91");
   const [open, setOpen] = useState(false);
   const local = match ? value.slice(match[0].length) : value.replace(/^\+/, "");
@@ -66,10 +80,10 @@ export function PhoneInput({
           onPress={() => setOpen(true)}
           style={[
             ui.input,
-            { justifyContent: "center", paddingHorizontal: 14, minWidth: 72 },
+            { justifyContent: "center", paddingHorizontal: 14, minWidth: 96 },
           ]}
         >
-          <Text style={[ui.body, { color: colors.text }]}>{code} ▾</Text>
+          <Text style={[ui.body, { color: colors.text }]}>{flag(code)} {code} ▾</Text>
         </Pressable>
         <TextInput
           accessibilityLabel={label}
@@ -88,7 +102,7 @@ export function PhoneInput({
         closeLabel="Cancel"
         onClose={() => setOpen(false)}
       >
-        {codes.map(([c, name]) => (
+        {codes.map(([c, name, icon]) => (
           <Pressable
             key={c}
             accessibilityRole="radio"
@@ -106,8 +120,8 @@ export function PhoneInput({
               backgroundColor: c === code ? "#f3d6b024" : "transparent",
             }}
           >
-            <Text style={[ui.body, { color: colors.text }]}>
-              {c} {name}
+            <Text style={[ui.body, { color: colors.text, fontSize: 15 }]}>
+              {icon}  {name}  <Text style={{ color: colors.accent }}>{c}</Text>
             </Text>
           </Pressable>
         ))}

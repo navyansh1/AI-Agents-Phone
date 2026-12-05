@@ -1,0 +1,96 @@
+import React, { useEffect, useState } from "react";
+import { Animated, Easing, StyleSheet, View } from "react-native";
+import { AppIcon } from "./AppIcon";
+import { colors } from "../ui";
+import { useReducedMotion } from "../useReducedMotion";
+
+// Home status: a peach orb with rings that ripple outward while the agent listens,
+// faster during a call; still and dimmed when stopped.
+const SIZE = 92;
+export function AgentOrb({ state }: { state: "off" | "on" | "call" }) {
+  const reduced = useReducedMotion();
+  const [rings] = useState(() => [0, 1, 2].map(() => new Animated.Value(0)));
+  const [breath] = useState(() => new Animated.Value(0));
+  useEffect(() => {
+    rings.forEach((r) => r.setValue(0));
+    if (state === "off" || reduced) return;
+    const period = state === "call" ? 1500 : 3000;
+    const loops = rings.map((r, i) =>
+      Animated.loop(
+        Animated.sequence([
+          Animated.delay((period / rings.length) * i),
+          Animated.timing(r, { toValue: 1, duration: period, easing: Easing.out(Easing.quad), useNativeDriver: true }),
+          Animated.timing(r, { toValue: 0, duration: 0, useNativeDriver: true }),
+        ]),
+      ),
+    );
+    const breathe = Animated.loop(
+      Animated.sequence([
+        Animated.timing(breath, { toValue: 1, duration: period / 2, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+        Animated.timing(breath, { toValue: 0, duration: period / 2, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+      ]),
+    );
+    loops.forEach((l) => l.start());
+    breathe.start();
+    return () => {
+      loops.forEach((l) => l.stop());
+      breathe.stop();
+    };
+  }, [state, reduced, rings, breath]);
+  const on = state !== "off";
+  return (
+    <View style={s.wrap} accessible={false}>
+      {on &&
+        rings.map((r, i) => (
+          <Animated.View
+            key={i}
+            style={[
+              s.ring,
+              {
+                opacity: r.interpolate({ inputRange: [0, 0.15, 1], outputRange: [0, 0.55, 0] }),
+                transform: [{ scale: r.interpolate({ inputRange: [0, 1], outputRange: [1, 2.1] }) }],
+              },
+            ]}
+          />
+        ))}
+      <Animated.View
+        style={[
+          s.orb,
+          !on && s.off,
+          on && { transform: [{ scale: breath.interpolate({ inputRange: [0, 1], outputRange: [1, 1.05] }) }] },
+        ]}
+      >
+        <AppIcon name="phone" size={38} tintColor={on ? colors.background : colors.muted} />
+      </Animated.View>
+    </View>
+  );
+}
+const s = StyleSheet.create({
+  wrap: { width: SIZE * 2.3, height: SIZE * 2.3, alignItems: "center", justifyContent: "center", alignSelf: "center" },
+  ring: {
+    position: "absolute",
+    width: SIZE,
+    height: SIZE,
+    borderRadius: SIZE / 2,
+    borderWidth: 1.5,
+    borderColor: colors.accent,
+    backgroundColor: "#f3d6b014",
+  },
+  orb: {
+    width: SIZE,
+    height: SIZE,
+    borderRadius: SIZE / 2,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: colors.accent,
+    backgroundImage: "linear-gradient(135deg, #f6d5a3 0%, #e5b09a 55%, #cfabc8 100%)",
+    boxShadow: "0 0 36px 4px #f3d6b055",
+  },
+  off: {
+    backgroundColor: "#332734",
+    backgroundImage: "none",
+    borderWidth: 0.75,
+    borderColor: "#bdaab9",
+    boxShadow: "none",
+  },
+});

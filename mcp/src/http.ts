@@ -1,5 +1,6 @@
 import { createServer } from "node:http";
-import { createHash, timingSafeEqual } from "node:crypto";
+import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
+import * as XLSX from "xlsx";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { initializeApp, applicationDefault } from "firebase-admin/app";
@@ -84,6 +85,33 @@ async function appRoutes(req: any, res: any, url: URL) {
       await kb.collection("files").doc(del[1]).delete();
       return json(res, 200, await compileKnowledge(base));
     }
+    // AI-app links for the phone app (the web dashboard writes connectorTokens directly).
+    const tokens = db.collection("connectorTokens");
+    if (url.pathname === "/connectors" && req.method === "GET") {
+      const snap = await tokens.where("uid", "==", uid).get();
+      return json(res, 200, snap.docs.map((d) => ({ id: d.id, name: d.data().name, createdAt: d.data().createdAt, lastUsedAt: d.data().lastUsedAt || 0 })).sort((a, b) => b.createdAt - a.createdAt));
+    }
+    if (url.pathname === "/connectors" && req.method === "POST") {
+      const b = await readBody(req, 10_000);
+      const secret = randomBytes(32).toString("base64url");
+      await tokens.doc(createHash("sha256").update(secret).digest("hex")).set({ uid, name: String(b.name || "Connector").trim().slice(0, 40) || "Connector", createdAt: Date.now() });
+      return json(res, 200, { link: `https://${req.headers.host}/mcp/${secret}` });
+    }
+    const revoke = url.pathname.match(/^\/connectors\/([0-9a-f]{64})$/);
+    if (revoke && req.method === "DELETE") {
+      const ref = tokens.doc(revoke[1]);
+      if ((await ref.get()).data()?.uid !== uid) return json(res, 404, { error: "Not found" });
+      await ref.delete();
+      return json(res, 200, { ok: true });
+    }
+    // Spreadsheet → rows for the phone app's campaign import (first sheet, up to 1000 rows).
+    if (url.pathname === "/sheet" && req.method === "POST") {
+      const b = await readBody(req);
+      const wb = XLSX.read(Buffer.from(String(b.data), "base64"), { type: "buffer" });
+      const rows = XLSX.utils.sheet_to_json<Record<string, unknown>>(wb.Sheets[wb.SheetNames[0]], { defval: "", raw: false })
+        .slice(0, 1000).map((r) => Object.fromEntries(Object.entries(r).map(([k, v]) => [k.trim(), String(v).trim()])));
+      return json(res, 200, { rows });
+    }
     return json(res, 404, { error: "Not found" });
   } catch (e: any) {
     return json(res, 500, { error: e?.message || "Server error" });
@@ -93,7 +121,7 @@ async function appRoutes(req: any, res: any, url: URL) {
 createServer(async (req, res) => {
   const url = new URL(req.url || "/", "http://local");
   if (url.pathname === "/healthz") return void res.end("ok");
-  if (/^\/(tools?|kb)(\/|$)/.test(url.pathname)) return appRoutes(req, res, url);
+  if (/^\/(tools?|kb|connectors|sheet)(\/|$)/.test(url.pathname)) return appRoutes(req, res, url);
   const bearer = (req.headers.authorization || "").replace(/^Bearer /, "");
   const pathToken = url.pathname.match(/^\/mcp\/([\w-]+)$/)?.[1] || "";
   const uid =

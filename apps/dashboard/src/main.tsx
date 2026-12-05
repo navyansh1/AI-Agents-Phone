@@ -68,9 +68,13 @@ const duration = (s = 0) => `${Math.floor(s / 60)}m ${s % 60}s`;
 function App() {
   const [user, setUser] = useState<User | null>(null),
     [demo, setDemo] = useState(false),
-    // #settings deep link (used by the app's "Connect AI apps" button).
+    // #settings / #tasks deep links (used by the app's native dashboard and settings).
     [tab, setTab] = useState(
-      location.hash === "#settings" ? "Settings" : "Calls",
+      location.hash === "#settings"
+        ? "Settings"
+        : location.hash === "#tasks"
+          ? "Tasks"
+          : "Calls",
     ),
     [calls, setCalls] = useState<CallRecord[]>([]),
     [devices, setDevices] = useState<Device[]>([]),
