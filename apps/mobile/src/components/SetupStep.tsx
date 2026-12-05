@@ -159,7 +159,7 @@ export function SetupStep({ step }: { step: number }) {
         secureTextEntry={options.secret}
         multiline={options.multiline}
         placeholder={options.placeholder}
-        placeholderTextColor="#8a9f90"
+        placeholderTextColor="#a8949f"
         autoCapitalize={
           key === "email" || key === "geminiKey" || key === "deviceId"
             ? "none"

@@ -58,7 +58,7 @@ export function BottomSheet({
         style={{
           flex: 1,
           justifyContent: "flex-end",
-          backgroundColor: "#041510a6",
+          backgroundColor: "#120c14a6",
         }}
       >
         <Pressable

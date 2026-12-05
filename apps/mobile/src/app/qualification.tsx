@@ -49,8 +49,8 @@ export default function Qualification() {
         accessibilityLabel={label}
         value={checked}
         onValueChange={onChange}
-        trackColor={{ true: "#72975b" }}
-        thumbColor={checked ? colors.accent : "#c2cec2"}
+        trackColor={{ true: "#b9879f", false: "#4a3b48" }}
+        thumbColor={checked ? colors.accent : "#d9cdd0"}
       />
     </View>
   );
@@ -80,7 +80,7 @@ export default function Qualification() {
           keyboardType="phone-pad"
           autoCapitalize="none"
           placeholder="+919884116525"
-          placeholderTextColor="#8a9f90"
+          placeholderTextColor="#a8949f"
           style={ui.input}
         />
         <Button

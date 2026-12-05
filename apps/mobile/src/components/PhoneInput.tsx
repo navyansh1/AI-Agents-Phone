@@ -77,7 +77,7 @@ export function PhoneInput({
           onChangeText={(t) => update(code, t)}
           keyboardType="phone-pad"
           placeholder="98841 16525"
-          placeholderTextColor="#8a9f90"
+          placeholderTextColor="#a8949f"
           style={[ui.input, { flex: 1 }]}
           maxLength={14}
         />

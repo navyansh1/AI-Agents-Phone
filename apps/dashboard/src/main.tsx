@@ -1076,6 +1076,8 @@ function App() {
   );
 }
 // Opened inside the DialSonic app: borderless, dark and full screen (see .in-app in style.css).
+// One plum/cream theme everywhere; ?app=1 additionally drops the web chrome inside the app.
+document.documentElement.classList.add("plum");
 if (new URLSearchParams(location.search).has("app"))
   document.documentElement.classList.add("in-app");
 createRoot(document.getElementById("root")!).render(<App />);

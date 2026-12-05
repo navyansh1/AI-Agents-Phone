@@ -208,5 +208,5 @@ const s = StyleSheet.create({
     justifyContent: "center",
     gap: 9,
   },
-  dot: { height: 8, width: 8, borderRadius: 4, backgroundColor: "#7e9084" },
+  dot: { height: 8, width: 8, borderRadius: 4, backgroundColor: "#8a7a85" },
 });

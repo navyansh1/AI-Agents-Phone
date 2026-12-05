@@ -1471,3 +1471,36 @@ tbody tr:hover {
     grid-template-columns: 1fr;
   }
 }
+
+/* Plum theme everywhere (browser and app): same palette as the DialSonic app. */
+.plum { --line: #78657566; --muted: #d9cdd0; --green: #f3d6b0; color: #faf5f0; background: #241e28; }
+.plum body { background: #241e28; }
+.plum .portal-haze { opacity: 0.55; }
+.plum .portal-haze::after { background: #241e28b3; }
+.plum .topbar { background: #241e2899; border-bottom-color: #78657566; }
+.plum h1, .plum h2, .plum h3, .plum label, .plum .metric strong, .plum .device h2,
+.plum .task-list h3, .plum .empty h3, .plum .connection, .plum .wordmark { color: #faf5f0; }
+.plum p, .plum small, .plum .muted, .plum .metric span, .plum th, .plum .section-heading p,
+.plum .empty p, .plum .device-facts span, .plum .account-email { color: #d9cdd0; }
+.plum .metric { border-color: #78657566; }
+.plum .panel, .plum .dialog, .plum .drawer { background: #2c2330d9; border-color: #78657599; backdrop-filter: blur(18px); }
+.plum th { background: transparent; }
+.plum td { color: #faf5f0; border-bottom-color: #78657544; }
+.plum tbody tr:hover { background: #f3d6b012; }
+.plum input, .plum select, .plum textarea { background: #201e24e6; color: #faf5f0; border-color: #bdaab9; }
+.plum .tabs button { color: #d9cdd0; }
+.plum .tabs button.selected { color: #faf5f0; border-color: #f3d6b0; }
+.plum .primary { background: linear-gradient(90deg, #f3d6b0, #d9a7c0); color: #241e28; border: 0; }
+.plum .secondary, .plum .quiet, .plum .icon-btn { background: #332734; color: #faf5f0; border-color: #bdaab9; }
+.plum .connection i.online { background: #f3d6b0; }
+.plum .badge { background: #f3d6b01f; color: #faf5f0; }
+.plum .connector-link code, .plum code, .plum .mission-preview { background: #201e24; color: #faf5f0; }
+.plum .bar { background: #faf5f014; }
+.plum nav button b { background: #6b4a5c; }
+.plum .metrics { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+.plum .finops .section-heading select { width: auto; flex: 0 0 auto; }
+.plum .primary:hover { background: linear-gradient(90deg, #f6dfbf, #e0b4c9); }
+.plum .badge.ready, .plum .badge.dialing, .plum .badge.busy, .plum .badge.interrupted { background: #f3d6b026; color: #faf5f0; }
+.plum .setup summary, .plum .setup li { color: #faf5f0; }
+.in-app .metrics { grid-template-columns: repeat(2, 1fr); }
+.finops .metrics { padding: 0 23px; }
