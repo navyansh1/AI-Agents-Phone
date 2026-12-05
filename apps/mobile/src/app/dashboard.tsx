@@ -186,7 +186,7 @@ function Calls({ calls, loading }: { calls: Call[]; loading: boolean }) {
                     {pretty(c.to)}
                   </Text>
                   <Text numberOfLines={1} style={ui.note}>
-                    {plain(c.summary?.split("\n")[0] || c.mission || "Receptionist enquiry")}
+                    {c.summary ? plain(c.summary.split("\n")[0]) : c.direction === "outbound" && !c.probe ? plain(c.mission) : "No summary"}
                   </Text>
                 </View>
                 <View style={{ alignItems: "flex-end", gap: 4 }}>

@@ -5,7 +5,7 @@ import { ReachablePage } from "../components/ReachablePage";
 import { Badge } from "../components/Badge";
 import { colors, InfoRow, ui, radius } from "../ui";
 import { callCost, rupees } from "../pricing";
-import { duration, get, query, useLive, when, type Call, type Turn } from "../workspace";
+import { duration, get, pretty, query, useLive, when, type Call, type Turn } from "../workspace";
 
 // One call: outcome, summary and the live transcript (refreshes while the call is running).
 export default function CallScreen() {
@@ -22,7 +22,7 @@ export default function CallScreen() {
     return out;
   }, []);
   return (
-    <ReachablePage title={c?.to || "Call"}>
+    <ReachablePage title={pretty(c?.to) || "Call"}>
       {!c ? (
         call.loading ? (
           <ActivityIndicator color={colors.accent} />
@@ -52,7 +52,7 @@ export default function CallScreen() {
               </View>
             )}
           </View>
-          {!!c.error && <Text style={[ui.body, { color: colors.danger }]}>{c.error}</Text>}
+          {!!c.error && !/^[A-Z_]+$/.test(c.error) && c.status !== "completed" && <Text style={[ui.body, { color: colors.danger }]}>{c.error}</Text>}
           <View style={ui.surface}>
             <Text style={ui.label}>Summary</Text>
             <Text selectable style={ui.body}>

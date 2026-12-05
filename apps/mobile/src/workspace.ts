@@ -96,7 +96,8 @@ export function when(t: number) {
   return `${d.getDate()} ${months[d.getMonth()]}, ${clock}`;
 }
 /** Model summaries come back as Markdown; show them as plain text. */
-export const plain = (text = "") => text.replace(/\*\*|__|`|^#+\s*/gm, "").replace(/^\s*[-*]\s+/gm, "").trim();
+export const plain = (text = "") =>
+  text.replace(/\*\*|__|`|^#+\s*/gm, "").replace(/^\s*[-*]\s+/gm, "").replace(/^(Reason|Summary):\s*/i, "").trim();
 /** +919884116525 → +91 98841 16525 (other countries unchanged). */
 export const pretty = (n = "") => (/^\+91\d{10}$/.test(n) ? `+91 ${n.slice(3, 8)} ${n.slice(8)}` : n);
 export function day(t: number) {

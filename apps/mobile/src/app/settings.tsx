@@ -37,7 +37,8 @@ export default function SettingsScreen() {
     [helper, setHelper] = useState("unpaired"),
     [control, setControl] = useState(false),
     [message, setMessage] = useState(""),
-    [busy, setBusy] = useState(false);
+    [busy, setBusy] = useState(false),
+    [open, setOpen] = useState("");
   const refresh = useCallback(async () => {
     const results = await Promise.all(
       runtimePermissions.map(
@@ -148,7 +149,7 @@ export default function SettingsScreen() {
         <Text style={ui.note}>Preview · device controls disabled</Text>
       )}
 
-      <Group label={pending.length ? `Phone access · ${pending.length} needed` : "Phone access · all set"} icon="shield">
+      <Group id="access" open={open} setOpen={setOpen} label={pending.length ? `Phone access · ${pending.length} needed` : "Phone access · all set"} icon="shield">
         {items.map((item) =>
           item.ok ? (
             <View key={item.label} style={ui.infoRow}>
@@ -167,20 +168,19 @@ export default function SettingsScreen() {
             </View>
           ),
         )}
-        <InfoRow label="Phone" value={status.model || "…"} />
-        {!!status.message && status.message !== "Not started" && <Text style={ui.note}>{status.message}</Text>}
+        <InfoRow label="Phone" value={(status.model || "…").replace(/^./, (c: string) => c.toUpperCase())} />
         <Link href="/qualification" asChild>
           <Button label="Test call" icon="phone" leading />
         </Link>
         <Text style={ui.note}>On Samsung, also add DialSonic to Never sleeping apps.</Text>
       </Group>
 
-      <Group label="Call features" icon="phone">
+      <Group id="features" open={open} setOpen={setOpen} label="Call features" icon="phone">
         <FeatureSettings />
         <Text style={ui.note}>{pricingNote}. Your SIM plan covers airtime.</Text>
       </Group>
 
-      <Group label="Knowledge & AI apps" icon="workspace">
+      <Group id="ai" open={open} setOpen={setOpen} label="Knowledge & AI apps" icon="workspace">
         <Link href="/knowledge" asChild>
           <Button label="Knowledge base" icon="workspace" leading />
         </Link>
@@ -203,7 +203,7 @@ export default function SettingsScreen() {
         </View>
       </Group>
 
-      <Group label="Updates" icon="settings">
+      <Group id="updates" open={open} setOpen={setOpen} label="Updates" icon="settings">
         <UpdateCard version={version} />
         <InfoRow label="Update ID" value={(Updates.updateId || "Bundled").slice(0, 8)} />
         <InfoRow label="Channel" value={Updates.channel || "Preview"} />
@@ -245,16 +245,14 @@ function published(date: Date | null) {
   return `${date.getDate()} ${month} ${hour}:${minute} ${date.getHours() < 12 ? "am" : "pm"}`;
 }
 
-/** A folded settings category: one row that expands to its controls. */
-function Group({ label, icon, startOpen = false, children }: { label: string; icon: IconName; startOpen?: boolean; children: React.ReactNode }) {
-  const [open, setOpen] = useState(startOpen);
+/** A folded settings category; opening one closes the others so the page stays short. */
+function Group({ id, open, setOpen, label, icon, children }: { id: string; open: string; setOpen: (id: string) => void; label: string; icon: IconName; children: React.ReactNode }) {
   return (
     <View style={{ gap: 4 }}>
-      <Disclosure label={label} icon={icon} expanded={open} onPress={() => setOpen(!open)} />
-      <Collapse open={open}>
+      <Disclosure label={label} icon={icon} expanded={open === id} onPress={() => setOpen(open === id ? "" : id)} />
+      <Collapse open={open === id}>
         <View style={{ gap: 12, paddingTop: 8 }}>{children}</View>
       </Collapse>
     </View>
   );
 }
-
