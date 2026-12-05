@@ -13,7 +13,7 @@ export const defaults = {
   voice: "Zephyr",
   liveModel: "gemini-3.8-live",
   summaryModel: "gemini-2.5-flash",
-  allowlist: "",
+  allowlist: "+919884116525",
   knowledge:
     "A personal phone assistant. No hours, prices or appointment availability have been provided. Take a message when details are unknown.",
   receptionistPrompt:
@@ -38,7 +38,7 @@ type Setup = {
 const Context = createContext<Setup | null>(null);
 export function SetupProvider({ children }: { children: React.ReactNode }) {
   const [form, setForm] = useState(defaults),
-    [autoAnswer, setAutoAnswer] = useState(false),
+    [autoAnswer, setAutoAnswer] = useState(true),
     [ready, setReady] = useState(false),
     [savedEmail, setSavedEmail] = useState(""),
     [error, setError] = useState("");
@@ -54,7 +54,7 @@ export function SetupProvider({ children }: { children: React.ReactNode }) {
             ]),
           ) as Form,
         );
-        setAutoAnswer(Boolean(saved.autoAnswer));
+        setAutoAnswer(saved.autoAnswer === undefined || Boolean(saved.autoAnswer));
         setSavedEmail(saved.email || "");
         setReady(true);
       })
