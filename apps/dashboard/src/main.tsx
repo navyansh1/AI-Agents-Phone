@@ -35,13 +35,15 @@ import {
   metrics,
   isOnline,
   makeCommand,
-  parseCsv,
   csvExport,
   type CallRecord,
   type Device,
 } from "../../../packages/core";
 import { PortalHaze } from "./PortalHaze";
 import { Connectors } from "./Connectors";
+import { Campaign } from "./Campaign";
+import { Knowledge } from "./Knowledge";
+import { FinOps } from "./FinOps";
 import { callCost, rupees } from "../../../packages/pricing";
 import { MotionOverlay } from "./MotionOverlay";
 import "./style.css";
@@ -80,17 +82,16 @@ function App() {
     [modal, setModal] = useState(false),
     [notice, setNotice] = useState(""),
     [loading, setLoading] = useState(true),
-    [connectOpen, setConnectOpen] = useState(false),
-    [importOpen, setImportOpen] = useState(false);
+    [connectOpen, setConnectOpen] = useState(false);
+
   const [email, setEmail] = useState(""),
     [password, setPassword] = useState(""),
     [register, setRegister] = useState(false),
     [busy, setBusy] = useState(false);
   const [target, setTarget] = useState(""),
     [mission, setMission] = useState(""),
-    [deviceId, setDeviceId] = useState(""),
-    [contacts, setContacts] = useState<Record<string, string>[]>([]),
-    [consent, setConsent] = useState(false);
+    [deviceId, setDeviceId] = useState("");
+
   const [language, setLanguage] = useState("English, Hindi and Tamil"),
     [knowledge, setKnowledge] = useState(""),
     [businessName, setBusinessName] = useState(""),
@@ -563,6 +564,7 @@ function App() {
               )}
             </section>
           )}
+          {tab === "Calls" && !demo && <FinOps calls={calls as any} />}
           {tab === "Tasks" && (
             <section className="panel">
               <div className="section-heading">
@@ -572,9 +574,13 @@ function App() {
                 <div className="actions">
                   <button
                     className="secondary"
-                    onClick={() => setImportOpen(!importOpen)}
+                    onClick={() =>
+                      document
+                        .querySelector(".campaign")
+                        ?.scrollIntoView({ behavior: "smooth" })
+                    }
                   >
-                    Import CSV
+                    Import sheet
                   </button>
                   <button
                     className="primary"
@@ -688,99 +694,6 @@ function App() {
                 </ol>
               </details>
             </>
-          )}
-          {tab === "Tasks" && importOpen && (
-            <section className="panel settings">
-              <div className="section-heading inline-heading">
-                <h2>Import calls</h2>
-                <button
-                  className="icon-btn"
-                  aria-label="Close import"
-                  onClick={() => setImportOpen(false)}
-                >
-                  <X size={18} />
-                </button>
-              </div>
-              <p className="muted">
-                Required: <code>phone</code> (+country code). Optional:{" "}
-                <code>name</code>, <code>mission</code>.
-              </p>
-              <label>
-                Device
-                <select
-                  value={deviceId}
-                  onChange={(e) => setDeviceId(e.target.value)}
-                >
-                  <option value="">Choose device</option>
-                  {devices.map((d) => (
-                    <option value={d.id} key={d.id}>
-                      {d.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                Default task
-                <textarea
-                  value={mission}
-                  onChange={(e) => setMission(e.target.value)}
-                  placeholder="Ask whether…"
-                />
-              </label>
-              <label className="upload">
-                Import CSV
-                <input
-                  type="file"
-                  accept=".csv,text/csv"
-                  onChange={(e) =>
-                    run(async () => {
-                      const file = e.target.files?.[0];
-                      if (!file) return;
-                      setContacts(parseCsv(await file.text()));
-                      notify("CSV ready to review.");
-                    })
-                  }
-                />
-              </label>
-              {contacts.length > 0 && (
-                <>
-                  <p>{contacts.length} numbers. Queue up to 10 at a time.</p>
-                  <div className="contact-preview">
-                    {contacts.slice(0, 10).map((c, i) => (
-                      <div key={i}>
-                        <span>{c.name || c.phone}</span>
-                        <code>{c.phone}</code>
-                      </div>
-                    ))}
-                  </div>
-                  <label className="checkbox">
-                    <input
-                      type="checkbox"
-                      checked={consent}
-                      onChange={(e) => setConsent(e.target.checked)}
-                    />
-                    These numbers have consented and are allowed on the phone.
-                  </label>
-                  <button
-                    className="primary"
-                    disabled={!consent || busy || demo || !user}
-                    onClick={() =>
-                      run(async () => {
-                        if (!user || !db) return;
-                        const eligible = contacts.slice(0, 10);
-                        for (const c of eligible) {
-                          await queue("call", c.phone, c.mission || mission);
-                          setContacts((rows) => rows.slice(1));
-                        }
-                        notify(`${eligible.length} calls queued.`);
-                      })
-                    }
-                  >
-                    Queue calls
-                  </button>
-                </>
-              )}
-            </section>
           )}
           {tab === "Settings" && (
             <section className="panel settings">
@@ -927,6 +840,14 @@ function App() {
               </button>
             </section>
           )}
+          {tab === "Tasks" && user && !demo && (
+            <Campaign
+              uid={user.uid}
+              deviceId={deviceId || devices[0]?.id || "samsung-desk"}
+              notify={notify}
+            />
+          )}
+          {tab === "Settings" && user && <Knowledge notify={notify} />}
           {tab === "Settings" && user && (
             <Connectors uid={user.uid} notify={notify} />
           )}

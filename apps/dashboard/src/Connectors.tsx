@@ -13,12 +13,25 @@ import { db } from "./firebase";
 const relay = "https://linekeeper-mcp-504093129095.asia-south1.run.app/mcp/";
 
 const toHex = (buffer: ArrayBuffer) =>
-  [...new Uint8Array(buffer)].map((b) => b.toString(16).padStart(2, "0")).join("");
+  [...new Uint8Array(buffer)]
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
 
-type Connector = { id: string; name: string; createdAt: number; lastUsedAt?: number };
+type Connector = {
+  id: string;
+  name: string;
+  createdAt: number;
+  lastUsedAt?: number;
+};
 
 /** Per-app MCP links. Only the SHA-256 of each secret is stored; the link is shown once. */
-export function Connectors({ uid, notify }: { uid: string; notify: (text: string) => void }) {
+export function Connectors({
+  uid,
+  notify,
+}: {
+  uid: string;
+  notify: (text: string) => void;
+}) {
   const [items, setItems] = useState<Connector[]>([]),
     [name, setName] = useState("Claude"),
     [link, setLink] = useState("");
@@ -42,7 +55,9 @@ export function Connectors({ uid, notify }: { uid: string; notify: (text: string
       .replace(/\+/g, "-")
       .replace(/\//g, "_")
       .replace(/=+$/, "");
-    const hash = toHex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(secret)));
+    const hash = toHex(
+      await crypto.subtle.digest("SHA-256", new TextEncoder().encode(secret)),
+    );
     await setDoc(doc(db, "connectorTokens", hash), {
       uid,
       name: name.trim().slice(0, 40) || "Connector",
@@ -54,8 +69,9 @@ export function Connectors({ uid, notify }: { uid: string; notify: (text: string
     <section className="panel settings connectors">
       <h3>Connect AI apps</h3>
       <p className="muted">
-        Paste a link into Claude, ChatGPT or any MCP client as a custom connector. It can place
-        calls from your phone, so treat it like a password.
+        Paste a link into Claude, ChatGPT or any MCP client as a custom
+        connector. It can place calls from your phone, so treat it like a
+        password.
       </p>
       <div className="connector-new">
         <input
@@ -64,7 +80,10 @@ export function Connectors({ uid, notify }: { uid: string; notify: (text: string
           aria-label="Connector name"
           placeholder="Claude"
         />
-        <button className="primary" onClick={() => void create().catch((e) => notify(e.message))}>
+        <button
+          className="primary"
+          onClick={() => void create().catch((e) => notify(e.message))}
+        >
           Create link
         </button>
       </div>
@@ -88,7 +107,9 @@ export function Connectors({ uid, notify }: { uid: string; notify: (text: string
             <b>{item.name}</b>
             <span className="muted">
               Created {new Date(item.createdAt).toLocaleDateString()}
-              {item.lastUsedAt ? ` · used ${new Date(item.lastUsedAt).toLocaleString()}` : " · not used yet"}
+              {item.lastUsedAt
+                ? ` · used ${new Date(item.lastUsedAt).toLocaleString()}`
+                : " · not used yet"}
             </span>
           </div>
           <button
