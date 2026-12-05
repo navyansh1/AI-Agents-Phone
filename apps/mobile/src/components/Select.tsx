@@ -39,7 +39,7 @@ export default function Select({
         <Text style={[ui.body, { color: colors.text, alignSelf: "stretch" }]}>
           {choices.find((option) => option.value === value)?.label}
           {!!choices.find((option) => option.value === value)?.hint && (
-            <Text style={{ color: colors.muted }}>{` · ${choices.find((option) => option.value === value)?.hint?.split(",")[0]}`}</Text>
+            <Text style={{ color: colors.muted }}>{` · ${choices.find((option) => option.value === value)?.hint}`}</Text>
           )}
         </Text>
         <View style={{ position: "absolute", right: 16 }}>

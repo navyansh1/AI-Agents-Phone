@@ -9,6 +9,8 @@ Research checked on 5 December 2026. Plans are number/circle-specific and may ch
 - After a successful recharge, restart the phone and test ordinary incoming/outgoing service. If incoming remains barred, contact BSNL; an older tariff sheet mentions `ACT IC` to `124`, but use current carrier guidance rather than assume that legacy instruction still applies.
 - BSNL mobile support: **1503** from BSNL or **1800-180-1503** from another operator. For a disconnected number, ask a BSNL Customer Service Centre about restoration or a replacement SIM; take the registered owner's ID and the old SIM.
 
+On 5 December the handset granted DialSonic SEND_SMS. The inspected failure records did not identify a carrier error. The app currently confirms submission to Android without a sent or delivery receipt.
+
 Sources:
 
 - [Official ₹147 GP2 minimum notice](https://chennai.bsnl.co.in/latestnews/2025/JUN/300620254_2025_06_30_16_24_27.pdf)

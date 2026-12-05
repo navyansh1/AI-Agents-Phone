@@ -49,7 +49,7 @@ Claude / ChatGPT ─ MCP relay (Cloud Run) ─ Firestore      (only remaining se
 
 ## Status (5 December 2026)
 
-- **APK 7 installed; APK 8 building** (fix for calls dropping while the caller talks, Gemini session resumption, SMS skill). APK 7 added:
+- **APK 8 is installed** on the Samsung. Expo preview build 9 was submitted for owner contact lookup, scheduling, task status and enquiry capture. The dashboard has a separate SMS section. Settings → AI model pricing shows the rates at ₹94/USD. See the latest release notes at the top of the handoff. Earlier releases added:
   - owner mode, on-phone skills, reports, assistant and chores;
   - voice detection and the new call screen;
   - app-managed ringing, sounds and motion.

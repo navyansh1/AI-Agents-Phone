@@ -21,7 +21,7 @@ import { FeedbackSheet } from "../components/BottomSheet";
 import { useToast } from "../components/Toast";
 import { pricingNote } from "../pricing";
 import { UpdateCard } from "../components/UpdateCard";
-import { AdvancedSettings } from "../components/AdvancedSettings";
+import { AdvancedSettings, callModels, summaryModels } from "../components/AdvancedSettings";
 import { serverReady } from "../server";
 import { FeatureSettings } from "../components/FeatureSettings";
 
@@ -216,6 +216,11 @@ export default function SettingsScreen() {
         <AdvancedSettings />
       </Group>
 
+      <Group id="pricing" section={section} label="AI model pricing" icon="tasks">
+        <Text style={ui.body}>{pricingNote}. The estimate assumes the AI speaks for half the call. Actual usage varies.</Text>
+        {[...callModels, ...summaryModels].map(model => <View key={model.value}><Text style={ui.label}>{model.label}</Text><Text style={ui.note}>{model.hint}</Text></View>)}
+      </Group>
+
       <Group id="updates" section={section} label="Updates" icon="device">
         <UpdateCard version={version} />
         <InfoRow label="Update ID" value={(Updates.updateId || "Bundled").slice(0, 8)} />
@@ -280,7 +285,7 @@ function published(date: Date | null) {
   return `${date.getDate()} ${month} ${hour}:${minute} ${date.getHours() < 12 ? "am" : "pm"}`;
 }
 
-const titles: Record<string, string> = { advanced: "Advanced", access: "Phone access", features: "Call features", ai: "Knowledge & AI apps", updates: "Updates" };
+const titles: Record<string, string> = { pricing: "AI model pricing", advanced: "Advanced", access: "Phone access", features: "Call features", ai: "Knowledge & AI apps", updates: "Updates" };
 
 /** On /settings a row that opens the section's own page; on that page, the section's controls. */
 function Group({ id, section, label, icon, children }: { id: string; section?: string; label: string; icon: IconName; children: React.ReactNode }) {

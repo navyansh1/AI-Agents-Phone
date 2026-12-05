@@ -19,6 +19,7 @@ service cloud.firestore {
     allow read, write: if owner(uid);
     match /turns/{turn} { allow read, write: if owner(uid); }
    }
+   match /smsReplies/{id} { allow read, write: if owner(uid); }
    match /optOuts/{id} { allow read, write: if owner(uid); }
    // Knowledge base and caller notes are written by the DialSonic server; owners and their phone read them.
    // Knowledge base: the phone reads files, compiles them and writes the result.
