@@ -1,6 +1,7 @@
 import React from "react";
 import { Stack, router, usePathname } from "expo-router";
 import { Animated, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 import { Screen } from "../../components/Screen";
 import { SetupProvider } from "../../setup";
@@ -16,13 +17,15 @@ import {
 // Wordmark and dots float above the page; content scrolls beneath and they fade away.
 function FloatingHeader({ step }: { step: number }) {
   const scrollY = useSetupScroll();
+  // Absolute children ignore the screen's safe-area padding, so offset by the inset directly.
+  const insets = useSafeAreaInsets();
   const fade = { inputRange: [20, 80], extrapolate: "clamp" as const };
   return (
     <View
       pointerEvents="box-none"
       style={{
         position: "absolute",
-        top: 0,
+        top: insets.top,
         left: 0,
         right: 0,
         height: SETUP_HEADER_HEIGHT,
