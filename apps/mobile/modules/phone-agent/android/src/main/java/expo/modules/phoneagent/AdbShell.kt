@@ -107,7 +107,14 @@ object AdbShell {
     fun exec(c: Context, command: String): String {
         connect(c)
         manager(c).openStream("shell:$command").use { stream ->
-            return stream.openInputStream().bufferedReader().readText()
+            // AdbInputStream throws "Stream closed." at end of output; AdbStream.read returns -1.
+            val out = java.io.ByteArrayOutputStream(); val buf = ByteArray(8192)
+            while (true) {
+                val n = try { stream.read(buf, 0, buf.size) } catch (e: java.io.IOException) { if (stream.isClosed) -1 else throw e }
+                if (n < 0) break
+                out.write(buf, 0, n)
+            }
+            return out.toString(Charsets.UTF_8.name())
         }
     }
 
