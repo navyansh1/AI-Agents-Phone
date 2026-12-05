@@ -21,6 +21,7 @@ import { useToast } from "../components/Toast";
 import { pricingNote } from "../pricing";
 import { UpdateCard } from "../components/UpdateCard";
 import { AdvancedSettings } from "../components/AdvancedSettings";
+import { serverReady } from "../server";
 import { FeatureSettings } from "../components/FeatureSettings";
 
 type Access = {
@@ -189,6 +190,11 @@ export default function SettingsScreen() {
         <Link href="/connect" asChild>
           <Button label="Connect AI apps" icon="dashboard" leading />
         </Link>
+        {serverReady && (
+          <Link href="/ask" asChild>
+            <Button label="Ask DialSonic" icon="phone" leading />
+          </Link>
+        )}
         <View style={ui.accessRow}>
           <View style={{ flex: 1, gap: 2 }}>
             <Text style={ui.label}>Phone control</Text>

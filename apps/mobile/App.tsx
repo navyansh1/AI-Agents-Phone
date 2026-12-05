@@ -16,7 +16,7 @@ import { Button, Disclosure, colors, InfoRow, Collapse, ui } from "./src/ui";
 import { Wordmark } from "./src/components/Wordmark";
 import { AgentOrb } from "./src/components/AgentOrb";
 import { CountUp, Enter, Swap } from "./src/motion";
-import { serverReady } from "./src/server";
+import { AgentToggle } from "./src/components/AgentToggle";
 import { needsYou } from "./src/components/ForYou";
 import { query, useLive, type Call, type Device } from "./src/workspace";
 import { FeedbackSheet } from "./src/components/BottomSheet";
@@ -81,15 +81,15 @@ export default function App() {
   };
   return (
     <Screen>
+      <View style={[s.header, { paddingTop: 28 }]}>
+        <View style={s.brand}>
+          <Wordmark />
+        </View>
+      </View>
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={[ui.page, ui.centered]}
       >
-        <View style={s.header}>
-          <View style={s.brand}>
-            <Wordmark />
-          </View>
-        </View>
         {isDevicePreview && (
           <Text style={ui.note}>Preview · calls disabled</Text>
         )}
@@ -109,14 +109,10 @@ export default function App() {
 
           </Swap>
           {workspace ? (
-            <Button
-              label={status.service ? "Pause agent" : "Start agent"}
+            <AgentToggle
+              running={Boolean(status.service)}
               onPress={() => void toggle()}
-              primary={!status.service}
-              disabled={
-                busy ||
-                (!status.service && (!permissions || !status.defaultDialer))
-              }
+              disabled={busy || (!status.service && (!permissions || !status.defaultDialer))}
             />
           ) : (
             <Link href="/setup" asChild>
@@ -143,11 +139,6 @@ export default function App() {
           </Enter>
         )}
         <View style={ui.section}>
-          {!!workspace && serverReady && (
-            <Link href="/ask" asChild>
-              <Button label="Ask DialSonic" icon="phone" leading />
-            </Link>
-          )}
           {!verified && (
             <Link href="/qualification" asChild>
               <Button label="Test call" icon="phone" leading />

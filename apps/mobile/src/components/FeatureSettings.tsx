@@ -1,6 +1,6 @@
 import React, { useCallback, useState } from "react";
 import { useFocusEffect } from "expo-router";
-import { Pressable, Switch, Text, View } from "react-native";
+import { Pressable, Switch, Text, TextInput, View } from "react-native";
 import { Agent } from "../agent";
 import { colors, ui, radius } from "../ui";
 import { useToast } from "./Toast";
@@ -35,9 +35,11 @@ export const featureDefaults: Features = {
 };
 
 const stamp = () => Date.now();
+const presets = [0, 50, 100, 250, 500];
 
 export function FeatureSettings() {
   const toast = useToast();
+  const [customCap, setCustomCap] = useState(false);
   const [f, setF] = useState<Features>(featureDefaults);
   useFocusEffect(
     useCallback(() => {
@@ -118,7 +120,28 @@ export function FeatureSettings() {
           void set({ bookingStart: a, bookingEnd: b });
         })}
       {f.bookings && choice("Slot length", f.slotMinutes, [[15, "15 min"], [30, "30 min"], [60, "1 hour"]], (v) => void set({ slotMinutes: v }))}
-      {choice("Daily AI spend cap", f.spendCap, [[0, "Off"], [50, "₹50"], [100, "₹100"], [250, "₹250"], [500, "₹500"]], (v) => void set({ spendCap: v }))}
+      {choice("Daily AI spend cap", presets.includes(f.spendCap) && !customCap ? f.spendCap : -1, [[0, "Off"], [50, "₹50"], [100, "₹100"], [250, "₹250"], [500, "₹500"], [-1, "Custom"]], (v) => {
+        if (v === -1) return setCustomCap(true);
+        setCustomCap(false);
+        void set({ spendCap: v });
+      })}
+      {(customCap || !presets.includes(f.spendCap)) && (
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+          <Text style={ui.label}>₹</Text>
+          <TextInput
+            style={[ui.input, { flex: 1 }]}
+            keyboardType="number-pad"
+            defaultValue={presets.includes(f.spendCap) ? "" : String(f.spendCap)}
+            placeholder="Daily limit in rupees"
+            placeholderTextColor="#a8949f"
+            accessibilityLabel="Custom daily AI spend cap in rupees"
+            onEndEditing={(e) => {
+              const n = Math.round(Number(e.nativeEvent.text.replace(/[^\d]/g, "")));
+              if (n > 0) void set({ spendCap: n });
+            }}
+          />
+        </View>
+      )}
       {choice("Missed callers", f.followUp, [["off", "Off"], ["digest", "Digest"], ["call", "Call back"]], (v) => void set({ followUp: v }))}
     </View>
   );

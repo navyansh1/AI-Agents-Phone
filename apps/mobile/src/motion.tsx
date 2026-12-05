@@ -36,9 +36,10 @@ export function Enter({ children, index = 0, style }: { children: React.ReactNod
 }
 
 /** Cross-fades whenever `id` changes (status text, tab content). */
-export function Swap({ id, children, style }: { id: string; children: React.ReactNode; style?: ViewStyle | ViewStyle[] }) {
+export function Swap({ id, children, style, fast = false }: { id: string; children: React.ReactNode; style?: ViewStyle | ViewStyle[]; fast?: boolean }) {
+  // `fast` (dashboard tabs): quick fade in, no fade out, so switching feels instant.
   return (
-    <Animated.View key={id} entering={FadeIn.duration(260)} exiting={FadeOut.duration(160)} style={style}>
+    <Animated.View key={id} entering={FadeIn.duration(fast ? 120 : 260)} exiting={fast ? undefined : FadeOut.duration(160)} style={style}>
       {children}
     </Animated.View>
   );

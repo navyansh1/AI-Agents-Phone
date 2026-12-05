@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import Animated, { useAnimatedStyle, useSharedValue, withSpring } from "react-native-reanimated";
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { Chip, CountUp, Enter, GrowBar, Skeleton, Swap } from "../motion";
 import { Link, router, useLocalSearchParams } from "expo-router";
 import {
@@ -53,7 +53,7 @@ export default function Dashboard() {
   const segment = barWidth ? (barWidth - 8 - 4 * (tabs.length - 1)) / tabs.length : 0;
   const slide = useSharedValue(0);
   useEffect(() => {
-    slide.value = withSpring(4 + tabs.indexOf(tab) * (segment + 4), { damping: 20, stiffness: 220 });
+    slide.value = withTiming(4 + tabs.indexOf(tab) * (segment + 4), { duration: 160, easing: Easing.out(Easing.cubic) });
   }, [tab, segment, slide]);
   const highlight = useAnimatedStyle(() => ({ transform: [{ translateX: slide.value }] }));
   const calls = useLive(() => query<Call>("calls", "createdAt", true, 500), [] as Call[]);
@@ -127,7 +127,7 @@ export default function Dashboard() {
         }
       >
         {!!error && <Text style={[ui.note, { color: colors.danger }]}>{error}</Text>}
-        <Swap id={tab} style={{ gap: 20 }}>
+        <Swap id={tab} fast style={{ gap: 20 }}>
         {tab === "Calls" && <Calls calls={calls.data} loading={calls.loading} />}
         {tab === "Tasks" && (
           <Tasks tasks={tasks.data} phone={phone} onQueued={tasks.reload} />

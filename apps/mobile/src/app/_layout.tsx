@@ -60,7 +60,7 @@ export default function RootLayout() {
               <Stack.Screen name="settings" options={{ headerShown: false }} />
               <Stack.Screen
                 name="section"
-                options={{ headerShown: false, animation: reduced ? "none" : "slide_from_right" }}
+                options={{ headerShown: false }}
               />
               <Stack.Screen name="legal" options={{ headerShown: false }} />
               <Stack.Screen name="dashboard" options={{ headerShown: false }} />
