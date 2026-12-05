@@ -1157,3 +1157,49 @@ textarea::placeholder {
     transition: none;
   }
 }
+
+/* Match the mobile app: plum sidebar, frosted panels, dimmed haze. */
+:root {
+  --green: #3a2a3c;
+  --line: #d9cdd03d;
+}
+.sidebar {
+  background: #241e28f2;
+  color: #e9ddd6;
+}
+nav button:hover {
+  background: #f3d6b012;
+}
+nav button.active {
+  background: #f3d6b01f;
+  color: #faf5f0;
+}
+nav button b {
+  background: #6b4a5c;
+}
+.portal-haze::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: #241e2826;
+}
+.topbar {
+  background: #faf5f08c;
+  backdrop-filter: blur(14px);
+}
+.panel {
+  background: #fffaf6b8;
+  border-color: #ffffff59;
+  backdrop-filter: blur(18px);
+}
+th {
+  background: #faf5f066;
+  color: #5c4c55;
+}
+td {
+  border-bottom-color: #2a1f2a14;
+  color: #33262f;
+}
+tbody tr:hover {
+  background: #faf5f080;
+}

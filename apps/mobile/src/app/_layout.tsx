@@ -54,6 +54,8 @@ export default function RootLayout() {
               options={{ headerShown: false }}
             />
             <Stack.Screen name="settings" options={{ headerShown: false }} />
+            <Stack.Screen name="legal" options={{ headerShown: false }} />
+            <Stack.Screen name="dashboard" options={{ headerShown: false }} />
           </Stack>
           <FirstLaunch />
         </ToastProvider>

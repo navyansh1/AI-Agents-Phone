@@ -25,28 +25,67 @@ export const Agent = nativeAgent || {
   batterySettings: unavailable,
   fullScreenSettings: unavailable,
   notificationSettings: unavailable,
+  helperState: async () => "missing",
+  requestShizuku: unavailable,
+  startHelper: unavailable,
 };
+const P = PermissionsAndroid.PERMISSIONS;
+// Requested together once so the owner never has to revisit permissions.
 export const runtimePermissions = [
   {
-    permission: PermissionsAndroid.PERMISSIONS.CALL_PHONE,
+    permission: P.CALL_PHONE,
     label: "Phone calls",
     reason: "Place calls using the selected SIM.",
   },
   {
-    permission: PermissionsAndroid.PERMISSIONS.READ_PHONE_STATE,
+    permission: P.READ_PHONE_STATE,
     label: "Phone state",
     reason: "Check SIM accounts and follow call state.",
   },
   {
-    permission: PermissionsAndroid.PERMISSIONS.RECORD_AUDIO,
+    permission: P.READ_PHONE_NUMBERS,
+    label: "Phone number",
+    reason: "Identify this phone's own number.",
+  },
+  {
+    permission: P.ANSWER_PHONE_CALLS,
+    label: "Answer calls",
+    reason: "Answer incoming calls while locked.",
+  },
+  {
+    permission: P.READ_CALL_LOG,
+    label: "Call log",
+    reason: "Show and sync call history.",
+  },
+  {
+    permission: P.READ_CONTACTS,
+    label: "Contacts",
+    reason: "Recognise callers you choose to screen or forward.",
+  },
+  {
+    permission: P.SEND_SMS,
+    label: "Send SMS",
+    reason: "Send call summaries or follow-ups when asked.",
+  },
+  {
+    permission: P.RECEIVE_SMS,
+    label: "Receive SMS",
+    reason: "React to messages for tasks you set up.",
+  },
+  {
+    permission: P.RECORD_AUDIO,
     label: "Microphone",
-    reason:
-      "Enable the phone audio setup. Cellular audio still requires the ADB helper.",
+    reason: "Phone audio setup. Cellular audio uses the shell helper.",
+  },
+  {
+    permission: P.ACCESS_FINE_LOCATION,
+    label: "Location",
+    reason: "Find nearby businesses for calling tasks.",
   },
   ...(Number(Platform.Version) >= 33
     ? [
         {
-          permission: PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS,
+          permission: P.POST_NOTIFICATIONS,
           label: "Notifications",
           reason: "Show incoming calls, agent status and recovery reminders.",
         },

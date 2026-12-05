@@ -450,13 +450,6 @@ export function SetupStep({ step }: { step: number }) {
       >
         <View style={{ flex: 1 }}>
           <Button
-            label={step ? "Back" : "Close"}
-            disabled={busy}
-            onPress={() => (step ? router.back() : router.dismissTo("/"))}
-          />
-        </View>
-        <View style={{ flex: 2 }}>
-          <Button
             label={
               busy
                 ? "Please wait…"

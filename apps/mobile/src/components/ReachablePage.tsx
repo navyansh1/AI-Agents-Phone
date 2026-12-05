@@ -2,7 +2,8 @@ import React from "react";
 import { router } from "expo-router";
 import { KeyboardAvoidingView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Button, ui } from "../ui";
+import { ui } from "../ui";
+import { BackArrow } from "./BackArrow";
 import { FocusScrollView } from "./FocusScrollView";
 export function ReachablePage({
   title,
@@ -17,6 +18,7 @@ export function ReachablePage({
         <View
           style={{ height: 64, justifyContent: "center", alignItems: "center" }}
         >
+          <BackArrow onPress={() => router.dismissTo("/")} />
           <Text accessibilityRole="header" style={ui.title}>
             {title}
           </Text>
@@ -27,18 +29,6 @@ export function ReachablePage({
         >
           {children}
         </FocusScrollView>
-        <View
-          style={{
-            width: "100%",
-            maxWidth: 440,
-            alignSelf: "center",
-            paddingHorizontal: 24,
-            paddingTop: 10,
-            paddingBottom: 12,
-          }}
-        >
-          <Button label="Back" onPress={() => router.dismissTo("/")} />
-        </View>
       </SafeAreaView>
     </KeyboardAvoidingView>
   );

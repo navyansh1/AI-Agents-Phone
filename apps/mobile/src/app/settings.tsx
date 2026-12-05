@@ -1,9 +1,10 @@
 import React, { useCallback, useState } from "react";
-import { useFocusEffect } from "expo-router";
+import { Link, useFocusEffect } from "expo-router";
 import {
   AppState,
   Linking,
   PermissionsAndroid,
+  Pressable,
   Text,
   View,
 } from "react-native";
@@ -12,18 +13,31 @@ import * as Updates from "expo-updates";
 import Constants from "expo-constants";
 import { Agent, isDevicePreview, runtimePermissions } from "../agent";
 import { release } from "../release";
-import { Button, InfoRow, ui } from "../ui";
+import { Button, Disclosure, InfoRow, Reveal, colors, ui } from "../ui";
 import { ReachablePage } from "../components/ReachablePage";
 import { FeedbackSheet } from "../components/BottomSheet";
 import { useToast } from "../components/Toast";
+
+const shizukuStore =
+  "https://play.google.com/store/apps/details?id=moe.shizuku.privileged.api";
+
+type Access = {
+  label: string;
+  ok: boolean;
+  value: string;
+  action?: string;
+  run?: () => Promise<unknown>;
+};
+
 export default function SettingsScreen() {
   const toast = useToast();
   const [grants, setGrants] = useState<Record<string, boolean>>({}),
     [status, setStatus] = useState<any>({}),
+    [helper, setHelper] = useState("missing"),
     [message, setMessage] = useState(""),
     [busy, setBusy] = useState(false),
     [details, setDetails] = useState(false),
-    [accessDetails, setAccessDetails] = useState(false);
+    [access, setAccess] = useState(false);
   const { isUpdatePending, isUpdateAvailable } = Updates.useUpdates();
   const refresh = useCallback(async () => {
     const results = await Promise.all(
@@ -37,6 +51,7 @@ export default function SettingsScreen() {
     );
     setGrants(Object.fromEntries(results));
     setStatus(JSON.parse(await Agent.status()));
+    setHelper(await Agent.helperState().catch(() => "missing"));
   }, []);
   useFocusEffect(
     useCallback(() => {
@@ -47,11 +62,11 @@ export default function SettingsScreen() {
       return () => subscription.remove();
     }, [refresh]),
   );
-  const run = async (fn: () => Promise<string | void>) => {
+  const run = async (fn: () => Promise<unknown>) => {
     setBusy(true);
     try {
       const result = await fn();
-      if (result) toast(result);
+      if (typeof result === "string" && result) toast(result);
       await refresh();
     } catch (error) {
       setMessage(error instanceof Error ? error.message : String(error));
@@ -59,192 +74,207 @@ export default function SettingsScreen() {
       setBusy(false);
     }
   };
-  const button = (
-    label: string,
-    fn: () => Promise<string | void>,
-    disabled = false,
-    primary = false,
-  ) => (
-    <Button
-      label={label}
-      onPress={() => void run(fn)}
-      disabled={busy || disabled || isDevicePreview}
-      primary={primary}
-    />
-  );
+
+  const missing = runtimePermissions.filter((item) => !grants[item.permission]);
+  const items: Access[] = [
+    {
+      label: "Permissions",
+      ok: !missing.length,
+      value: missing.length ? `${missing.length} needed` : "Granted",
+      action: "Allow",
+      run: async () => {
+        await PermissionsAndroid.requestMultiple(
+          runtimePermissions.map((item) => item.permission),
+        );
+      },
+    },
+    {
+      label: "Default phone app",
+      ok: !!status.defaultDialer,
+      value: status.defaultDialer ? "Linekeeper" : "Needed",
+      action: "Choose",
+      run: () => Agent.requestDialer(),
+    },
+    {
+      label: "Full-screen calls",
+      ok: !!status.fullScreenIntent,
+      value: status.fullScreenIntent ? "Allowed" : "Needed",
+      action: "Open",
+      run: () => Agent.fullScreenSettings(),
+    },
+    {
+      label: "Notifications",
+      ok: !!status.notifications,
+      value: status.notifications ? "Allowed" : "Needed",
+      action: "Open",
+      run: () => Agent.notificationSettings(),
+    },
+    {
+      label: "Battery",
+      ok: !!status.batteryUnrestricted,
+      value: status.batteryUnrestricted ? "Unrestricted" : "Needed",
+      action: "Allow",
+      run: () => Agent.batterySettings(),
+    },
+    {
+      label: "Audio helper",
+      ok: helper === "ready",
+      value:
+        helper === "ready"
+          ? "Shizuku ready"
+          : helper === "permission"
+            ? "Allow in Shizuku"
+            : helper === "stopped"
+              ? "Start Shizuku"
+              : "Install Shizuku",
+      action:
+        helper === "permission"
+          ? "Allow"
+          : helper === "stopped"
+            ? "Open"
+            : "Install",
+      run: async () => {
+        if (helper === "permission") return Agent.requestShizuku();
+        if (helper === "stopped")
+          return Linking.openURL(
+            "intent:#Intent;package=moe.shizuku.privileged.api;end",
+          );
+        return Linking.openURL(shizukuStore);
+      },
+    },
+  ];
+  const pending = items.filter((item) => !item.ok);
+
+  const version = [
+    Application.nativeApplicationVersion && !isDevicePreview
+      ? Application.nativeApplicationVersion
+      : Constants.expoConfig?.version || "dev",
+    `build ${isDevicePreview ? "preview" : Application.nativeBuildVersion || "dev"}`,
+    Updates.isEnabled && !Updates.isEmbeddedLaunch
+      ? `update ${release.otaSequence}`
+      : "bundled",
+  ].join(" · ");
+
   return (
     <ReachablePage title="Settings">
       {isDevicePreview && (
         <Text style={ui.note}>Preview · device controls disabled</Text>
       )}
+
       <View style={ui.section}>
-        <Text style={ui.heading}>App & updates</Text>
-        <View>
-          <InfoRow
-            label="Version"
-            value={
-              Application.nativeApplicationVersion && !isDevicePreview
-                ? Application.nativeApplicationVersion
-                : Constants.expoConfig?.version || "Development"
-            }
-          />
-          <InfoRow
-            label="Build"
-            value={
-              isDevicePreview
-                ? "Expo Go preview"
-                : Application.nativeBuildVersion || "Development"
-            }
-          />
-          <InfoRow
-            label="OTA"
-            value={
-              Updates.isEnabled
-                ? Updates.isEmbeddedLaunch
-                  ? "0 · bundled"
-                  : String(release.otaSequence)
-                : "Preview"
-            }
-          />
-        </View>
-        {button(
-          isUpdatePending
-            ? "Update downloaded"
-            : isUpdateAvailable
-              ? "Download update"
-              : "Check for updates",
-          async () => {
-            if (!Updates.isEnabled)
-              throw new Error("Updates need the installed Linekeeper APK.");
-            if (isUpdateAvailable) {
-              await Updates.fetchUpdateAsync();
-              return "Downloaded. Stop the agent before applying.";
-            }
-            const result = await Updates.checkForUpdateAsync();
-            return result.isAvailable
-              ? "Update available. Tap Download update."
-              : "You are up to date.";
-          },
-          isUpdatePending,
-          true,
+        <Text style={ui.heading}>Phone access</Text>
+        {pending.length === 0 ? (
+          <>
+            <Disclosure
+              label="All access granted"
+              icon="shield"
+              expanded={access}
+              onPress={() => setAccess(!access)}
+            />
+            {access && (
+              <Reveal>
+                {items.map((item) => (
+                  <InfoRow
+                    key={item.label}
+                    label={item.label}
+                    value={item.value}
+                  />
+                ))}
+                <Text style={ui.note}>
+                  On Samsung, also add Linekeeper to Never sleeping apps.
+                </Text>
+              </Reveal>
+            )}
+          </>
+        ) : (
+          pending.map((item) => (
+            <View key={item.label} style={ui.accessRow}>
+              <View style={{ flex: 1, gap: 2 }}>
+                <Text style={ui.label}>{item.label}</Text>
+                <Text style={ui.note}>{item.value}</Text>
+              </View>
+              <Button
+                label={item.action || "Open"}
+                disabled={busy || isDevicePreview}
+                onPress={() => void run(item.run!)}
+              />
+            </View>
+          ))
         )}
-        {isUpdatePending &&
-          button("Apply update", async () => {
-            const current = JSON.parse(await Agent.status());
-            if (current.callActive || current.service)
-              throw new Error("Finish the call and stop the agent first.");
-            await Updates.reloadAsync();
-          })}
+      </View>
+
+      <View style={ui.divider} />
+
+      <View style={ui.section}>
+        <Text style={ui.heading}>Updates</Text>
+        <Text style={ui.note}>{version}</Text>
         <Button
-          label={details ? "Update details −" : "Update details +"}
+          label={
+            isUpdatePending
+              ? "Apply update"
+              : isUpdateAvailable
+                ? "Download update"
+                : "Check for updates"
+          }
+          primary
+          disabled={busy || isDevicePreview}
+          onPress={() =>
+            void run(async () => {
+              if (!Updates.isEnabled)
+                throw new Error("Updates need the installed Linekeeper APK.");
+              if (isUpdatePending) {
+                const current = JSON.parse(await Agent.status());
+                if (current.callActive)
+                  throw new Error("Finish the call first.");
+                await Updates.reloadAsync();
+                return;
+              }
+              if (isUpdateAvailable) {
+                await Updates.fetchUpdateAsync();
+                return "Downloaded. Tap Apply update.";
+              }
+              const result = await Updates.checkForUpdateAsync();
+              return result.isAvailable
+                ? "Update available. Tap Download update."
+                : "You are up to date.";
+            })
+          }
+        />
+        <Disclosure
+          label="Update details"
+          expanded={details}
           onPress={() => setDetails(!details)}
         />
         {details && (
-          <View style={ui.section}>
+          <Reveal>
             <InfoRow label="Release" value={release.label} />
-            <InfoRow
-              label="Update ID"
-              value={Updates.updateId || "Bundled / preview"}
-            />
+            <InfoRow label="Update ID" value={Updates.updateId || "Bundled"} />
             <InfoRow label="Channel" value={Updates.channel || "Preview"} />
-            <InfoRow
-              label="Runtime"
-              value={Updates.runtimeVersion || "Development"}
-            />
-            <InfoRow
-              label="Created"
-              value={Updates.createdAt?.toLocaleString() || "Bundled with APK"}
-            />
-          </View>
+            <InfoRow label="Runtime" value={Updates.runtimeVersion || "dev"} />
+          </Reveal>
         )}
       </View>
-      <View style={ui.divider} />
-      <View style={ui.section}>
-        <Text style={ui.heading}>Permissions</Text>
-        <View>
-          {runtimePermissions.map((item) => (
-            <InfoRow
-              key={item.permission}
-              label={item.label}
-              value={
-                grants[item.permission] && !isDevicePreview
-                  ? "Granted"
-                  : "Needed"
-              }
-            />
-          ))}
-        </View>
-        {button("Allow permissions", async () => {
-          const results = await PermissionsAndroid.requestMultiple(
-            runtimePermissions.map((item) => item.permission),
-          );
-          return Object.values(results).every(
-            (value) => value === PermissionsAndroid.RESULTS.GRANTED,
-          )
-            ? "Permissions granted."
-            : "Some permissions are missing. Review app settings.";
-        })}
-        {button("Open app settings", async () => {
-          await Linking.openSettings();
-        })}
-      </View>
-      <View style={ui.divider} />
-      <View style={ui.section}>
-        <Text style={ui.heading}>Calling & background</Text>
-        <InfoRow
-          label="Default phone app"
-          value={status.defaultDialer ? "Linekeeper" : "Needed"}
-        />
-        {!status.defaultDialer &&
-          button("Choose Linekeeper", async () => {
-            await Agent.requestDialer();
-          })}
-        <InfoRow
-          label="Full-screen calls"
-          value={status.fullScreenIntent ? "Allowed" : "Needed"}
-        />
-        {button("Full-screen call settings", async () => {
-          await Agent.fullScreenSettings();
-        })}
-        <InfoRow
-          label="Notifications"
-          value={status.notifications ? "Allowed" : "Needed"}
-        />
-        {!status.notifications &&
-          button("Notification settings", async () => {
-            await Agent.notificationSettings();
-          })}
-        <InfoRow
-          label="Battery access"
-          value={
-            status.batteryUnrestricted ? "Unrestricted" : "Review settings"
-          }
-        />
-        {button("Battery settings", async () => {
-          await Agent.batterySettings();
-        })}
-        <Button
-          label={accessDetails ? "Setup help −" : "Setup help +"}
-          onPress={() => setAccessDetails(!accessDetails)}
-        />
-        {accessDetails && (
-          <View style={ui.section}>
-            <Text style={ui.note}>
-              On Samsung, add Linekeeper to Never sleeping apps. After reboot,
-              reopen the app and restart the ADB audio helper.
+
+      <View style={{ alignItems: "center", gap: 6, paddingTop: 12 }}>
+        <Pressable
+          accessibilityRole="link"
+          onPress={() => void Linking.openURL("https://navygeeks.in")}
+        >
+          <Text style={ui.note}>
+            Made by{" "}
+            <Text style={{ color: colors.accent, fontFamily: "Allo-SemiBold" }}>
+              NavyGeeks
+            </Text>{" "}
+            · navygeeks.in
+          </Text>
+        </Pressable>
+        <Link href="/legal" asChild>
+          <Pressable accessibilityRole="link" hitSlop={8}>
+            <Text style={[ui.note, { textDecorationLine: "underline" }]}>
+              Privacy policy & terms
             </Text>
-            <Text style={ui.note}>
-              {runtimePermissions
-                .map((item) => `${item.label}: ${item.reason}`)
-                .join("\n\n")}
-            </Text>
-            <Text style={ui.note}>
-              Network, phone-call foreground service, wake lock, audio routing
-              and reboot reminder permissions are declared in the APK. Native
-              changes require a new APK.
-            </Text>
-          </View>
-        )}
+          </Pressable>
+        </Link>
       </View>
       <FeedbackSheet message={message} onClose={() => setMessage("")} />
     </ReachablePage>

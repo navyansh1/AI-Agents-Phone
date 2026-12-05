@@ -5,7 +5,7 @@ import androidFirebase from "../../../config/android-firebase.json";
 import portal from "../../../config/portal.json";
 export const defaults = {
   deviceId: "samsung-desk",
-  email: "",
+  email: "navyvibrance@gmail.com",
   password: "",
   geminiKey: "",
   businessName: "Linekeeper",
@@ -54,7 +54,9 @@ export function SetupProvider({ children }: { children: React.ReactNode }) {
             ]),
           ) as Form,
         );
-        setAutoAnswer(saved.autoAnswer === undefined || Boolean(saved.autoAnswer));
+        setAutoAnswer(
+          saved.autoAnswer === undefined || Boolean(saved.autoAnswer),
+        );
         setSavedEmail(saved.email || "");
         setReady(true);
       })

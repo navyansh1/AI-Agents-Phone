@@ -1,10 +1,11 @@
 import React from "react";
-import { Stack, usePathname } from "expo-router";
+import { Stack, router, usePathname } from "expo-router";
 import { KeyboardAvoidingView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { SetupProvider } from "../../setup";
 import { SetupProgress } from "../../components/SetupProgress";
 import { Wordmark } from "../../components/Wordmark";
+import { BackArrow } from "../../components/BackArrow";
 const routes = [
   "/setup",
   "/setup/receptionist",
@@ -27,6 +28,10 @@ export default function SetupLayout() {
               justifyContent: "center",
             }}
           >
+            <BackArrow
+              label={step ? "Back" : "Close"}
+              onPress={() => (step ? router.back() : router.dismissTo("/"))}
+            />
             <View style={{ alignItems: "center", gap: 12 }}>
               <Wordmark />
               <SetupProgress step={step} />

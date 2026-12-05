@@ -124,7 +124,9 @@ export function HazeBackground() {
           ],
         }}
       />
-      <View style={[StyleSheet.absoluteFill, { backgroundColor: "#100d1633" }]} />
+      <View
+        style={[StyleSheet.absoluteFill, { backgroundColor: "#100d1633" }]}
+      />
     </View>
   );
 }

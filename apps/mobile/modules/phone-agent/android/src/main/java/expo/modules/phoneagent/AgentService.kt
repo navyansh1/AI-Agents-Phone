@@ -66,6 +66,8 @@ class AgentService : Service() {
             // Keeps heartbeats and the command queue running with the screen off; the phone is expected to stay on charge.
             idleWake=getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK,"linekeeper:agent").apply { setReferenceCounted(false); acquire() }
             AgentInCallService.current?.let { c -> handler.post { added(c) } }
+            val app=applicationContext
+            Thread { runCatching { if(HelperLauncher.state(app)=="ready") HelperLauncher.ensure(app) } }.start()
             connectFirebase()
             executor.scheduleAtFixedRate({ handler.post { tick() } },5,5,TimeUnit.SECONDS)
             Store.status(this,"Starting Firebase connection")

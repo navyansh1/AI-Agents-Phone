@@ -169,12 +169,9 @@ export default function App() {
           <Link href="/qualification" asChild>
             <Button label="Test call audio" icon="phone" leading />
           </Link>
-          <Button
-            label="Open dashboard ↗"
-            icon="dashboard"
-            leading
-            onPress={() => void Linking.openURL(portal.url)}
-          />
+          <Link href="/dashboard" asChild>
+            <Button label="Dashboard" icon="dashboard" leading />
+          </Link>
           <Link href="/settings" asChild>
             <Button label="Settings" icon="settings" leading />
           </Link>
