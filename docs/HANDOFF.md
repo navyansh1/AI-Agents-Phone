@@ -1,5 +1,17 @@
 # DialSonic handoff (5 Dec 2026, ~15:10–17:45 IST)
 
+## Latest verified state • 5 December, late evening
+
+- Samsung reports build 8, default dialer, active agent, Contacts and SMS permissions granted. A completed settings command restored auto-answer. Dashboard saves preserve the existing auto-answer setting by default.
+- Build 8 preview OTA group `779c8cbc-8947-43be-96f1-35dda0787f9f`, runtime `69bd548c3eae91216d1355060f920a8a518e225c`, contains visible scrollbars and Settings → AI model pricing. Device installation of that OTA has not been checked.
+- Expo preview build 9 `4b8affa9-d900-43f2-8aca-ff26c4c1358f` was submitted before the owner's OTA-only instruction. Leave the installed APK in place. Owner phone-book lookup returns matching names and numbers. Scheduled calls validate calling hours and confirm after persistence. Task lookup, pending-task rescheduling and confirmed enquiry capture are included.
+- The later personal SMS inbox change on next-apk is outside build 9. It starts at activation, accepts ordinary numbers matching contacts or previous SMS recipients, and filters common verification and promotional text. It requires a future native build. RCS ingestion and carrier delivery receipts are unimplemented.
+- The web SMS section separates outgoing submissions from incoming personal replies. Existing outgoing records only prove submission to Android. Call detail groups transcript fragments and hides normal LOCAL/REMOTE disconnect reasons for completed calls.
+- The ₹147 BSNL recharge has no listed SMS allowance; SEND_SMS is granted. No specific carrier rejection was recovered. Do not replay historical tasks to verify delivery.
+
+Earlier entries below describe prior deployments.
+
+
 Repo: `/Users/navy/Desktop/AI-Phone-Agent` (GitHub `navyansh1/AI-Agents-Phone`, public). Expo SDK 58 Android app + Kotlin native module (`apps/mobile/modules/phone-agent`), web dashboard (`apps/dashboard`), MCP relay (`mcp/`), Firebase project `linekeeper-navy-20261205` (Google account navyvibrance@gmail.com). Owner's phone: Samsung S25 FE (BSNL SIM), owner/tester number **+919884116525**. Secrets live only in git-ignored `config/*.local.json` (`device.local.json`: email/password/geminiKey/workspaceUid; `mcp.local.json`: mcpToken/placesApiKey).
 
 ## Branch model (important)

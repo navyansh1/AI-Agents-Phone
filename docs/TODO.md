@@ -2,10 +2,16 @@
 
 Updated 5 December 2026 (evening). Checked = done and observed; unchecked = still open.
 
-## In flight
+## Current verification
+
+- [ ] Verify build 8 pricing OTA on the Samsung without interrupting a call.
+- [ ] When the owner opts into a native upgrade, exercise ambiguous contact names, an after-hours callback, and caller enquiry capture on device.
+- [ ] Check filtered incoming SMS on a later build containing the inbox change; investigate carrier sent receipts and RCS separately.
+
+## Earlier work
 
 - [x] APK 7 installed (data kept), agent started, Places key sent, owner name set to Navyansh.
-- [ ] **APK 8** (EAS `1317b97f`): call-drop fix, session resumption, SMS skill. Install, start agent, republish OTA, merge `next-apk` → `main`.
+- [x] **APK 8 installed** (EAS `1317b97f`): call-drop fix, session resumption, SMS skill. Install, start agent, republish OTA, merge `next-apk` → `main`.
 - [ ] Re-test owner mode on a real call ("find 3 flower shops near me… call me back") after APK 8.
 - [ ] On-device check of APK 7: call screen and silent/dark handling, owner mode ("find 5 car battery shops… call me back"), batch report call-back, Skip silence, sounds, motion, knowledge-file upload, campaign import, Ask DialSonic.
 - [x] Ask DialSonic moved off home into Settings → Knowledge & AI apps.
