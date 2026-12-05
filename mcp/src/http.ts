@@ -30,9 +30,16 @@ async function resolveUid(secret: string) {
   if (!secret) return null;
   if (same(secret)) return ownerUid || null;
   if (!/^[\w-]{32,128}$/.test(secret)) return null;
-  const ref = db.collection("connectorTokens").doc(createHash("sha256").update(secret).digest("hex"));
+  const hash = createHash("sha256").update(secret).digest("hex");
+  const ref = db.collection("connectorTokens").doc(hash);
   const data = (await ref.get()).data();
-  if (!data?.uid) return null;
+  if (!data?.uid) {
+    // Links made in the phone app live under users/{uid}/connectors/{hash}.
+    const own = (await db.collectionGroup("connectors").where("hash", "==", hash).limit(1).get()).docs[0];
+    if (!own) return null;
+    void own.ref.update({ lastUsedAt: Date.now() }).catch(() => {});
+    return own.ref.parent.parent!.id;
+  }
   void ref.update({ lastUsedAt: Date.now() }).catch(() => {});
   return data.uid as string;
 }

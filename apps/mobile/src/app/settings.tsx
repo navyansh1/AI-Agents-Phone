@@ -21,7 +21,6 @@ import { useToast } from "../components/Toast";
 import { pricingNote } from "../pricing";
 import { UpdateCard } from "../components/UpdateCard";
 import { FeatureSettings } from "../components/FeatureSettings";
-import { serverReady } from "../server";
 
 type Access = {
   label: string;
@@ -185,7 +184,7 @@ export default function SettingsScreen() {
         <Link href="/knowledge" asChild>
           <Button label="Knowledge base" icon="workspace" leading />
         </Link>
-        <Link href={serverReady ? "/connect" : "/web?section=settings"} asChild>
+        <Link href="/connect" asChild>
           <Button label="Connect AI apps" icon="dashboard" leading />
         </Link>
         <View style={ui.accessRow}>

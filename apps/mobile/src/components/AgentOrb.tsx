@@ -7,7 +7,7 @@ import { useReducedMotion } from "../useReducedMotion";
 // Home status. Ready: a slow, soft glow (standing by, not on a call). On a call: rings ripple
 // outward and the phone icon shows. Paused: dim and still.
 const SIZE = 92;
-const GREEN = "#7fd18b";
+const GREEN = "#4ade80";
 export function AgentOrb({ state }: { state: "off" | "on" | "call" }) {
   const reduced = useReducedMotion();
   const [rings] = useState(() => [0, 1, 2].map(() => new Animated.Value(0)));
