@@ -2,7 +2,7 @@
 
 ## Logo
 
-Created with the built-in ChatGPT image-generation tool. The transparent PNG combines a receiver, protective loop and listening dot in forest green. The wordmark remains real HTML text. Used on the dashboard sidebar and sign-in screen, on a pale sage tile for contrast.
+Created with the built-in ChatGPT image-generation tool. The transparent PNG combines a receiver, protective loop and listening dot in forest green. The wordmark remains live interface text. The current dashboard and app render the symbol white directly on the forest background, with no tile.
 
 Saved asset: [linekeeper-logo.png](../apps/dashboard/public/linekeeper-logo.png), with an identical documentation copy in `docs/assets/linekeeper-logo.png`.
 
@@ -16,8 +16,25 @@ Created with the built-in ChatGPT image-generation tool on 5 December 2026. Vedi
 
 Saved asset: [sage-background.png](../apps/mobile/assets/sage-background.png). Identical copies are in `apps/dashboard/public/sage-background.png` and `docs/assets/sage-background.png`.
 
-Android composites it at 12% opacity over forest green. The portal uses strong light/dark overlays, white data cards and solid form fields. No text or controls are baked into the image. The PNG is bundled locally rather than fetched from an image service at runtime.
+Android composites it at 9% opacity over forest green. The portal uses strong light/dark overlays, white data cards and solid form fields. No text or controls are baked into the image. The PNG is bundled locally rather than fetched from an image service at runtime.
 
 Generation prompt:
 
 > Use case: stylized-concept. Asset type: subtle full-screen background image for Linekeeper, a professional AI phone assistant Android app and browser dashboard. Generate a finished portrait wallpaper, 1024x1536. Muted forest green, eucalyptus, and sage palette; very soft diffuse light, almost monochromatic. Abstract out-of-focus organic contours inspired by overlapping translucent leaves and quiet rolling hills, with faint fine paper texture. Keep the entire central 75 percent exceptionally calm and smooth with low contrast and usable negative space. Gentle detail only near the outer corners and bottom edge. Professional, warm, understated; matte finish, no glossy neon. The image sits behind opaque UI cards and must never compete with text. No text, letters, numbers, symbols, phone, interface, objects, logos, religious motifs, sharp edges, busy patterns, bright highlights, or watermark. Make all edges feel softly continuous when cropped on wide screens.
+
+## Interface cleanup and motion · 5 December 2026
+
+The portal has four destinations: Calls, Tasks, Devices and Settings. It opens directly to an empty Calls screen when disconnected; workspace authentication stays in an optional modal. CSV import is part of Tasks. Repetitive overview panels, promotional slogans, icon tiles and the separate Campaigns destination were removed.
+
+The mobile console is divided into a compact home, Settings, a separate call-audio test and four onboarding routes: Workspace, Receptionist, Calling rules and Android access. A dot indicator and step count show position; native stack slides preserve forward/back direction. Dropdown sheets provide predefined language, call-limit, time, voice and SIM choices. Model/device options are under Advanced. Motion respects Android Reduce Motion.
+
+The original transparent green logo is rendered white with a CSS colour filter on web and `tintColor` on Android; no tile is placed behind it. Allo replaces the earlier DM Sans/Fraunces pairing. The font files come from [Josh Puckett’s Allo 1.2.3](https://allo.joshpuckett.me/), distributed under the [retained SIL OFL](../licenses/Allo-OFL.txt). The portal self-hosts the variable WOFF2, with moderate roundness and optical sizing. Android loads bundled static Regular, SemiBold and Bold OTF files using the font module already included in Expo SDK 58. Neither interface depends on a Google Fonts request. Tamil and other unsupported glyphs use platform fallback fonts; font script coverage is separate from spoken language support.
+
+Design references reviewed:
+
+- [Impeccable](https://github.com/pbakaus/impeccable): simplify repetition, improve hierarchy and make each screen serve its specific task.
+- [Anthropic frontend-design](https://github.com/anthropics/skills/tree/main/skills/frontend-design): deliberate typography, restrained decoration and useful content.
+- [Transitions.dev](https://github.com/Jakubantalik/transitions.dev): modal open/close recipe and motion tokens, with its reduced-motion guard preserved. The web modal CSS is adapted through the documented classes/orchestration; the terms are retained in `licenses/Transitions-dev.txt`.
+- [Requested Skia demonstration](https://x.com/trpfsu/status/2119890022413263176) and [react-native-screen-transitions](https://github.com/eds2002/react-native-screen-transitions): reviewed for direction. Skia-based screen effects need additional native modules and a new APK; they are not claimed as part of the existing-runtime OTA.
+
+The owner requested an Expo Go review before OTA publication. Expo Go explicitly labels this as a UI-only preview, disables all device/call operations and does not save credentials. The custom APK is still required for the SIM runtime.

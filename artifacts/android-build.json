@@ -1,0 +1,16 @@
+{
+  "buildId": "b9947541-a812-4272-b924-40d075a22095",
+  "status": "FINISHED",
+  "apkUrl": "https://expo.dev/artifacts/eas/SFmBdZODQMx5TNpYsaxfe_191UOYZYII6gJDCQO8e0c.apk",
+  "version": "0.2.0",
+  "build": "3",
+  "nativeFingerprint": "6e45ef1d41bf8b9e001cbb09f290570f8316d530",
+  "completedAt": "2026-12-04T22:05:52.624Z",
+  "sha256": "fe88238d217acd282b75cf7ca75ce31e57f4e6511f8b096c6918239b641c148f",
+  "installation": "ADB install succeeded on Samsung SM-S731U1; launch intent succeeded. In-app acceptance pending.",
+  "uiOtaCompatibility": {
+    "fingerprint": "6e45ef1d41bf8b9e001cbb09f290570f8316d530",
+    "matchesBuild": true,
+    "publication": "Held for owner UI preview approval"
+  }
+}

@@ -1,7 +1,31 @@
-import { requireNativeModule } from "expo";
+import { requireOptionalNativeModule } from "expo";
 import { PermissionsAndroid, Platform } from "react-native";
-export const Agent =
-  Platform.OS === "android" ? requireNativeModule("PhoneAgent") : null;
+const nativeAgent =
+  Platform.OS === "android" ? requireOptionalNativeModule("PhoneAgent") : null;
+export const isDevicePreview = !nativeAgent;
+const unavailable = async () => {
+  throw new Error(
+    "UI preview only. Calling and device setup need the Linekeeper APK.",
+  );
+};
+export const Agent = nativeAgent || {
+  settings: async () => "{}",
+  status: async () =>
+    JSON.stringify({
+      model: "Expo Go · UI preview",
+      message: "Preview only. SIM calling needs the Linekeeper APK.",
+    }),
+  configure: unavailable,
+  start: unavailable,
+  stop: unavailable,
+  qualify: unavailable,
+  probe: unavailable,
+  placeProbeCall: unavailable,
+  requestDialer: unavailable,
+  batterySettings: unavailable,
+  fullScreenSettings: unavailable,
+  notificationSettings: unavailable,
+};
 export const runtimePermissions = [
   {
     permission: PermissionsAndroid.PERMISSIONS.CALL_PHONE,

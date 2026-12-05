@@ -2,12 +2,12 @@
 
 An Expo / React Native Android phone agent, with a native Kotlin call runtime, Gemini Live streaming, a React dashboard, Firebase Authentication/Firestore/Hosting, and an MCP bridge.
 
-**Dashboard:** https://linekeeper-navy-20261205.web.app
+**Dashboard:** https://linekeeper.web.app
 **Expo project:** https://expo.dev/accounts/navycodesvibrance/projects/linekeeper
 
 ## Status
 
-This is a development prototype. The dashboard is deployed; TypeScript checks, mobile lint, six core tests and the web production build pass. The updated Android APK has been submitted to EAS cloud; submission does not mean the APK has compiled or been installed. Stock Android does not give a normal app access to cellular call audio. This project therefore includes an **experimental, authenticated, ADB-launched shell audio helper**, adapted from OpenLine's approach. It needs hardware testing on each exact phone/OS/carrier combination.
+This is a development prototype. The dashboard is deployed; TypeScript checks, mobile lint, six core tests and the web production build pass. Android version 0.2.0 / build 3 completed in EAS cloud and installed successfully on the Samsung by ADB. Full Gemini calling, lock-screen acceptance and on-device OTA installation are still pending. Stock Android does not give a normal app access to cellular call audio. This project therefore includes an **experimental, authenticated, ADB-launched shell audio helper**, adapted from OpenLine's approach. It needs hardware testing on each exact phone/OS/carrier combination.
 
 Direct inspection of the owner's Galaxy S25 FE (SM-S731U1) found Android 17/API 37, Exynos `erd9945`, arm64-v8a, a loaded BSNL SIM, shell capture/routing permissions, Telephony Rx/Tx devices, and a Samsung incall uplink profile supporting stereo PCM at 8/16/48 kHz. The helper converts Gemini's 24 kHz mono output to 48 kHz stereo. A standalone real-call probe initialized downlink capture and routed a spoken greeting through Telephony Tx (type 18). The remote listener confirmed clear audio. A second test muted the Samsung physical microphone during digital injection; the listener confirmed the echo disappeared. Capture returned 320,320 samples with nonzero signal. The app now includes scoped microphone muting and restoration. A full Gemini conversation and locked-screen acceptance are not yet tested. See [hardware results](artifacts/hardware-qualification.json).
 
@@ -15,20 +15,20 @@ Direct inspection of the owner's Galaxy S25 FE (SM-S731U1) found Android 17/API 
 
 <img src="docs/assets/linekeeper-logo.png" width="96" alt="Linekeeper logo" />
 
-The generated transparent logo is now used on the dashboard sidebar and sign-in screen. Cloud CI passed TypeScript/core/web checks and all three Firestore security-rule tests. See [design assets and generation prompts](docs/DESIGN.md).
+The dashboard now opens directly to Calls, with Tasks, Devices and Settings. Workspace connection is an optional panel; private data still requires authentication. CSV import sits inside Tasks instead of a separate Campaigns feature. The logo renders white on a transparent surface. Both interfaces use locally bundled Allo fonts. The mobile redesign has a four-page setup flow, progress dots, slide navigation, dropdown choices and a compact home screen. It is ready for Expo Go review; OTA publication is held for the owner’s review. See [design notes](docs/DESIGN.md) and the [pending to-do list](docs/TODO.md).
 
-| Area                 | Completed / current state                                                                                                                                                   |
-| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Samsung hardware     | Wireless ADB connected; BSNL call, digital greeting and echo fix confirmed by the remote listener                                                                           |
-| Firebase             | Dedicated project under the Vedic Flow/BillSonic Google account; Mumbai Firestore, Email/Password Auth and Hosting configured                                               |
-| Key incident         | Original Firebase client key revoked, replacement restricted to six Firebase APIs, runtime loading added, GitHub alert resolved                                             |
-| App settings         | Separate Settings screen with permission status, Android access shortcuts, version, build, OTA sequence, update UUID, channel and runtime                                   |
-| Expo OTA             | Preview/production channels, fingerprint runtime compatibility, manual check/download/apply; reload blocked during calls or while agent is running                          |
-| Design               | Generated subtle sage background shared by Android and web, inspired by Vedic Flow's quiet-centre layout; opaque cards preserve readability                                 |
-| Android build        | [Updated EAS APK build](https://expo.dev/accounts/navycodesvibrance/projects/linekeeper/builds/b9947541-a812-4272-b924-40d075a22095) submitted with version 0.2.0 / build 3 |
-| Remaining acceptance | APK compilation/installation, Gemini conversation, incoming calls while locked, interruption/recovery and OTA on-device test                                                |
+| Area                 | Completed / current state                                                                                                                          |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Samsung hardware     | Wireless ADB connected; BSNL call, digital greeting and echo fix confirmed by the remote listener                                                  |
+| Firebase             | Dedicated project under the Vedic Flow/BillSonic Google account; Mumbai Firestore, Email/Password Auth and Hosting configured                      |
+| Key incident         | Original Firebase client key revoked, replacement restricted to six Firebase APIs, runtime loading added, GitHub alert resolved                    |
+| App settings         | Separate Settings screen with permission status, Android access shortcuts, version, build, OTA sequence, update UUID, channel and runtime          |
+| Expo OTA             | Preview/production channels, fingerprint runtime compatibility, manual check/download/apply; reload blocked during calls or while agent is running |
+| Design               | Shared sage background, transparent white mark, Allo type, shorter copy; four-page mobile setup with progress dots and dropdowns                   |
+| Android build        | [APK ready](https://expo.dev/artifacts/eas/SFmBdZODQMx5TNpYsaxfe_191UOYZYII6gJDCQO8e0c.apk), version 0.2.0 / build 3; installed on Samsung by ADB  |
+| Remaining acceptance | UI review and OTA approval, Gemini conversation, incoming calls while locked, interruption/recovery and OTA on-device test                         |
 
-This README records verified progress as changes are pushed. Build links are live; their pages are authoritative for queue/completion state. The working product name is **Linekeeper** pending a final naming decision.
+This README records verified progress as changes are pushed. Build links are live; their pages are authoritative for queue/completion state. The working product name is **Linekeeper**. Build and install metadata are in [android-build.json](artifacts/android-build.json).
 
 Human escalation currently offers a local **Human takeover — stop AI** button on the Samsung call screen. Automatic caller-requested escalation and adding/merging a remote human into a carrier conference are requested next steps, not implemented or qualified yet. Android exposes conference APIs, but actual BSNL support and a three-phone test are required. The original caller must stay connected; a conference must not be presented as a completed transfer.
 
@@ -40,7 +40,8 @@ Human escalation currently offers a local **Human takeover — stop AI** button 
 - Dashboard: incoming/outgoing/failed counts, call details, transcripts, summaries, CSV export, tasks, contact CSV queues, settings, device heartbeat, charging/battery/internet status and remote stop.
 - Tamil/English/Hindi instructions, business reference, auto-answer option, local outgoing allowlist, daily limit, calling hours, call duration cap, bounded audio queues and expiring commands.
 - MCP stdio tools to list phones, request authorized calls, check tasks, read calls/transcripts and stop an agent.
-- Clearly labelled sample-data preview. No sample record is presented as a real call.
+- The dashboard starts empty when disconnected. Sample calls appear only after choosing **View sample data** and are labelled.
+- Expo Go supports a clearly labelled, read-only UI preview; device operations still require the custom APK. No real keys are needed to review onboarding.
 - Settings for required runtime permissions, default-dialer role, full-screen calls, notifications and battery access; no unrelated contacts/SMS/storage permissions.
 - Expo OTA for compatible JavaScript and image changes. Native code and permission changes need a new APK. See [OTA guide](docs/UPDATES.md).
 
@@ -68,7 +69,7 @@ npx eas-cli build --platform android --profile preview
 
 This is a custom native Expo app. **Expo Go cannot run the dialer/audio module.** The preview uses internal test signing with normal release behavior. A shell-only, DUMP-permission-protected provider bootstraps the random audio-helper token; the APK no longer needs `debuggable true` or `run-as`. It never exposes workspace credentials. Public distribution still requires production signing and a security review.
 
-See [installation](docs/INSTALL.md), [test plan](docs/TESTING.md), [architecture](docs/ARCHITECTURE.md), [research and failure modes](docs/RESEARCH.md), [BSNL Tamil Nadu notes](docs/BSNL.md), and [MCP setup](docs/MCP.md).
+See [pending work](docs/TODO.md), [installation](docs/INSTALL.md), [test plan](docs/TESTING.md), [architecture](docs/ARCHITECTURE.md), [research and failure modes](docs/RESEARCH.md), [BSNL Tamil Nadu notes](docs/BSNL.md), and [MCP setup](docs/MCP.md).
 
 ## Important boundaries
 

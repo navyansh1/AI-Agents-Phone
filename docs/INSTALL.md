@@ -6,9 +6,9 @@ Start with the **Samsung Galaxy S25 FE**. The connected unit has Android 17/API 
 
 ## Firebase workspace
 
-The dedicated project is `linekeeper-navy-20261205`, created under the Google account that owns Vedic Flow and BillSonic. Email/password Authentication is enabled. Firestore is in Mumbai (`asia-south1`). Rules restrict each workspace to its Firebase UID. The dashboard is hosted at https://linekeeper-navy-20261205.web.app.
+The dedicated project is `linekeeper-navy-20261205`, created under the Google account that owns Vedic Flow and BillSonic. Email/password Authentication is enabled. Firestore is in Mumbai (`asia-south1`). Rules restrict each workspace to its Firebase UID. The dashboard is hosted at https://linekeeper.web.app.
 
-1. Open the dashboard and create a workspace with an email and a strong password.
+1. Open the dashboard, choose **Connect workspace → Create a workspace**, and use an email and a strong password. There is no separate login page.
 2. Use the same credentials in the Android app. Firebase/GCloud account login is separate from this application workspace login.
 3. Obtain a Gemini API key from your Google AI Studio project with access to the selected Live model. Enter it **on the phone**, not into the dashboard or source code.
 
@@ -16,13 +16,13 @@ The repository contains public Firebase app identifiers. It does not contain you
 
 ## APK and Android setup
 
-1. Download the `preview` APK from the completed EAS build. Build command: `cd apps/mobile && npx eas-cli build -p android --profile preview`.
+1. [Download the completed preview APK](https://expo.dev/artifacts/eas/SFmBdZODQMx5TNpYsaxfe_191UOYZYII6gJDCQO8e0c.apk), version 0.2.0 / build 3. Build command: `cd apps/mobile && npx eas-cli build -p android --profile preview`.
 2. Install the APK (or use `adb install -r /absolute/path/to/file.apk`). Open Linekeeper.
-3. Save your workspace email/password, Gemini key, business instructions, preferred language and test number in international format in the on-device allowlist. For India, use `+91` followed by the full 10-digit number.
+3. The embedded APK has the earlier single-page setup. After the reviewed UI OTA, choose **Set up Linekeeper** and follow Workspace → Receptionist → Calling rules → Android access. Language, limits, calling hours, SIM and voice use dropdowns. Advanced model/device choices stay collapsed. Add full international test numbers to the outgoing allowlist. For India, use `+91` and all 10 digits.
 4. Open **Settings → Android permissions** and grant the required permissions. Under **Calling & background access**, set the default Phone app, enable full-screen call notifications and review battery access. Return from Android settings to refresh the status automatically. You can also see app version, native build and OTA details here.
 5. Battery settings → Linekeeper → Unrestricted. Samsung Settings → Battery → Background usage limits → Never sleeping apps → add Linekeeper. Leave background data enabled. Keep Wi-Fi/mobile data connected during SIM calls; test whether BSNL maintains data during a voice call. Wi-Fi is recommended initially.
 6. Enable USB debugging or pair wireless ADB while on the same trusted Wi-Fi network. Wireless pairing uses the **pairing port** and a temporary six-digit code; the connection screen shows a different **connection port**.
-7. Run `npm run bridge` while the phone is connected. Then tap **Check ADB audio helper** in the app. With a nondefault ADB server, set `ADB_SERVER_PORT=5039` before running the script.
+7. Run `npm run bridge` while the phone is connected. Then open **Test call audio → Check audio helper** in the redesigned app (the embedded APK says **Check ADB audio helper**). With a nondefault ADB server, set `ADB_SERVER_PORT=5039` before running the script.
 8. Tap **Start agent**. Confirm the device appears on the dashboard.
 9. Run the qualification procedure in [TESTING.md](TESTING.md). Confirm both audio directions only if both really passed. Enable auto-answer afterward if wanted.
 

@@ -2,11 +2,7 @@ import React, { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
   Phone,
-  PhoneIncoming,
-  PhoneOutgoing,
-  LayoutDashboard,
   ListTodo,
-  Users,
   Settings,
   Radio,
   Search,
@@ -18,11 +14,7 @@ import {
   Power,
   Wifi,
   BatteryCharging,
-  Check,
-  AlertTriangle,
   LogOut,
-  Globe,
-  BookOpen,
   Clock,
   Shield,
 } from "lucide-react";
@@ -41,9 +33,6 @@ import {
   orderBy,
   limit,
   addDoc,
-  setDoc,
-  doc,
-  deleteDoc,
 } from "firebase/firestore";
 import { auth, db } from "./firebase";
 import { demoCalls, demoDevices } from "./demo";
@@ -56,6 +45,7 @@ import {
   type CallRecord,
   type Device,
 } from "../../../packages/core";
+import { MotionOverlay } from "./MotionOverlay";
 import "./style.css";
 type Turn = { role: string; text: string; at: number; sequence: number };
 type Task = {
@@ -78,7 +68,7 @@ const duration = (s = 0) => `${Math.floor(s / 60)}m ${s % 60}s`;
 function App() {
   const [user, setUser] = useState<User | null>(null),
     [demo, setDemo] = useState(false),
-    [tab, setTab] = useState("Overview"),
+    [tab, setTab] = useState("Calls"),
     [calls, setCalls] = useState<CallRecord[]>([]),
     [devices, setDevices] = useState<Device[]>([]),
     [tasks, setTasks] = useState<Task[]>([]),
@@ -88,7 +78,9 @@ function App() {
     [turns, setTurns] = useState<Turn[]>([]),
     [modal, setModal] = useState(false),
     [notice, setNotice] = useState(""),
-    [loading, setLoading] = useState(true);
+    [loading, setLoading] = useState(true),
+    [connectOpen, setConnectOpen] = useState(false),
+    [importOpen, setImportOpen] = useState(false);
   const [email, setEmail] = useState(""),
     [password, setPassword] = useState(""),
     [register, setRegister] = useState(false),
@@ -97,7 +89,6 @@ function App() {
     [mission, setMission] = useState(""),
     [deviceId, setDeviceId] = useState(""),
     [contacts, setContacts] = useState<Record<string, string>[]>([]),
-    [campaignName, setCampaignName] = useState("Follow-up calls"),
     [consent, setConsent] = useState(false);
   const [language, setLanguage] = useState("English and Tamil"),
     [knowledge, setKnowledge] = useState(""),
@@ -185,8 +176,9 @@ function App() {
     return () => unsubs.forEach((u) => u());
   }, [user, demo]);
   useEffect(() => {
-    if (!deviceId && devices.length) setDeviceId(devices[0].id);
-  }, [devices]);
+    if (!devices.some((device) => device.id === deviceId))
+      setDeviceId(devices[0]?.id || "");
+  }, [devices, deviceId]);
   useEffect(() => {
     setTurns([]);
     if (!selected) return;
@@ -224,12 +216,13 @@ function App() {
     task?: string,
   ) => {
     if (demo) {
-      notify(
-        "Preview only. Sign in and connect a phone to send real commands.",
-      );
+      notify("Sample data. Connect your workspace to make calls.");
       return;
     }
-    if (!user || !db) throw Error("Sign in first");
+    if (!user || !db) {
+      setConnectOpen(true);
+      throw Error("Connect a workspace to send call tasks.");
+    }
     const command = makeCommand(deviceId, type, to, task);
     if (type === "call") {
       const d = devices.find((d) => d.id === deviceId);
@@ -239,11 +232,7 @@ function App() {
         throw Error("Qualify both SIM audio directions on the phone first.");
     }
     await addDoc(collection(db, `users/${user.uid}/commands`), command);
-    notify(
-      type === "call"
-        ? "Call task queued. The phone will validate it before dialing."
-        : "Stop command queued. Delivery requires an online phone.",
-    );
+    notify(type === "call" ? "Call queued." : "Stop requested.");
   };
   const exportData = () => {
     const blob = new Blob(
@@ -272,7 +261,18 @@ function App() {
     active = devices.filter((d) => isOnline(d)).length;
   const shown = calls.filter(
     (c) =>
-      (filter === "all" || c.direction === filter || c.status === filter) &&
+      (filter === "all" ||
+        c.direction === filter ||
+        c.status === filter ||
+        (filter === "unconnected" &&
+          [
+            "failed",
+            "not_connected",
+            "busy",
+            "missed",
+            "rejected",
+            "interrupted",
+          ].includes(c.status))) &&
       `${c.to} ${c.summary || ""} ${c.mission || ""}`
         .toLowerCase()
         .includes(search.toLowerCase()),
@@ -282,11 +282,11 @@ function App() {
       <table>
         <thead>
           <tr>
-            <th>CONTACT / NUMBER</th>
-            <th>DIRECTION</th>
-            <th>OUTCOME</th>
-            <th>DURATION</th>
-            <th>TIME</th>
+            <th>Number</th>
+            <th>Direction</th>
+            <th>Outcome</th>
+            <th>Duration</th>
+            <th>Time</th>
             <th></th>
           </tr>
         </thead>
@@ -338,136 +338,26 @@ function App() {
       {!shown.length && (
         <div className="empty">
           <Phone size={30} />
-          <h3>Your first conversation starts here.</h3>
+          <h3>{calls.length ? "No matching calls" : "No calls yet"}</h3>
           <p>
-            Connect your phone, qualify SIM audio, then create a call task.
-            Incoming calls will appear automatically.
+            {calls.length
+              ? "Try another search or clear the filters."
+              : "Connect a phone to see your calls here."}
           </p>
-          <button className="primary" onClick={() => setTab("Devices")}>
-            Set up a device
+          <button
+            className="secondary"
+            onClick={() =>
+              calls.length
+                ? (setSearch(""), setFilter("all"))
+                : setTab("Devices")
+            }
+          >
+            {calls.length ? "Clear filters" : "Connect phone"}
           </button>
         </div>
       )}
     </div>
   );
-  if (loading) return <div className="loading">Opening Linekeeper…</div>;
-  if (!user && !demo)
-    return (
-      <div className="login">
-        <div className="login-story">
-          <div className="brand">
-            <span className="brand-icon">
-              <img src="/linekeeper-logo.png" alt="" width="32" height="32" />
-            </span>{" "}
-            linekeeper<span className="brand-period">.</span>
-          </div>
-          <div>
-            <p className="eyebrow">YOUR PHONE. A LITTLE MORE CAPABLE.</p>
-            <h1>
-              Every call,
-              <br />
-              taken care of.
-            </h1>
-            <p>
-              A desk for your phone agent. Give it a task, keep an eye on
-              conversations, and pick up where it leaves off.
-            </p>
-          </div>
-          <div className="login-foot">
-            <span>
-              <Shield size={16} /> Your data, your workspace
-            </span>
-            <span>SIM calling · Gemini Live · Firebase</span>
-          </div>
-        </div>
-        <div className="login-form">
-          <div>
-            <p className="eyebrow">PHONE AGENT WORKSPACE</p>
-            <h2>{register ? "Create your workspace" : "Welcome back."}</h2>
-            <p className="muted">
-              {register
-                ? "Use these credentials on your Android phone too."
-                : "Sign in to see your calls and connected phones."}
-            </p>
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                run(async () => {
-                  if (!auth) throw Error("Firebase is not configured");
-                  if (register)
-                    await createUserWithEmailAndPassword(auth, email, password);
-                  else await signInWithEmailAndPassword(auth, email, password);
-                });
-              }}
-            >
-              <label>
-                Email
-                <input
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  required
-                  autoComplete="email"
-                />
-              </label>
-              <label>
-                Password
-                <input
-                  type="password"
-                  minLength={8}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  required
-                  autoComplete={register ? "new-password" : "current-password"}
-                />
-              </label>
-              <button className="primary full" disabled={busy}>
-                {busy
-                  ? "Connecting…"
-                  : register
-                    ? "Create workspace"
-                    : "Sign in"}
-              </button>
-            </form>
-            {notice && (
-              <p role="alert" className="notice">
-                {notice}
-              </p>
-            )}
-            <button className="text-btn" onClick={() => setRegister(!register)}>
-              {register
-                ? "Already have an account? Sign in"
-                : "New here? Create a workspace"}
-            </button>
-            {!register && (
-              <button
-                className="text-btn"
-                onClick={() =>
-                  run(async () => {
-                    if (!auth || !email) throw Error("Enter your email first");
-                    await sendPasswordResetEmail(auth, email);
-                    notify("Password reset email requested.");
-                  })
-                }
-              >
-                Reset password
-              </button>
-            )}
-            <div className="preview-link">
-              <span>Want to look around first?</span>
-              <button
-                onClick={() => {
-                  setDemo(true);
-                  setNotice("");
-                }}
-              >
-                Explore the preview
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-    );
   return (
     <div className="shell">
       <aside className="sidebar">
@@ -475,17 +365,14 @@ function App() {
           <span className="brand-icon">
             <img src="/linekeeper-logo.png" alt="" width="32" height="32" />
           </span>{" "}
-          linekeeper<span className="brand-period">.</span>
+          <span className="wordmark">Linekeeper</span>
         </div>
-        <p className="nav-label">WORKSPACE</p>
         <nav>
           {[
-            [LayoutDashboard, "Overview"],
-            [Phone, "Call history"],
-            [ListTodo, "Call tasks"],
-            [Users, "Campaigns"],
+            [Phone, "Calls"],
+            [ListTodo, "Tasks"],
             [Radio, "Devices"],
-            [Settings, "Agent settings"],
+            [Settings, "Settings"],
           ].map(([Icon, label]: any) => (
             <button
               className={tab === label ? "active" : ""}
@@ -494,112 +381,90 @@ function App() {
             >
               <Icon size={19} />
               {label}
-              {label === "Call tasks" &&
+              {label === "Tasks" &&
                 tasks.filter((t) => t.status === "pending").length > 0 && (
                   <b>{tasks.filter((t) => t.status === "pending").length}</b>
                 )}
             </button>
           ))}
         </nav>
-        <div className="sidebar-note">
-          <div className="small-wave">
-            <i />
-            <i />
-            <i />
-            <i />
-            <i />
-            <i />
-            <i />
-          </div>
-          <strong>
-            A good conversation
-            <br />
-            starts with listening.
-          </strong>
-          <p>One phone. One call at a time.</p>
-        </div>
-        <div className="profile">
-          <span className="avatar">
-            {demo ? "P" : user?.email?.[0].toUpperCase()}
-          </span>
-          <div>
-            <strong>
-              {demo ? "Preview workspace" : user?.email?.split("@")[0]}
-            </strong>
-            <small>{demo ? "Sample data only" : "Personal workspace"}</small>
-          </div>
-          <button
-            className="icon-btn"
-            aria-label="Sign out"
-            onClick={() => {
-              if (demo) setDemo(false);
-              else auth && signOut(auth);
-            }}
-          >
-            <LogOut size={17} />
-          </button>
+        <div className="sidebar-bottom">
+          {user && !demo ? (
+            <>
+              <span className="account-email">{user.email}</span>
+              <button
+                className="icon-btn"
+                aria-label="Disconnect workspace"
+                onClick={() => auth && signOut(auth)}
+              >
+                <LogOut size={17} />
+              </button>
+            </>
+          ) : (
+            <a
+              href="https://github.com/navyansh1/AI-Agents-Phone#quick-start"
+              target="_blank"
+              rel="noreferrer"
+            >
+              Setup guide
+            </a>
+          )}
         </div>
       </aside>
       <main>
         <header className="topbar">
-          <span>
-            Workspace <span className="slash">/</span> <strong>{tab}</strong>
+          <span className="connection">
+            <i className={!demo && active ? "online" : ""} />
+            {loading
+              ? "Connecting…"
+              : demo
+                ? "Sample data"
+                : user
+                  ? `${active} phone${active === 1 ? "" : "s"} online`
+                  : "Workspace not connected"}
           </span>
-          <div>
-            <span className="connection">
-              <i className={active ? "online" : ""} />
-              {demo
-                ? "Preview mode"
-                : `${active} device${active === 1 ? "" : "s"} online`}
-            </span>
+          <div className="header-actions">
             <button
-              className="icon-btn"
-              title="Agent settings"
-              onClick={() => setTab("Agent settings")}
+              className="quiet"
+              onClick={() => {
+                setDemo(!demo);
+                setNotice("");
+                setSelected(null);
+              }}
             >
-              <Settings size={18} />
+              {demo ? "Exit sample data" : "View sample data"}
             </button>
+            {(!user || demo) && (
+              <button
+                className="secondary"
+                onClick={() => setConnectOpen(true)}
+              >
+                Connect workspace
+              </button>
+            )}
           </div>
         </header>
         <div className="content">
-          {demo && (
-            <div className="preview-banner">
-              <span>
-                Preview workspace · these are sample conversations. No phone is
-                connected.
-              </span>
-              <button onClick={() => setDemo(false)}>
-                Connect your workspace
-              </button>
-            </div>
-          )}
           <div className="page-heading">
-            <div>
-              <p className="eyebrow">
-                {tab === "Overview"
-                  ? "YOUR CONVERSATIONS, AT A GLANCE"
-                  : "PHONE AGENT WORKSPACE"}
-              </p>
-              <h1>
-                {tab === "Overview" ? "Keep the conversation going." : tab}
-              </h1>
-              <p className="muted">
-                {tab === "Overview"
-                  ? "A clear view of what your phone has been up to."
-                  : tab === "Devices"
-                    ? "Your phone does the work. This is where you keep an eye on it."
-                    : tab === "Campaigns"
-                      ? "Organize consented follow-ups and personal call tasks."
-                      : "Your phone, working with your instructions."}
-              </p>
-            </div>
-            {["Overview", "Call history"].includes(tab) && (
+            <h1>{tab}</h1>
+            {tab === "Calls" && (
               <div className="actions">
-                <button className="secondary" onClick={exportData}>
-                  <Download size={16} /> Export
+                <button
+                  className="secondary"
+                  disabled={!calls.length}
+                  onClick={exportData}
+                >
+                  <Download size={16} />
+                  Export
                 </button>
-                <button className="primary" onClick={() => setModal(true)}>
-                  <Plus size={17} /> New call task
+                <button
+                  className="primary"
+                  onClick={() =>
+                    !user && !demo ? setConnectOpen(true) : setModal(true)
+                  }
+                >
+                  <Plus size={17} />
+                  New call
                 </button>
               </div>
             )}
@@ -616,86 +481,24 @@ function App() {
               </button>
             </div>
           )}
-          {tab === "Overview" && (
-            <>
-              <div className="metrics">
-                {[
-                  [
-                    PhoneOutgoing,
-                    "Calls made",
-                    stats.outbound,
-                    "Outgoing attempts",
-                  ],
-                  [
-                    PhoneIncoming,
-                    "Calls received",
-                    stats.inbound,
-                    "Incoming calls",
-                  ],
-                  [
-                    Check,
-                    "Connected & completed",
-                    stats.completed,
-                    "Finished conversations",
-                  ],
-                  [
-                    Phone,
-                    "Didn’t connect",
-                    stats.failed,
-                    "Missed, busy, or failed",
-                  ],
-                ].map(([Icon, label, value, caption]: any) => (
-                  <div className="metric" key={label}>
-                    <div>
-                      <span>{label}</span>
-                      <Icon size={19} />
-                    </div>
-                    <strong>{value.toString().padStart(2, "0")}</strong>
-                    <small>{caption}</small>
-                  </div>
-                ))}
-              </div>
-              <section className="agent-strip">
-                <div className="orb">
-                  <div className="wave">
-                    <i />
-                    <i />
-                    <i />
-                    <i />
-                    <i />
-                  </div>
+          {tab === "Calls" && (
+            <div className="metrics" aria-label="Call totals">
+              {[
+                ["Outgoing", stats.outbound],
+                ["Incoming", stats.inbound],
+                ["Completed", stats.completed],
+                ["Didn’t connect", stats.failed],
+              ].map(([label, value]) => (
+                <div className="metric" key={label}>
+                  <span>{label}</span>
+                  <strong>{Number(value).toLocaleString("en-IN")}</strong>
                 </div>
-                <div>
-                  <span className="eyebrow">THE PHONE AGENT</span>
-                  <h3>
-                    {active
-                      ? "Ready when the phone is."
-                      : "Let’s bring your agent online."}
-                  </h3>
-                  <p>
-                    {active
-                      ? "Your device handles calls and connects directly to Gemini."
-                      : "Install Linekeeper on Android to start receiving call events."}
-                  </p>
-                </div>
-                <button className="secondary" onClick={() => setTab("Devices")}>
-                  Manage devices
-                </button>
-              </section>
-            </>
+              ))}
+            </div>
           )}
-          {["Overview", "Call history"].includes(tab) && (
+          {tab === "Calls" && (
             <section className="panel">
-              <div className="section-heading">
-                <div>
-                  <h2>
-                    Recent conversations{" "}
-                    <span className="count">{calls.length}</span>
-                  </h2>
-                  <p>
-                    Every attempt has a story. Open a call to see the details.
-                  </p>
-                </div>
+              <div className="section-heading call-toolbar">
                 <div className="search">
                   <Search size={17} />
                   <input
@@ -712,7 +515,7 @@ function App() {
                   ["inbound", "Incoming"],
                   ["outbound", "Outgoing"],
                   ["completed", "Completed"],
-                  ["failed", "Failed"],
+                  ["unconnected", "Didn’t connect"],
                 ].map(([v, label]) => (
                   <button
                     key={v}
@@ -725,31 +528,40 @@ function App() {
               </div>
               {callTable}
               <div className="panel-foot">
-                Showing {shown.length} of the most recent {calls.length} calls
+                {shown.length} of {calls.length} calls
+                {calls.length === 500 ? " · latest 500" : ""}
                 <span>{stats.minutes} conversation minutes</span>
               </div>
             </section>
           )}
-          {tab === "Call tasks" && (
+          {tab === "Tasks" && (
             <section className="panel">
               <div className="section-heading">
                 <div>
-                  <h2>Give your agent a task</h2>
-                  <p>
-                    Ask a business about hours, availability, or an appointment.
-                  </p>
+                  <h2>Queue</h2>
                 </div>
-                <button className="primary" onClick={() => setModal(true)}>
-                  <Plus size={16} /> New task
-                </button>
+                <div className="actions">
+                  <button
+                    className="secondary"
+                    onClick={() => setImportOpen(!importOpen)}
+                  >
+                    Import CSV
+                  </button>
+                  <button
+                    className="primary"
+                    onClick={() =>
+                      !user && !demo ? setConnectOpen(true) : setModal(true)
+                    }
+                  >
+                    <Plus size={16} />
+                    New task
+                  </button>
+                </div>
               </div>
               {tasks.length ? (
                 <div className="task-list">
                   {tasks.map((t) => (
                     <article key={t.id}>
-                      <div className="task-icon">
-                        <ListTodo size={20} />
-                      </div>
                       <div>
                         <h3>{t.mission || t.type}</h3>
                         <p>
@@ -764,11 +576,8 @@ function App() {
               ) : (
                 <div className="empty">
                   <ListTodo size={30} />
-                  <h3>A small errand, handled.</h3>
-                  <p>
-                    Your queued tasks and their delivery status appear here. A
-                    task is accepted only after the phone validates it.
-                  </p>
+                  <h3>No tasks queued</h3>
+                  <p>Create a task or import a CSV list.</p>
                 </div>
               )}
             </section>
@@ -815,6 +624,7 @@ function App() {
                     {d.error && <p className="error">{d.error}</p>}
                     <button
                       className="danger"
+                      disabled={busy || demo || !user}
                       onClick={() => {
                         setDeviceId(d.id);
                         if (
@@ -837,8 +647,8 @@ function App() {
                   </section>
                 ))}
               </div>
-              <section className="panel setup">
-                <h2>Connect your Android phone</h2>
+              <details className="panel setup" open={!devices.length}>
+                <summary>Connect an Android phone</summary>
                 <ol>
                   <li>
                     Install the APK from this repository, then open Linekeeper.
@@ -860,39 +670,26 @@ function App() {
                     before enabling auto-answer.
                   </li>
                 </ol>
-                <p className="muted">
-                  No static IP is needed. The phone opens outbound Firebase and
-                  Gemini connections. After reboot, the audio helper must be
-                  restarted.
-                </p>
-              </section>
+              </details>
             </>
           )}
-          {tab === "Campaigns" && (
+          {tab === "Tasks" && importOpen && (
             <section className="panel settings">
-              <h2>A thoughtful follow-up queue.</h2>
-              <p className="muted">
-                Import contacts with a <code>phone</code> column in E.164
-                format. Optional: name, mission, consent. The phone checks its
-                own allowlist, hours, and daily limit before dialing.
-              </p>
-              <div className="callout">
-                <AlertTriangle size={20} />
-                <p>
-                  Ordinary personal SIMs are for testing, receptionist use, and
-                  permitted personal tasks. Production promotional calling
-                  requires the carrier’s designated commercial resources and
-                  applicable consent. Importing a list does not authorize
-                  calling it.
-                </p>
+              <div className="section-heading inline-heading">
+                <h2>Import calls</h2>
+                <button
+                  className="icon-btn"
+                  aria-label="Close import"
+                  onClick={() => setImportOpen(false)}
+                >
+                  <X size={18} />
+                </button>
               </div>
-              <label>
-                Queue name
-                <input
-                  value={campaignName}
-                  onChange={(e) => setCampaignName(e.target.value)}
-                />
-              </label>
+              <p className="muted">
+                CSV columns: <code>phone</code>, with optional <code>name</code>{" "}
+                and <code>mission</code>. Use full numbers, such as
+                +919876543210.
+              </p>
               <label>
                 Device
                 <select
@@ -925,19 +722,14 @@ function App() {
                       const file = e.target.files?.[0];
                       if (!file) return;
                       setContacts(parseCsv(await file.text()));
-                      notify(
-                        "Contacts imported for review. No calls have been placed.",
-                      );
+                      notify("CSV ready to review.");
                     })
                   }
                 />
               </label>
               {contacts.length > 0 && (
                 <>
-                  <p>
-                    {contacts.length} contacts imported. Up to 10 may be queued
-                    per batch.
-                  </p>
+                  <p>{contacts.length} numbers. Queue up to 10 at a time.</p>
                   <div className="contact-preview">
                     {contacts.slice(0, 10).map((c, i) => (
                       <div key={i}>
@@ -952,32 +744,21 @@ function App() {
                       checked={consent}
                       onChange={(e) => setConsent(e.target.checked)}
                     />
-                    These are consented tests or permitted personal tasks; every
-                    destination is in my phone’s allowlist.
+                    I have permission to call these numbers, and they are in the
+                    phone’s allowlist.
                   </label>
                   <button
                     className="primary"
-                    disabled={!consent || busy || demo}
+                    disabled={!consent || busy || demo || !user}
                     onClick={() =>
                       run(async () => {
                         if (!user || !db) return;
                         const eligible = contacts.slice(0, 10);
                         for (const c of eligible) {
-                          const cmd = makeCommand(
-                            deviceId,
-                            "call",
-                            c.phone,
-                            c.mission || mission,
-                          );
-                          await addDoc(
-                            collection(db, `users/${user.uid}/commands`),
-                            { ...cmd, campaign: campaignName },
-                          );
+                          await queue("call", c.phone, c.mission || mission);
+                          setContacts((rows) => rows.slice(1));
                         }
-                        setContacts(contacts.slice(eligible.length));
-                        notify(
-                          `${eligible.length} call tasks queued. Commands expire after 15 minutes and are never automatically retried.`,
-                        );
+                        notify(`${eligible.length} calls queued.`);
                       })
                     }
                   >
@@ -987,14 +768,13 @@ function App() {
               )}
             </section>
           )}
-          {tab === "Agent settings" && (
+          {tab === "Settings" && (
             <section className="panel settings">
               <div className="section-heading">
                 <div>
-                  <h2>A voice that knows your business.</h2>
+                  <h2>Phone settings</h2>
                   <p>
-                    Settings are sent to the selected phone. Keys and outgoing
-                    allowlists stay on the device.
+                    Sent to the selected phone. API keys stay on the device.
                   </p>
                 </div>
               </div>
@@ -1088,7 +868,7 @@ function App() {
               </div>
               <button
                 className="primary"
-                disabled={busy || demo}
+                disabled={busy || demo || !user || !deviceId}
                 onClick={() =>
                   run(async () => {
                     if (!user || !db) return;
@@ -1110,103 +890,165 @@ function App() {
                       collection(db, `users/${user.uid}/commands`),
                       command,
                     );
-                    notify(
-                      "Settings update queued. Check task status for delivery.",
-                    );
+                    notify("Settings queued. Check Tasks for delivery.");
                   })
                 }
               >
-                Send settings to phone
+                Save to phone
               </button>
-              <div className="callout">
-                <BookOpen size={20} />
-                <p>
-                  Language quality and call-audio support must be tested on your
-                  actual device. Gemini inference runs in Google’s cloud;
-                  orchestration and audio routing run on your phone.
-                </p>
-              </div>
             </section>
           )}
-          <footer>
-            <span>
-              <Shield size={14} /> Phone orchestration · Firebase sync
-            </span>
-            <span>Linekeeper · One conversation at a time.</span>
-          </footer>
         </div>
       </main>
-      {modal && (
-        <div className="overlay" onClick={() => setModal(false)}>
-          <section
-            className="dialog"
-            role="dialog"
-            aria-modal="true"
-            aria-label="New call task"
-            onClick={(e) => e.stopPropagation()}
+      <MotionOverlay open={connectOpen} onClose={() => setConnectOpen(false)}>
+        <section
+          className="dialog connect-panel"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Connect workspace"
+          onClick={(event) => event.stopPropagation()}
+        >
+          <button
+            className="close icon-btn"
+            aria-label="Close connection panel"
+            onClick={() => setConnectOpen(false)}
           >
-            <button
-              className="close icon-btn"
-              aria-label="Close"
-              onClick={() => setModal(false)}
-            >
-              <X />
+            <X size={18} />
+          </button>
+          <h2>{register ? "Create workspace" : "Connect workspace"}</h2>
+          <p className="muted">Use the same account as your phone.</p>
+          <form
+            onSubmit={(event) => {
+              event.preventDefault();
+              run(async () => {
+                if (!auth) throw Error("Workspace configuration unavailable.");
+                if (register)
+                  await createUserWithEmailAndPassword(auth, email, password);
+                else await signInWithEmailAndPassword(auth, email, password);
+                setPassword("");
+                setDemo(false);
+                setConnectOpen(false);
+                setNotice("");
+              });
+            }}
+          >
+            <label>
+              Email
+              <input
+                type="email"
+                autoComplete="email"
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+                required
+              />
+            </label>
+            <label>
+              Password
+              <input
+                type="password"
+                minLength={8}
+                autoComplete={register ? "new-password" : "current-password"}
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                required
+              />
+            </label>
+            <button className="primary full" disabled={busy}>
+              {busy ? "Connecting…" : register ? "Create workspace" : "Connect"}
             </button>
-            <p className="eyebrow">A LITTLE HELP ON THE LINE</p>
-            <h2>What should your agent ask?</h2>
-            <p className="muted">
-              The phone validates the number and calling hours before dialing.
+          </form>
+          {notice && (
+            <p className="error" role="alert">
+              {notice}
             </p>
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
+          )}
+          <button className="text-btn" onClick={() => setRegister(!register)}>
+            {register ? "Use an existing workspace" : "Create a workspace"}
+          </button>
+          {!register && (
+            <button
+              className="text-btn"
+              onClick={() =>
                 run(async () => {
-                  await queue("call", target, mission);
-                  if (!demo) setModal(false);
-                });
-              }}
+                  if (!auth || !email) throw Error("Enter your email first.");
+                  await sendPasswordResetEmail(auth, email);
+                  notify("Password reset email requested.");
+                })
+              }
             >
-              <label>
-                Phone
-                <select
-                  value={deviceId}
-                  onChange={(e) => setDeviceId(e.target.value)}
-                  required
-                >
-                  <option value="">Select a connected device</option>
-                  {devices.map((d) => (
-                    <option key={d.id} value={d.id}>
-                      {d.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                Number to call
-                <input
-                  placeholder="+919876543210"
-                  value={target}
-                  onChange={(e) => setTarget(e.target.value)}
-                  required
-                />
-              </label>
-              <label>
-                Task
-                <textarea
-                  placeholder="Call the clinic and ask which appointment slots are available tomorrow. Don’t book anything yet."
-                  value={mission}
-                  onChange={(e) => setMission(e.target.value)}
-                  required
-                  maxLength={3000}
-                />
-              </label>
-              <button disabled={busy} className="primary full">
-                Queue call task
-              </button>
-            </form>
-          </section>
-        </div>
-      )}
+              Reset password
+            </button>
+          )}
+        </section>
+      </MotionOverlay>
+      <MotionOverlay open={modal} onClose={() => setModal(false)}>
+        <section
+          className="dialog"
+          role="dialog"
+          aria-modal="true"
+          aria-label="New call task"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <button
+            className="close icon-btn"
+            aria-label="Close"
+            onClick={() => setModal(false)}
+          >
+            <X />
+          </button>
+          <h2>New call task</h2>
+          <p className="muted">
+            The phone checks your allowlist and calling hours.
+          </p>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              run(async () => {
+                await queue("call", target, mission);
+                if (!demo) setModal(false);
+              });
+            }}
+          >
+            <label>
+              Phone
+              <select
+                value={deviceId}
+                onChange={(e) => setDeviceId(e.target.value)}
+                required
+              >
+                <option value="">Select a connected device</option>
+                {devices.map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {d.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Number to call
+              <input
+                placeholder="+919876543210"
+                value={target}
+                onChange={(e) => setTarget(e.target.value)}
+                required
+              />
+            </label>
+            <label>
+              Task
+              <textarea
+                placeholder="Call the clinic and ask which appointment slots are available tomorrow. Don’t book anything yet."
+                value={mission}
+                onChange={(e) => setMission(e.target.value)}
+                required
+                maxLength={3000}
+              />
+            </label>
+            <button disabled={busy} className="primary full">
+              Queue call task
+            </button>
+          </form>
+        </section>
+      </MotionOverlay>
       {selected && (
         <div className="drawer-overlay" onClick={() => setSelected(null)}>
           <aside
@@ -1223,7 +1065,6 @@ function App() {
             >
               <X />
             </button>
-            <p className="eyebrow">CONVERSATION DETAILS</p>
             <h2>{selected.to}</h2>
             <div className="call-meta">
               <span className={`badge ${selected.status}`}>
@@ -1234,10 +1075,10 @@ function App() {
                 {date(selected.createdAt)} at {time(selected.createdAt)}
               </span>
             </div>
-            <h3>Agent brief</h3>
+            <h3>Task</h3>
             <p>{selected.mission || "Receive the call and take a message."}</p>
             <div className="summary">
-              <p className="eyebrow">CALL SUMMARY</p>
+              <p className="eyebrow">Summary</p>
               <p>
                 {selected.summary ||
                   (selected.summaryStatus === "pending"
@@ -1264,10 +1105,7 @@ function App() {
                 </div>
               ))
             ) : (
-              <p className="muted">
-                No captured transcript. A call connection alone does not prove
-                working AI audio.
-              </p>
+              <p className="muted">No transcript available.</p>
             )}
             <button
               className="secondary"

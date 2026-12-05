@@ -5,6 +5,8 @@ import json,subprocess,urllib.request,urllib.error,gzip,hashlib,time
 from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor
 PROJECT=json.loads(Path('.firebaserc').read_text())['projects']['default']
+HOSTING=json.loads(Path('firebase.json').read_text())['hosting']
+SITE=HOSTING.get('site',PROJECT)
 runtime=Path('apps/dashboard/dist/firebase-config.json')
 if not runtime.exists() or not json.loads(runtime.read_text()).get('apiKey'):
  raise SystemExit('Build with a local Firebase runtime configuration before deploying.')
@@ -34,12 +36,12 @@ for path in root.rglob('*'):
  if path.is_file():
   compressed=gzip.compress(path.read_bytes(),mtime=0);sha=hashlib.sha256(compressed).hexdigest()
   files['/'+path.relative_to(root).as_posix()]=sha;uploads[sha]=compressed
-config=json.loads(Path('firebase.json').read_text())['hosting']
-version=api('POST',f'https://firebasehosting.googleapis.com/v1beta1/sites/{PROJECT}/versions',{'config':{'rewrites':[{'glob':r['source'],'path':r['destination']} for r in config['rewrites']],'headers':[{'glob':r['source'],'headers':{h['key']:h['value'] for h in r['headers']}} for r in config['headers']]}})['name']
+config=HOSTING
+version=api('POST',f'https://firebasehosting.googleapis.com/v1beta1/sites/{SITE}/versions',{'config':{'rewrites':[{'glob':r['source'],'path':r['destination']} for r in config['rewrites']],'headers':[{'glob':r['source'],'headers':{h['key']:h['value'] for h in r['headers']}} for r in config['headers']]}})['name']
 pop=api('POST',f'https://firebasehosting.googleapis.com/v1beta1/{version}:populateFiles',{'files':files})
 def upload(sha):api('POST',pop['uploadUrl']+'/'+sha,uploads[sha],True)
 with ThreadPoolExecutor(max_workers=3) as pool:list(pool.map(upload,pop.get('uploadRequiredHashes',[])))
 api('PATCH',f'https://firebasehosting.googleapis.com/v1beta1/{version}?update_mask=status',{'status':'FINALIZED'})
-r=api('POST',f'https://firebasehosting.googleapis.com/v1beta1/sites/{PROJECT}/releases?versionName={version}',{})
-print('Deployed https://'+PROJECT+'.web.app',flush=True)
-Path('artifacts/firebase-deployment.json').write_text(json.dumps({'url':'https://'+PROJECT+'.web.app','version':version,'release':r.get('name')},indent=2)+'\n')
+r=api('POST',f'https://firebasehosting.googleapis.com/v1beta1/sites/{SITE}/releases?versionName={version}',{})
+print('Deployed https://'+SITE+'.web.app',flush=True)
+Path('artifacts/firebase-deployment.json').write_text(json.dumps({'url':'https://'+SITE+'.web.app','version':version,'release':r.get('name')},indent=2)+'\n')

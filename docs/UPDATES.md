@@ -29,3 +29,7 @@ Android manifest permissions, Kotlin call/audio code, native dependencies, SDK c
 6. Reopen the console and restart the agent. Launch checks can download compatible changes for the next app start; an active call is never automatically reloaded.
 
 OTA delivery is configured in source. Successful update installation must still be verified on the physical APK; a published update alone is not that proof.
+
+## Current delivery
+
+Build 3 has completed and installed on Samsung. The Allo/guided-setup UI is available as an Expo Go preview. Publication is held until the owner reviews it and gives the requested go-ahead. OTA sequence 1 is reserved in source; it is not evidence that an update has been published or installed. The current UI was checked with `eas fingerprint:generate --build-profile preview --platform android --json` and matches build 3: `6e45ef1d41bf8b9e001cbb09f290570f8316d530`. Recheck after further changes before publishing. No Skia or other native module has been added for this UI update.
