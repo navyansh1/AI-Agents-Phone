@@ -2,7 +2,10 @@ apply plugin: 'com.android.library'
 apply plugin: 'expo-module-gradle-plugin'
 group = 'expo.modules.phoneagent'
 version = '0.1.0'
-android { namespace 'expo.modules.phoneagent' }
+android {
+  namespace 'expo.modules.phoneagent'
+  defaultConfig { consumerProguardFiles 'proguard-rules.pro' }
+}
 dependencies {
   implementation platform('com.google.firebase:firebase-bom:34.7.0')
   implementation 'com.google.firebase:firebase-auth'
