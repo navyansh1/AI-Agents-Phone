@@ -95,11 +95,20 @@ object AdbShell {
         return "Paired. DialSonic can now start its audio helper by itself."
     }
 
+    @Volatile private var turnOffAfter = false
+    /** Ends the ADB session; switches Wireless debugging off only if DialSonic switched it on. */
+    private fun close(c: Context) {
+        runCatching { manager(c).disconnect() }
+        if (turnOffAfter && canToggle(c)) setWireless(c, false)
+        turnOffAfter = false
+    }
+
     @Synchronized private fun connect(c: Context) {
         val m = manager(c)
         if (m.isConnected) return
         check(paired(c)) { "Pair Wireless debugging in Settings first" }
-        setWireless(c, true)
+        // Remember whether the owner had it on, so closing the session restores that instead of always turning it off.
+        if (!wirelessOn(c)) { turnOffAfter = true; setWireless(c, true) }
         val (host, port) = discover(c, AdbMdns.SERVICE_TYPE_TLS_CONNECT, 25)
         check(m.connect(host.hostAddress, port)) { "Could not connect to Wireless debugging" }
     }
@@ -121,8 +130,7 @@ object AdbShell {
     // The process comm is "main"; match the --nice-name in its command line ([l] avoids matching this shell).
     /** One-off shell command for owner-enabled phone control; closes the session afterwards. */
     @Synchronized fun run(c: Context, command: String): String = try { exec(c, command) } finally {
-        runCatching { manager(c).disconnect() }
-        if (canToggle(c)) setWireless(c, false)
+        close(c)
     }
 
     /** Hands a command to Termux (Python, Node, PDF/Excel tools) via its documented RUN_COMMAND service. */
@@ -155,8 +163,7 @@ object AdbShell {
             return "Audio helper started"
         } finally {
             // The helper keeps running on its own; close the debugging session again.
-            runCatching { manager(c).disconnect() }
-            if (canToggle(c)) setWireless(c, false)
+            close(c)
         }
     }
 
