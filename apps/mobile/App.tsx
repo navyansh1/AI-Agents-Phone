@@ -11,8 +11,9 @@ import {
 } from "react-native";
 import { Screen } from "./src/components/Screen";
 import { Agent, isDevicePreview, runtimePermissions } from "./src/agent";
-import { Button, Disclosure, colors, InfoRow, Reveal, ui } from "./src/ui";
+import { Button, Disclosure, colors, InfoRow, Collapse, ui } from "./src/ui";
 import { Wordmark } from "./src/components/Wordmark";
+import { AgentOrb } from "./src/components/AgentOrb";
 import { FeedbackSheet } from "./src/components/BottomSheet";
 import { useToast } from "./src/components/Toast";
 import portal from "../../config/portal.json";
@@ -79,35 +80,31 @@ export default function App() {
         {isDevicePreview && (
           <Text style={ui.note}>Preview · calls disabled</Text>
         )}
-        <View style={[ui.section, { paddingVertical: 12 }]}>
-          <View style={s.statusLine}>
-            <View
-              style={[
-                s.dot,
-                status.service && { backgroundColor: colors.accent },
-              ]}
-            />
-            <Text style={ui.title}>
-              {status.callActive
-                ? "Call in progress"
-                : status.service
-                  ? "Agent running"
-                  : workspace
-                    ? "Agent stopped"
-                    : "Set up your phone"}
-            </Text>
-          </View>
-          {!!workspace &&
-            status.message &&
-            status.message !== "Not started" && (
-              <Text style={ui.note}>{status.message}</Text>
-            )}
+        <View style={[ui.section, { alignItems: "stretch" }]}>
+          <AgentOrb state={status.callActive ? "call" : status.service ? "on" : "off"} />
+          <Text style={[ui.title, { textAlign: "center", fontSize: 22 }]}>
+            {status.callActive
+              ? "On a call"
+              : status.service
+                ? "Answering your calls"
+                : workspace
+                  ? "Agent paused"
+                  : "Set up your phone"}
+          </Text>
+          <Text style={[ui.note, { textAlign: "center", marginTop: -6 }]}>
+            {status.callActive
+              ? "DialSonic is talking. Open the dashboard to follow along."
+              : status.service
+                ? "DialSonic is listening, even with the screen locked."
+                : workspace
+                  ? "Start the agent to let DialSonic take calls."
+                  : "A few steps and your phone becomes an AI calling agent."}
+          </Text>
           {workspace ? (
             <Button
-              label={status.service ? "Stop agent" : "Start agent"}
+              label={status.service ? "Pause agent" : "Start agent"}
               onPress={() => void toggle()}
               primary={!status.service}
-              danger={Boolean(status.service)}
               disabled={
                 busy ||
                 (!status.service && (!permissions || !status.defaultDialer))
@@ -118,6 +115,11 @@ export default function App() {
               <Button label="Set up phone" icon="workspace" primary />
             </Link>
           )}
+          {!!workspace && (!permissions || !status.defaultDialer) && (
+            <Link href="/setup" asChild>
+              <Button label="Finish phone access" icon="workspace" leading />
+            </Link>
+          )}
         </View>
         <View style={ui.section}>
           <Disclosure
@@ -126,9 +128,11 @@ export default function App() {
             expanded={phoneDetails}
             onPress={() => setPhoneDetails(!phoneDetails)}
           />
-          {phoneDetails && (
-            <Reveal>
+          <Collapse open={phoneDetails}>
               <InfoRow label="Device" value={status.model || "Checking…"} />
+              {!!status.message && status.message !== "Not started" && (
+                <InfoRow label="Agent" value={status.message} />
+              )}
               <InfoRow
                 label="Workspace"
                 value={workspace ? "Saved on phone" : "Not configured"}
@@ -149,25 +153,11 @@ export default function App() {
                     : "Review settings"
                 }
               />
-            </Reveal>
-          )}
+            </Collapse>
         </View>
         <View style={ui.section}>
-          {!!workspace && (
-            <Link href="/setup" asChild>
-              <Button
-                label={
-                  !permissions || !status.defaultDialer
-                    ? "Finish phone access"
-                    : "Phone setup"
-                }
-                icon="workspace"
-                leading
-              />
-            </Link>
-          )}
           <Link href="/qualification" asChild>
-            <Button label="Test call audio" icon="phone" leading />
+            <Button label="Test call" icon="phone" leading />
           </Link>
           <Link href="/dashboard" asChild>
             <Button label="Dashboard" icon="dashboard" leading />

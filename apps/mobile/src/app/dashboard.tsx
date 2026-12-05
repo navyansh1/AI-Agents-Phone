@@ -1,68 +1,462 @@
-import React, { useState } from "react";
-import { router, useLocalSearchParams } from "expo-router";
-import { ActivityIndicator, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { WebView } from "react-native-webview";
-import portal from "../../../../config/portal.json";
-import { colors } from "../ui";
+import React, { useMemo, useState } from "react";
+import { Link, router } from "expo-router";
+import {
+  ActivityIndicator,
+  Alert,
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
+import { Screen } from "../components/Screen";
 import { BackArrow } from "../components/BackArrow";
+import { PhoneInput } from "../components/PhoneInput";
+import { useToast } from "../components/Toast";
+import { Badge } from "../components/Badge";
+import { Button, colors, InfoRow, ui } from "../ui";
+import { callCost, rupees, rupeesPerMinute } from "../pricing";
+import { isOnline, makeCommand, metrics } from "../../../../packages/core";
+import {
+  add,
+  day,
+  duration,
+  query,
+  unconnected,
+  useLive,
+  when,
+  type Call,
+  type Device,
+  type Task,
+} from "../workspace";
 
-// The web dashboard in its in-app mode (?app=1): full screen, plum, no web chrome.
-export default function DashboardScreen() {
-  const [loading, setLoading] = useState(true);
-  const { section } = useLocalSearchParams<{ section?: string }>();
-  const insets = useSafeAreaInsets();
+// Native dashboard: reads the workspace through the APK's Workspace functions.
+// Knowledge base, sheet campaigns and AI-app links stay on the web dashboard (/web).
+const tabs = ["Calls", "Tasks", "Spend", "Phone"] as const;
+type Tab = (typeof tabs)[number];
+
+export default function Dashboard() {
+  const [tab, setTab] = useState<Tab>("Calls");
+  const calls = useLive(() => query<Call>("calls", "createdAt", true, 500), [] as Call[]);
+  const devices = useLive(() => query<Device>("devices", null, false, 20), [] as Device[]);
+  const tasks = useLive(() => query<Task>("commands", "createdAt", true, 100), [] as Task[]);
+  const [refreshing, setRefreshing] = useState(false);
+  const refresh = async () => {
+    setRefreshing(true);
+    await Promise.all([calls.reload(), devices.reload(), tasks.reload()]);
+    setRefreshing(false);
+  };
+  const phone = devices.data.find(isOnline) || devices.data[0];
+  const pending = tasks.data.filter((t) => t.status === "pending").length;
+  const error = calls.error || devices.error || tasks.error;
+
   return (
-    <View style={{ flex: 1, backgroundColor: colors.background }}>
-      <WebView
-        source={{
-          uri: `${portal.url}/?app=1${section === "settings" ? "#settings" : ""}`,
-        }}
-        injectedJavaScriptBeforeContentLoaded={`document.documentElement.style.setProperty("--app-top","${insets.top}px");true;`}
-        style={{ flex: 1, backgroundColor: colors.background }}
-        containerStyle={{ backgroundColor: colors.background }}
-        onLoadEnd={() => setLoading(false)}
-        domStorageEnabled
-        sharedCookiesEnabled
-        setSupportMultipleWindows={false}
-        overScrollMode="never"
-      />
-      <View
-        style={{
-          position: "absolute",
-          top: insets.top + 6,
-          left: 0,
-          width: 72,
-          height: 44,
-          justifyContent: "center",
-        }}
-      >
-        <View
-          pointerEvents="none"
-          style={{
-            position: "absolute",
-            left: 12,
-            width: 44,
-            height: 44,
-            borderRadius: 22,
-            backgroundColor: "#241e2899",
-          }}
-        />
+    <Screen>
+      <View style={s.header}>
         <BackArrow onPress={() => router.dismissTo("/")} />
+        <Text accessibilityRole="header" style={ui.title}>
+          Dashboard
+        </Text>
       </View>
-      {loading && (
-        <View
-          pointerEvents="none"
-          style={{
-            position: "absolute",
-            inset: 0,
-            alignItems: "center",
-            justifyContent: "center",
-          }}
-        >
-          <ActivityIndicator color={colors.accent} />
+      <View style={s.status}>
+        <View style={[s.dot, phone && isOnline(phone) && s.dotOn]} />
+        <Text style={ui.note}>
+          {devices.loading
+            ? "Connecting…"
+            : !phone
+              ? "No phone in this workspace yet"
+              : `${isOnline(phone) ? "Online" : "Offline"} · ${phone.qualified ? "audio verified" : "audio test needed"}${phone.activeCallId ? " · on a call" : ""}`}
+        </Text>
+      </View>
+      <View style={s.tabs} accessibilityRole="tablist">
+        {tabs.map((t) => (
+          <Pressable
+            key={t}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: tab === t }}
+            onPress={() => setTab(t)}
+            style={[s.tab, tab === t && s.tabOn]}
+          >
+            <Text style={[s.tabText, tab === t && s.tabTextOn]}>
+              {t}
+              {t === "Tasks" && pending ? ` ${pending}` : ""}
+            </Text>
+          </Pressable>
+        ))}
+      </View>
+      <ScrollView
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={[ui.page, { paddingTop: 8 }]}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={refresh}
+            tintColor={colors.accent}
+            colors={[colors.background]}
+            progressBackgroundColor={colors.accent}
+          />
+        }
+      >
+        {!!error && <Text style={[ui.note, { color: colors.danger }]}>{error}</Text>}
+        {tab === "Calls" && <Calls calls={calls.data} loading={calls.loading} />}
+        {tab === "Tasks" && (
+          <Tasks tasks={tasks.data} phone={phone} onQueued={tasks.reload} />
+        )}
+        {tab === "Spend" && <Spend calls={calls.data} />}
+        {tab === "Phone" && (
+          <Phones devices={devices.data} onChanged={() => (tasks.reload(), devices.reload())} />
+        )}
+      </ScrollView>
+    </Screen>
+  );
+}
+
+const filters = [
+  ["all", "All"],
+  ["inbound", "Incoming"],
+  ["outbound", "Outgoing"],
+  ["completed", "Completed"],
+  ["unconnected", "Didn’t connect"],
+] as const;
+
+function Calls({ calls, loading }: { calls: Call[]; loading: boolean }) {
+  const [filter, setFilter] = useState("all");
+  const [search, setSearch] = useState("");
+  const stats = metrics(calls);
+  const shown = calls.filter(
+    (c) =>
+      (filter === "all" ||
+        c.direction === filter ||
+        c.status === filter ||
+        (filter === "unconnected" && unconnected.includes(c.status))) &&
+      `${c.to} ${c.summary || ""} ${c.mission || ""}`
+        .toLowerCase()
+        .includes(search.toLowerCase()),
+  );
+  return (
+    <>
+      <View style={s.grid}>
+        <Metric label="Outgoing" value={stats.outbound} />
+        <Metric label="Incoming" value={stats.inbound} />
+        <Metric label="Completed" value={stats.completed} />
+        <Metric label="Didn’t connect" value={stats.failed} />
+      </View>
+      <TextInput
+        style={ui.input}
+        value={search}
+        onChangeText={setSearch}
+        placeholder="Search number, summary or task"
+        placeholderTextColor="#a8949f"
+        accessibilityLabel="Search calls"
+      />
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+        {filters.map(([value, label]) => (
+          <Pill key={value} label={label} on={filter === value} onPress={() => setFilter(value)} />
+        ))}
+      </ScrollView>
+      {loading ? (
+        <ActivityIndicator color={colors.accent} style={{ marginTop: 24 }} />
+      ) : shown.length ? (
+        <View style={ui.surface}>
+          {shown.map((c, i) => (
+            <Link key={c.id} href={{ pathname: "/call", params: { id: c.id } }} asChild>
+              <Pressable
+                accessibilityRole="button"
+                style={({ pressed }) => [s.row, i > 0 && s.rowRule, pressed && { opacity: 0.7 }]}
+              >
+                <View style={{ flex: 1, gap: 2 }}>
+                  <Text style={s.number}>
+                    {c.direction === "inbound" ? "↙ " : "↗ "}
+                    {c.to}
+                  </Text>
+                  <Text numberOfLines={1} style={ui.note}>
+                    {c.summary?.split("\n")[0] || c.mission || "Receptionist enquiry"}
+                  </Text>
+                </View>
+                <View style={{ alignItems: "flex-end", gap: 4 }}>
+                  <Badge status={c.status} />
+                  <Text style={ui.note}>
+                    {duration(c.durationSeconds)} · {when(c.createdAt)}
+                  </Text>
+                </View>
+              </Pressable>
+            </Link>
+          ))}
         </View>
+      ) : (
+        <Text style={[ui.body, { textAlign: "center", marginTop: 24 }]}>
+          {calls.length ? "No matching calls" : "No calls yet"}
+        </Text>
       )}
+      {calls.length > 0 && (
+        <Text style={[ui.note, { textAlign: "center" }]}>
+          {shown.length} of {calls.length} calls{calls.length === 500 ? " · latest 500" : ""}
+        </Text>
+      )}
+    </>
+  );
+}
+
+function Tasks({
+  tasks,
+  phone,
+  onQueued,
+}: {
+  tasks: Task[];
+  phone?: Device;
+  onQueued: () => void;
+}) {
+  const toast = useToast();
+  const [to, setTo] = useState("");
+  const [mission, setMission] = useState("");
+  const [busy, setBusy] = useState(false);
+  const queue = async () => {
+    setBusy(true);
+    try {
+      if (!phone || !isOnline(phone)) throw new Error("The phone agent is offline. Start it from the home screen.");
+      if (!phone.qualified) throw new Error("Finish the call audio test on this phone first.");
+      // Owner-made tasks may call numbers that are not on the allowlist yet, as on the web and MCP.
+      await add("commands", { ...makeCommand(phone.id, "call", to, mission), addToAllowlist: true, source: "app" });
+      setTo("");
+      setMission("");
+      toast("Call queued.");
+      onQueued();
+    } catch (e) {
+      toast(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <>
+      <View style={ui.surface}>
+        <Text style={ui.label}>New call task</Text>
+        <PhoneInput label="Number to call" value={to} onChange={setTo} />
+        <TextInput
+          style={[ui.input, { minHeight: 96, textAlignVertical: "top" }]}
+          value={mission}
+          onChangeText={setMission}
+          multiline
+          maxLength={3000}
+          placeholder="What should the AI do? e.g. Ask if the car battery is in stock and the price."
+          placeholderTextColor="#a8949f"
+          accessibilityLabel="Task for the AI"
+        />
+        <Button label={busy ? "Queuing…" : "Queue call"} primary disabled={busy || !to || !mission.trim()} onPress={queue} />
+      </View>
+      <Link href={{ pathname: "/web", params: { section: "tasks" } }} asChild>
+        <Button label="Import a sheet (Excel or CSV)" icon="tasks" leading />
+      </Link>
+      {tasks.length ? (
+        <View style={ui.surface}>
+          {tasks.map((t, i) => (
+            <View key={t.id} style={[s.row, i > 0 && s.rowRule]}>
+              <View style={{ flex: 1, gap: 2 }}>
+                <Text numberOfLines={2} style={s.number}>
+                  {t.mission?.split(". Earlier conversation")[0] || taskLabel(t.type)}
+                </Text>
+                <Text style={ui.note}>
+                  {t.to || "Phone control"} ·{" "}
+                  {t.notBefore && t.status === "pending" ? `due ${when(t.notBefore)}` : when(t.createdAt)}
+                </Text>
+                {!!t.error && <Text style={[ui.note, { color: colors.danger }]}>{t.error}</Text>}
+              </View>
+              <Badge status={t.status} />
+            </View>
+          ))}
+        </View>
+      ) : (
+        <Text style={[ui.body, { textAlign: "center" }]}>No tasks yet</Text>
+      )}
+    </>
+  );
+}
+const taskLabel = (type: string) =>
+  ({ stop: "Stop agent", hangup: "Hang up", settings: "Settings update", shell: "Phone command", termux: "Termux command" })[type] || type;
+
+function Spend({ calls }: { calls: Call[] }) {
+  const [range, setRange] = useState(7);
+  const stats = useMemo(() => {
+    const since = Date.now() - range * 86_400_000;
+    const scoped = calls.filter((c) => c.createdAt >= since);
+    const seconds = scoped.reduce((t, c) => t + (c.durationSeconds || 0), 0);
+    const byDay = new Map<string, number>();
+    const byKind = new Map<string, number>();
+    let tokens = 0;
+    for (const c of scoped) {
+      const cost = callCost(c.durationSeconds || 0);
+      byDay.set(day(c.createdAt), (byDay.get(day(c.createdAt)) || 0) + cost);
+      const kind = c.probe
+        ? "Audio tests"
+        : c.ownerCall
+          ? "Your assistant calls"
+          : c.direction === "inbound"
+            ? "Incoming (receptionist)"
+            : "Outgoing (tasks & campaigns)";
+      byKind.set(kind, (byKind.get(kind) || 0) + cost);
+      try {
+        tokens += JSON.parse(c.usage || "{}").totalTokenCount || 0;
+      } catch {}
+    }
+    const connected = scoped.filter((c) => (c.durationSeconds || 0) > 0).length;
+    return {
+      seconds,
+      cost: callCost(seconds),
+      connected,
+      tokens,
+      byDay: [...byDay.entries()].reverse(),
+      byKind: [...byKind.entries()].sort((a, b) => b[1] - a[1]),
+    };
+  }, [calls, range]);
+  const max = Math.max(...stats.byDay.map(([, v]) => v), 0.01);
+  return (
+    <>
+      <View style={{ flexDirection: "row", gap: 8, justifyContent: "center" }}>
+        {[7, 30, 90].map((d) => (
+          <Pill key={d} label={`${d} days`} on={range === d} onPress={() => setRange(d)} />
+        ))}
+      </View>
+      <View style={s.grid}>
+        <Metric label="Est. AI cost" value={rupees(stats.cost)} />
+        <Metric label="Call minutes" value={Math.round(stats.seconds / 60)} />
+        <Metric label="Avg per call" value={rupees(stats.connected ? stats.cost / stats.connected : 0)} />
+        <Metric label="Gemini tokens" value={stats.tokens ? stats.tokens.toLocaleString("en-IN") : "—"} />
+      </View>
+      <View style={ui.surface}>
+        <Text style={ui.label}>By day</Text>
+        {stats.byDay.length ? (
+          stats.byDay.map(([d, v]) => (
+            <View key={d} style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+              <Text style={[ui.note, { width: 48 }]}>{d}</Text>
+              <View style={s.track}>
+                <View style={[s.bar, { width: `${Math.max(2, (v / max) * 100)}%` }]} />
+              </View>
+              <Text style={[ui.note, { width: 56, textAlign: "right" }]}>{rupees(v)}</Text>
+            </View>
+          ))
+        ) : (
+          <Text style={ui.note}>No calls in this period</Text>
+        )}
+      </View>
+      <View style={ui.surface}>
+        <Text style={ui.label}>By kind of call</Text>
+        {stats.byKind.map(([k, v]) => (
+          <InfoRow key={k} label={k} value={rupees(v)} />
+        ))}
+        {!stats.byKind.length && <Text style={ui.note}>No calls in this period</Text>}
+      </View>
+      <Text style={[ui.note, { textAlign: "center" }]}>
+        Gemini voice cost estimated at {rupees(rupeesPerMinute)} per call minute. Your SIM plan covers airtime.
+      </Text>
+    </>
+  );
+}
+
+function Phones({ devices, onChanged }: { devices: Device[]; onChanged: () => void }) {
+  const toast = useToast();
+  const stop = (d: Device) =>
+    Alert.alert("Stop the phone agent?", "An active AI call will end.", [
+      { text: "Cancel", style: "cancel" },
+      {
+        text: "Stop",
+        style: "destructive",
+        onPress: async () => {
+          try {
+            await add("commands", makeCommand(d.id, "stop"));
+            toast("Stop requested.");
+            onChanged();
+          } catch (e) {
+            toast(e instanceof Error ? e.message : String(e));
+          }
+        },
+      },
+    ]);
+  return (
+    <>
+      {devices.map((d) => (
+        <View key={d.id} style={ui.surface}>
+          <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
+            <Text style={ui.title}>{d.name}</Text>
+            <Badge status={isOnline(d) ? "online" : "offline"} />
+          </View>
+          <View>
+            <InfoRow label="Battery" value={`${d.battery}% · ${d.charging ? "charging" : "on battery"}`} />
+            <InfoRow label="Internet" value={d.internet ? "Connected" : "No internet"} />
+            <InfoRow label="Call audio" value={d.qualified ? "Verified" : "Test required"} />
+            <InfoRow label="Last seen" value={when(d.lastSeen)} />
+          </View>
+          {!!d.error && <Text style={[ui.note, { color: colors.danger }]}>{d.error}</Text>}
+          {isOnline(d) && <Button label="Stop agent" danger onPress={() => stop(d)} />}
+        </View>
+      ))}
+      {!devices.length && <Text style={[ui.body, { textAlign: "center" }]}>No phone in this workspace yet</Text>}
+      <Link href={{ pathname: "/web", params: { section: "settings" } }} asChild>
+        <Button label="Knowledge base and AI apps" icon="workspace" leading />
+      </Link>
+      <Link href="/web" asChild>
+        <Button label="Open the web dashboard" icon="dashboard" leading />
+      </Link>
+    </>
+  );
+}
+
+function Metric({ label, value }: { label: string; value: string | number }) {
+  return (
+    <View style={s.metric}>
+      <Text style={ui.note}>{label}</Text>
+      <Text style={s.metricValue}>{typeof value === "number" ? value.toLocaleString("en-IN") : value}</Text>
     </View>
   );
 }
+function Pill({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ selected: on }}
+      onPress={onPress}
+      style={[s.pill, on && s.pillOn]}
+    >
+      <Text style={[s.tabText, on && s.tabTextOn]}>{label}</Text>
+    </Pressable>
+  );
+}
+const s = StyleSheet.create({
+  header: { height: 64, justifyContent: "center", alignItems: "center" },
+  status: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, marginTop: -8 },
+  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.border },
+  dotOn: { backgroundColor: colors.accent },
+  tabs: {
+    flexDirection: "row",
+    alignSelf: "center",
+    margin: 12,
+    padding: 4,
+    gap: 4,
+    borderRadius: 24,
+    backgroundColor: "#332734",
+    borderWidth: 0.75,
+    borderColor: "#bdaab9",
+  },
+  tab: { paddingHorizontal: 16, paddingVertical: 8, borderRadius: 20 },
+  tabOn: { backgroundColor: colors.accent },
+  tabText: { color: colors.text, fontFamily: "Allo-SemiBold", fontSize: 14 },
+  tabTextOn: { color: colors.background },
+  grid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
+  metric: { ...StyleSheet.flatten(ui.surface), flexBasis: "47%", flexGrow: 1, gap: 4 },
+  metricValue: { color: colors.text, fontFamily: "Allo-Bold", fontSize: 22 },
+  row: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 10 },
+  rowRule: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
+  number: { color: colors.text, fontFamily: "Allo-SemiBold", fontSize: 15 },
+  pill: {
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 20,
+    borderWidth: 0.75,
+    borderColor: "#bdaab9",
+    backgroundColor: "#332734",
+  },
+  pillOn: { backgroundColor: colors.accent, borderColor: colors.accent },
+  track: { flex: 1, height: 10, borderRadius: 5, backgroundColor: "#201e24" },
+  bar: { height: 10, borderRadius: 5, backgroundColor: colors.accent },
+});

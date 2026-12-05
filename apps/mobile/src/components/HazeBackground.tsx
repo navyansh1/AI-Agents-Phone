@@ -31,14 +31,14 @@ export function HazeBackground() {
       Animated.sequence([
         Animated.timing(phase, {
           toValue: 1,
-          duration: 12000,
+          duration: 4500,
           easing: Easing.inOut(Easing.sin),
           useNativeDriver: true,
           isInteraction: false,
         }),
         Animated.timing(phase, {
           toValue: 0,
-          duration: 12000,
+          duration: 4500,
           easing: Easing.inOut(Easing.sin),
           useNativeDriver: true,
           isInteraction: false,

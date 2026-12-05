@@ -1,0 +1,45 @@
+# DialSonic handoff (5 Dec 2026, ~15:10–17:45 IST)
+
+Repo: `/Users/navy/Desktop/AI-Phone-Agent` (GitHub `navyansh1/AI-Agents-Phone`, public). Expo SDK 58 Android app + Kotlin native module (`apps/mobile/modules/phone-agent`), web dashboard (`apps/dashboard`), MCP relay (`mcp/`), Firebase project `linekeeper-navy-20261205` (Google account navyvibrance@gmail.com). Owner's phone: Samsung S25 FE (BSNL SIM), owner/tester number **+919884116525**. Secrets live only in git-ignored `config/*.local.json` (`device.local.json`: email/password/geminiKey/workspaceUid; `mcp.local.json`: mcpToken/placesApiKey).
+
+## Branch model (important)
+- `main` must always match the **installed APK's runtime** so OTAs land. Installed = **build 6**, runtime `c6f5918a74fdca4a6974b8b9698801ab9c18ed8b`. Check before every OTA: `npx expo-updates runtimeversion:resolve --platform android` (in `apps/mobile`).
+- `next-apk` = native changes for the next build (already merged with all of `main`). Build only when the owner says "build".
+- `apps/mobile/.gitignore` is **part of the fingerprint**: don't edit it (Gradle-output ignore lives in root `.gitignore`). Delete `apps/mobile/modules/phone-agent/android/build` after local compiles.
+- OTA publish: `npx eas-cli update --branch preview --environment preview --platform android --message "…" --non-interactive`.
+- Local native compile check (no cloud build): `npx expo prebuild -p android --no-install`, temporarily symlink NDK 27.1→27.0 (`~/Library/Android/sdk/ndk/27.1.12297006` is an incomplete install; move aside, symlink, restore after), then `JAVA_HOME=/opt/homebrew/opt/openjdk@17 ./gradlew :phone-agent:compileReleaseKotlin -Pkotlin.compiler.execution.strategy=in-process`, then `rm -rf apps/mobile/android`.
+- Commits end with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
+
+## Done in this period
+1. **Renamed to DialSonic** (display name, strings, AI greeting, call screen text). Package id unchanged `com.navy.phoneagent` (so installs keep data/role). Icon built from owner art `~/Downloads/DialSonic Pastel Logo.png` (adaptive fg/bg/monochrome in `apps/mobile/assets`); splash = cream wordmark on `#241e28`.
+2. **Dashboard moved to https://dialsonic.web.app** (new Firebase Hosting site, added to Auth authorized domains); `linekeeper.web.app` 301-redirects with path. `config/portal.json` and `firebase.json` site updated.
+3. **Build 6 built and installed** (EAS build `020ea8b4-53bc-4ae7-84cc-33559b64eaa7`, signer SHA-256 `fac61745…3b9c`, same as earlier builds → `adb install -r` keeps data). Contains: helper class kept via R8 rules, ADB stream fix, helper detection by `pgrep -f '[l]inekeeper_audio'`, `start()` returns Unit, dialer DIAL filters, in-app Wireless-debugging pairing (libadb-android), owner-gated phone-control primitives (shell/Termux), workspace data functions, keyboard-controller, expo modules (location, contacts, print, sharing, clipboard, haptics, document-picker), DialSonic icon/splash.
+4. **Phone re-setup after owner reinstalled** (data wiped): credentials typed via ADB, runtime permissions via `pm grant`, `appops set … ACCESS_RESTRICTED_SETTINGS allow`, `deviceidle whitelist`, default dialer role chosen in UI, in-app pairing completed. A stale audio helper (old token) was replaced via `scripts/start-audio-bridge.py` (current helper PID was 3939).
+5. **Root cause of silent AI calls found:** Gemini API **prepaid credits depleted** (Live socket closes 1011). Fixed by owner: imported project `linekeeper-navy-20261205` into AI Studio (navyvibrance@gmail.com), Firebase Payment / Tier 1 prepay. Verified Gemini 4 Live (first audio 2.3 s) and 3.8 Live (0.9 s).
+6. **First full AI SIM call succeeded (17:13 IST):** probe call to +919884116525, AI greeted, heard "mango", hung up, summary written, ~₹0.65. Device still `qualified:false` until owner taps both confirmations on the Test call audio screen (unknown if done).
+7. **OTAs published to build 6:** no blur box on header; wordmark not clipped; header below camera cutout; +91 default `PhoneInput` with country picker (lists auto-normalised); plum palette everywhere (no greens); background drift 12 s→4.5 s.
+8. **Server (Cloud Run `linekeeper-mcp`, asia-south1, revision 00004):** `mcp/src/skills.ts` + routes in `mcp/src/http.ts` authenticated with Firebase ID tokens: `GET /tools`, `POST /tool` (caller: remember, recall; owner-only: find_businesses [Places, location bias], queue_calls [batchId], call_results, web_answer [Gemini + google_search]); `/kb` (GET), `/kb/prompt`, `/kb/files` (Excel/CSV via `xlsx`, PDFs/images via Gemini) → compiled to `users/{uid}/knowledge/compiled`. Env: `GEMINI_API_KEY`, `SKILL_MODEL=gemini-3.8-flash`, `PLACES_API_KEY`, `MCP_TOKEN`, `PHONE_AGENT_UID`. Deploy: `npx esbuild mcp/src/http.ts --bundle --platform=node --format=esm --target=node22 --external:firebase-admin --external:xlsx --outfile=mcp/deploy/server.mjs`, write `mcp/deploy/package.json` deps (firebase-admin, xlsx), `gcloud run deploy linekeeper-mcp --source mcp/deploy …`. All routes tested end to end.
+9. **Firestore rules:** scheduled commands (`notBefore` ≤ 7 days, `expiresAt ≤ notBefore+16 min`), owners can read `knowledge/**` and `contacts/*`. Deployed via `python3 scripts/deploy-firebase.py` (also deploys hosting).
+10. **Dashboard (deployed):** `Knowledge.tsx` (big prompt + file uploads), `Campaign.tsx` (Excel/CSV → spaced calls, phone column auto-detect, +91, `{Column}` placeholders, other columns as context), `FinOps.tsx` (₹ by day/kind, minutes, tokens), plum theme in browser and in-app (`?app=1` hides web chrome). Old CSV import removed.
+
+## On `next-apk`, compiled, NOT built yet
+- Gemini `onClosing` handled (errors surface instead of silent call); call screen says DIALSONIC; stale `lastError` cleared on new inbound calls; `ensure()` replaces a running helper that rejects this install's token.
+- Owner-editable call script `callPrompt` and owner script `ownerPrompt` (placeholders `{owner} {language} {knowledge} {task} {now}`), short opening "Hey, I'm {owner}'s assistant", no disclaimer; native rule kept: never claim to be human if sincerely asked.
+- `schedule_callback` tool + `pump()` respects `notBefore`.
+- **Owner mode**: calls from `ownerNumbers`/`humanNumber` get owner script + owner server skills; server skills fetched from `/tools`, executed via `/tool` asynchronously (tool responses no longer block audio).
+- Knowledge base injected per call (≤60 k chars); Gemini `usageMetadata` stored on call docs (`usage`, `usageMessages`, `ownerCall`, `liveModel`); native `idToken()`; remote settings accept `callPrompt`, `ownerPrompt`, `ownerNumbers`.
+- Before building: bump `versionCode` to 7, verify dex contains `ShellAudio` and signer matches, `adb install -r`.
+
+## Still to do
+1. **Not written yet:** restyle native `CallActivity` (in `AgentInCallService.kt`, still dark green `0xff101c18` + default buttons) to plum/cream, and **don't wake the screen / launch CallActivity when DialSonic itself handles the call** (auto-answer or agent-placed); only full-screen for calls needing the owner.
+2. Build APK 7 when owner says, install, test owner mode ("find 5 car battery shops near me… call me back").
+3. Native dashboard screens in the app (OTA, using `workspaceQuery` etc.) after APK 7.
+4. Merge transcript fragments into sentences (dashboard + MCP `get_call_transcript`).
+5. MCP link scopes (calls-only vs phone control) and phone-control MCP tools; command log.
+6. Update README/TODO (out of date; still say Linekeeper/OTA 5).
+
+## Gotchas
+- In-app pairing/ensure turns **Wireless debugging off** afterwards → ADB from the Mac drops; owner re-enables it. `adb mdns` auto-connect creates duplicate device entries; use `ANDROID_SERIAL`.
+- Helper process `comm` is `main`; detect with `pgrep -f '[l]inekeeper_audio'`; helper listens on 127.0.0.1:18765 and closes a session after 15 s without client writes.
+- Gemini billing is **AI Studio prepaid credits**, separate from Firebase pay-as-you-go.
+- Owner wants: minimal APK rebuilds, everything else OTA/server; plum `#241e28` / cream `#faf5f0` / peach `#f3d6b0` palette; +91 defaults; Hindi/Tamil/English.

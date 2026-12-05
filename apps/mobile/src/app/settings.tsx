@@ -12,12 +12,12 @@ import * as Application from "expo-application";
 import * as Updates from "expo-updates";
 import Constants from "expo-constants";
 import { Agent, isDevicePreview, runtimePermissions } from "../agent";
-import { release } from "../release";
-import { Button, Disclosure, InfoRow, Reveal, colors, ui } from "../ui";
+import { Button, Disclosure, InfoRow, Collapse, colors, ui } from "../ui";
 import { ReachablePage } from "../components/ReachablePage";
 import { FeedbackSheet } from "../components/BottomSheet";
 import { useToast } from "../components/Toast";
 import { pricingNote } from "../pricing";
+import { UpdateCard } from "../components/UpdateCard";
 
 type Access = {
   label: string;
@@ -37,7 +37,6 @@ export default function SettingsScreen() {
     [busy, setBusy] = useState(false),
     [details, setDetails] = useState(false),
     [access, setAccess] = useState(false);
-  const { isUpdatePending, isUpdateAvailable } = Updates.useUpdates();
   const refresh = useCallback(async () => {
     const results = await Promise.all(
       runtimePermissions.map(
@@ -138,7 +137,7 @@ export default function SettingsScreen() {
       : Constants.expoConfig?.version || "dev",
     `build ${isDevicePreview ? "preview" : Application.nativeBuildVersion || "dev"}`,
     Updates.isEnabled && !Updates.isEmbeddedLaunch
-      ? `update ${release.otaSequence}`
+      ? `update ${published(Updates.createdAt)}`
       : "bundled",
   ].join(" · ");
 
@@ -158,8 +157,7 @@ export default function SettingsScreen() {
               expanded={access}
               onPress={() => setAccess(!access)}
             />
-            {access && (
-              <Reveal>
+            <Collapse open={access}>
                 {items.map((item) => (
                   <InfoRow
                     key={item.label}
@@ -170,8 +168,7 @@ export default function SettingsScreen() {
                 <Text style={ui.note}>
                   On Samsung, also add DialSonic to Never sleeping apps.
                 </Text>
-              </Reveal>
-            )}
+              </Collapse>
           </>
         ) : (
           pending.map((item) => (
@@ -221,7 +218,7 @@ export default function SettingsScreen() {
             onPress={() => void run(() => Agent.setPhoneControl(!control))}
           />
         </View>
-        <Link href="/dashboard?section=settings" asChild>
+        <Link href="/web?section=settings" asChild>
           <Button label="Connect AI apps" icon="dashboard" leading />
         </Link>
       </View>
@@ -230,52 +227,17 @@ export default function SettingsScreen() {
 
       <View style={ui.section}>
         <Text style={ui.heading}>Updates</Text>
-        <Text style={ui.note}>{version}</Text>
-        <Button
-          label={
-            isUpdatePending
-              ? "Apply update"
-              : isUpdateAvailable
-                ? "Download update"
-                : "Check for updates"
-          }
-          primary
-          disabled={busy || isDevicePreview}
-          onPress={() =>
-            void run(async () => {
-              if (!Updates.isEnabled)
-                throw new Error("Updates need the installed DialSonic APK.");
-              if (isUpdatePending) {
-                const current = JSON.parse(await Agent.status());
-                if (current.callActive)
-                  throw new Error("Finish the call first.");
-                await Updates.reloadAsync();
-                return;
-              }
-              if (isUpdateAvailable) {
-                await Updates.fetchUpdateAsync();
-                return "Downloaded. Tap Apply update.";
-              }
-              const result = await Updates.checkForUpdateAsync();
-              return result.isAvailable
-                ? "Update available. Tap Download update."
-                : "You are up to date.";
-            })
-          }
-        />
+        <UpdateCard version={version} />
         <Disclosure
           label="Update details"
           expanded={details}
           onPress={() => setDetails(!details)}
         />
-        {details && (
-          <Reveal>
-            <InfoRow label="Release" value={release.label} />
+        <Collapse open={details}>
             <InfoRow label="Update ID" value={Updates.updateId || "Bundled"} />
             <InfoRow label="Channel" value={Updates.channel || "Preview"} />
             <InfoRow label="Runtime" value={Updates.runtimeVersion || "dev"} />
-          </Reveal>
-        )}
+          </Collapse>
       </View>
 
       <View style={{ alignItems: "center", gap: 6, paddingTop: 12 }}>
@@ -302,4 +264,13 @@ export default function SettingsScreen() {
       <FeedbackSheet message={message} onClose={() => setMessage("")} />
     </ReachablePage>
   );
+}
+
+// When this OTA was published, e.g. "5 Dec 4:51 pm"; read from the update itself so it never goes stale.
+function published(date: Date | null) {
+  if (!date) return "unknown";
+  const month = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][date.getMonth()];
+  const hour = date.getHours() % 12 || 12;
+  const minute = String(date.getMinutes()).padStart(2, "0");
+  return `${date.getDate()} ${month} ${hour}:${minute} ${date.getHours() < 12 ? "am" : "pm"}`;
 }

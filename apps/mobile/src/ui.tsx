@@ -3,7 +3,6 @@ import { AppIcon, type IconName } from "./components/AppIcon";
 import {
   Animated,
   Easing,
-  LayoutAnimation,
   Pressable,
   StyleSheet,
   Text,
@@ -122,19 +121,11 @@ export function Disclosure({
   /** With an icon, the row left-aligns to match leading buttons. */
   icon?: IconName;
 }) {
-  const reduced = useReducedMotion();
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ expanded }}
-      onPress={() => {
-        // Lets the sections below glide to their new positions.
-        if (!reduced)
-          LayoutAnimation.configureNext(
-            LayoutAnimation.create(320, "easeInEaseOut", "opacity"),
-          );
-        onPress();
-      }}
+      onPress={onPress}
       style={({ pressed }) => [
         ui.button,
         { borderRadius: 14, paddingHorizontal: 11, opacity: pressed ? 0.8 : 1 },
@@ -158,20 +149,48 @@ export function Disclosure({
     </Pressable>
   );
 }
-export function Reveal({ children }: { children: React.ReactNode }) {
+/**
+ * Opens and closes by animating its real height, so the content above and below glides
+ * with it (the home page is vertically centred). Children stay mounted while closing.
+ */
+export function Collapse({ open, children }: { open: boolean; children: React.ReactNode }) {
   const reduced = useReducedMotion();
-  const [opacity] = useState(() => new Animated.Value(reduced ? 1 : 0));
+  const [height, setHeight] = useState(0);
+  const [mounted, setMounted] = useState(open);
+  const [progress] = useState(() => new Animated.Value(open ? 1 : 0));
+  if (open && !mounted) setMounted(true);
   useEffect(() => {
-    const animation = Animated.timing(opacity, {
-      toValue: 1,
-      duration: reduced ? 0 : 420,
-      easing: Easing.out(Easing.cubic),
-      useNativeDriver: true,
+    const animation = Animated.timing(progress, {
+      toValue: open ? 1 : 0,
+      duration: reduced ? 0 : open ? 420 : 320,
+      easing: Easing.bezier(0.22, 1, 0.36, 1),
+      useNativeDriver: false,
     });
-    animation.start();
+    animation.start(({ finished }) => finished && !open && setMounted(false));
     return () => animation.stop();
-  }, [opacity, reduced]);
-  return <Animated.View style={{ opacity }}>{children}</Animated.View>;
+  }, [open, progress, reduced]);
+  if (!mounted) return null;
+  return (
+    <Animated.View
+      style={{
+        overflow: "hidden",
+        height: progress.interpolate({ inputRange: [0, 1], outputRange: [0, height] }),
+      }}
+    >
+      <Animated.View
+        onLayout={(e) => setHeight(e.nativeEvent.layout.height)}
+        style={{
+          position: "absolute",
+          left: 0,
+          right: 0,
+          opacity: progress.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0, 0.6, 1] }),
+          transform: [{ translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [-10, 0] }) }],
+        }}
+      >
+        {children}
+      </Animated.View>
+    </Animated.View>
+  );
 }
 export function InfoRow({ label, value }: { label: string; value: string }) {
   return (
