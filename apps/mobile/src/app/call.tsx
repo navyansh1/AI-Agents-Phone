@@ -27,6 +27,7 @@ export default function CallScreen() {
     else out.push(t);
     return out;
   }, []);
+  if (c?.direction === "sms") return <ReachablePage title="SMS sent"><Text style={ui.label}>{pretty(c.to)} · {when(c.createdAt)}</Text><Text selectable style={ui.body}>{c.summary}</Text></ReachablePage>;
   return (
     <ReachablePage title={pretty(c?.to) || "Call"}>
       {!c ? (

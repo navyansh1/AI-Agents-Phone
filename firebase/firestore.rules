@@ -50,6 +50,11 @@ service cloud.firestore {
      && request.resource.data.expiresAt is number
      && request.resource.data.expiresAt > request.time.toMillis()
      && (request.resource.data.expiresAt <= request.time.toMillis()+960000
+       || (request.resource.data.type == 'call'
+           && request.resource.data.get('source', '') == 'owner-call'
+           && request.resource.data.get('batchId', '') is string
+           && request.resource.data.get('batchId', '').matches('b[a-z0-9]+')
+           && request.resource.data.expiresAt <= request.time.toMillis()+5580000)
        || (request.resource.data.notBefore is number
            && request.resource.data.notBefore <= request.time.toMillis()+604800000
            && request.resource.data.expiresAt <= request.resource.data.notBefore+960000))

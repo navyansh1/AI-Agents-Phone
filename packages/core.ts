@@ -2,7 +2,7 @@ export type CallRecord = {
   id: string;
   deviceId: string;
   to: string;
-  direction: "inbound" | "outbound";
+  direction: "inbound" | "outbound" | "sms";
   status: string;
   createdAt: number;
   durationSeconds?: number;
@@ -65,7 +65,8 @@ export function makeCommand(
     expiresAt: now + 15 * 60_000,
   };
 }
-export function metrics(calls: CallRecord[]) {
+export function metrics(records: CallRecord[]) {
+  const calls = records.filter(c => c.direction !== "sms");
   return {
     outbound: calls.filter((c) => c.direction === "outbound").length,
     inbound: calls.filter((c) => c.direction === "inbound").length,

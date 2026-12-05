@@ -145,6 +145,7 @@ export default function Dashboard() {
 
 const filters = [
   ["all", "All"],
+  ["sms", "SMS sent"],
   ["inbound", "Incoming"],
   ["outbound", "Outgoing"],
   ["completed", "Completed"],
@@ -170,7 +171,7 @@ function since(range: string, now: number) {
 
 function Calls({ calls: all, loading }: { calls: Call[]; loading: boolean }) {
   const [range, setRange] = useState("7");
-  const calls = useMemo(() => all.filter((c) => c.createdAt >= since(range, stamp())), [all, range]);
+  const calls = useMemo(() => all.filter((c) => c.direction !== "sms" && c.createdAt >= since(range, stamp())), [all, range]);
   const [filter, setFilter] = useState("all");
   const [search, setSearch] = useState("");
   // Render a page at a time so long histories scroll smoothly.
@@ -225,7 +226,7 @@ function Calls({ calls: all, loading }: { calls: Call[]; loading: boolean }) {
               >
                 <View style={{ flex: 1, gap: 2 }}>
                   <Text style={s.number}>
-                    {c.direction === "inbound" ? "↙ " : "↗ "}
+                    {c.direction === "sms" ? "SMS sent · " : c.direction === "inbound" ? "↙ " : "↗ "}
                     {pretty(c.to)}
                   </Text>
                   <Text numberOfLines={1} style={ui.note}>
@@ -340,7 +341,7 @@ function Spend({ calls }: { calls: Call[] }) {
   const [range, setRange] = useState(7);
   const stats = useMemo(() => {
     const since = Date.now() - range * 86_400_000;
-    const scoped = calls.filter((c) => c.createdAt >= since);
+    const scoped = calls.filter((c) => c.direction !== "sms" && c.createdAt >= since);
     const seconds = scoped.reduce((t, c) => t + (c.durationSeconds || 0), 0);
     const byDay = new Map<string, number>();
     const byKind = new Map<string, number>();

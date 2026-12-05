@@ -12,7 +12,7 @@ import BatteryCharging from "kubai-icons-react/duotone/icons/battery-charging";
 import LogOut from "kubai-icons-react/duotone/icons/log-out";
 import Clock from "kubai-icons-react/duotone/icons/clock";
 import Shield from "kubai-icons-react/duotone/icons/shield";
-import { ArrowUpRight, ArrowDownLeft, Plus, X } from "lucide-react";
+import { MessageSquare, ArrowUpRight, ArrowDownLeft, Plus, X } from "lucide-react";
 import {
   onAuthStateChanged,
   signInWithEmailAndPassword,
@@ -31,6 +31,7 @@ import {
 } from "firebase/firestore";
 import { auth, db } from "./firebase";
 import { demoCalls, demoDevices } from "./demo";
+import { DataTable, type Column } from "./DataTable";
 import {
   metrics,
   isOnline,
@@ -100,7 +101,7 @@ function App() {
   const [language, setLanguage] = useState("English, Hindi and Tamil"),
     [knowledge, setKnowledge] = useState(""),
     [businessName, setBusinessName] = useState(""),
-    [autoAnswer, setAutoAnswer] = useState(false),
+    [autoAnswer, setAutoAnswer] = useState<boolean | undefined>(undefined),
     [dailyLimit, setDailyLimit] = useState(10),
     [startHour, setStartHour] = useState(9),
     [endHour, setEndHour] = useState(20);
@@ -301,81 +302,114 @@ function App() {
         .toLowerCase()
         .includes(search.toLowerCase()),
   );
+  // Settings pushes and phone-control commands are plumbing; the owner only sees call tasks.
+  const callTasks = tasks.filter((t) => t.type === "call");
+  const taskColumns: Column<Task>[] = [
+    {
+      key: "task",
+      label: "Task",
+      value: (t) => t.mission?.split(". Earlier conversation")[0] || "Call",
+      filter: false,
+      render: (t) => (
+        <>
+          <span className="number">{t.mission?.split(". Earlier conversation")[0].slice(0, 90) || "Call"}</span>
+          {t.error && <small className="error">{t.error}</small>}
+        </>
+      ),
+    },
+    { key: "to", label: "Number", value: (t) => t.to || "" },
+    {
+      key: "status",
+      label: "Status",
+      value: (t) => t.status,
+      render: (t) => <span className={`badge ${t.status}`}>{t.status}</span>,
+    },
+    {
+      key: "created",
+      label: "Created",
+      value: (t) => t.createdAt,
+      text: (t) => date(t.createdAt),
+      render: (t) => (
+        <>
+          {time(t.createdAt)}
+          <small>{date(t.createdAt)}</small>
+        </>
+      ),
+    },
+  ];
+  const callColumns: Column<CallRecord>[] = [
+    {
+      key: "number",
+      label: "Number",
+      value: (c) => c.to,
+      render: (c) => (
+        <>
+          <span className="number">{c.to}</span>
+          <small>{c.mission?.slice(0, 55) || "Receptionist enquiry"}</small>
+        </>
+      ),
+    },
+    {
+      key: "direction",
+      label: "Direction",
+      value: (c) => (c.direction === "sms" ? "SMS sent" : c.direction === "inbound" ? "Incoming" : "Outgoing"),
+      render: (c) => (
+        <span className="direction">
+          {c.direction === "sms" ? <MessageSquare size={15} /> : c.direction === "inbound" ? <ArrowDownLeft size={15} /> : <ArrowUpRight size={15} />}{" "}
+          {c.direction === "sms" ? "SMS sent" : c.direction === "inbound" ? "Incoming" : "Outgoing"}
+        </span>
+      ),
+    },
+    {
+      key: "outcome",
+      label: "Outcome",
+      value: (c) => c.status.replaceAll("_", " "),
+      render: (c) => <span className={`badge ${c.status}`}>{c.status.replaceAll("_", " ")}</span>,
+    },
+    { key: "duration", label: "Duration", className: "mono", value: (c) => c.durationSeconds || 0, text: (c) => duration(c.durationSeconds), filter: false },
+    {
+      key: "time",
+      label: "Time",
+      value: (c) => c.createdAt,
+      text: (c) => date(c.createdAt),
+      render: (c) => (
+        <>
+          {time(c.createdAt)}
+          <small>{date(c.createdAt)}</small>
+        </>
+      ),
+    },
+    {
+      key: "open",
+      label: "",
+      value: () => "",
+      filter: false,
+      render: (c) => (
+        <button className="icon-btn" aria-label={`View call ${c.to}`}>
+          <ArrowUpRight size={18} />
+        </button>
+      ),
+    },
+  ];
   const callTable = (
-    <div className="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th>Number</th>
-            <th>Direction</th>
-            <th>Outcome</th>
-            <th>Duration</th>
-            <th>Time</th>
-            <th></th>
-          </tr>
-        </thead>
-        <tbody>
-          {shown.map((c) => (
-            <tr
-              key={c.id}
-              onClick={() => setSelected(c)}
-              tabIndex={0}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") setSelected(c);
-              }}
-            >
-              <td>
-                <span className="number">{c.to}</span>
-                <small>
-                  {c.mission?.slice(0, 55) || "Receptionist enquiry"}
-                </small>
-              </td>
-              <td>
-                <span className="direction">
-                  {c.direction === "inbound" ? (
-                    <ArrowDownLeft size={15} />
-                  ) : (
-                    <ArrowUpRight size={15} />
-                  )}{" "}
-                  {c.direction === "inbound" ? "Incoming" : "Outgoing"}
-                </span>
-              </td>
-              <td>
-                <span className={`badge ${c.status}`}>
-                  {c.status.replaceAll("_", " ")}
-                </span>
-              </td>
-              <td className="mono">{duration(c.durationSeconds)}</td>
-              <td>
-                {time(c.createdAt)}
-                <small>{date(c.createdAt)}</small>
-              </td>
-              <td>
-                <button className="icon-btn" aria-label={`View call ${c.to}`}>
-                  <ArrowUpRight size={18} />
-                </button>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      {!shown.length && (
+    <DataTable
+      columns={callColumns}
+      rows={shown}
+      rowKey={(c) => c.id}
+      onRow={setSelected}
+      empty={
         <div className="empty">
           <Phone size={30} />
           <h3>{calls.length ? "No matching calls" : "No calls yet"}</h3>
           <button
             className="secondary"
-            onClick={() =>
-              calls.length
-                ? (setSearch(""), setFilter("all"))
-                : setTab("Devices")
-            }
+            onClick={() => (calls.length ? (setSearch(""), setFilter("all")) : setTab("Devices"))}
           >
             {calls.length ? "Clear filters" : "Connect phone"}
           </button>
         </div>
-      )}
-    </div>
+      }
+    />
   );
   return (
     <div className="shell">
@@ -545,7 +579,7 @@ function App() {
               </div>
               <div className="tabs">
                 {[
-                  ["all", "All calls"],
+                  ["all", "All activity"], ["sms", "SMS sent"],
                   ["inbound", "Incoming"],
                   ["outbound", "Outgoing"],
                   ["completed", "Completed"],
@@ -598,21 +632,12 @@ function App() {
                   </button>
                 </div>
               </div>
-              {tasks.length ? (
-                <div className="task-list">
-                  {tasks.map((t) => (
-                    <article key={t.id}>
-                      <div>
-                        <h3>{t.mission || t.type}</h3>
-                        <p>
-                          {t.to || "Device control"} · {time(t.createdAt)}
-                        </p>
-                        {t.error && <small className="error">{t.error}</small>}
-                      </div>
-                      <span className={`badge ${t.status}`}>{t.status}</span>
-                    </article>
-                  ))}
-                </div>
+              {callTasks.length ? (
+                <DataTable
+                  columns={taskColumns}
+                  rows={callTasks}
+                  rowKey={(t) => t.id}
+                />
               ) : (
                 <div className="empty">
                   <ListTodo size={30} />
@@ -636,7 +661,7 @@ function App() {
                         {isOnline(d) ? "Online" : "Offline"}
                       </span>
                     </div>
-                    <h2>{d.name}</h2>
+                    <h2>{d.label || d.name}</h2>
                     <p className="muted mono">{d.id}</p>
                     <div className="device-facts">
                       <span>
@@ -711,7 +736,7 @@ function App() {
                   <option value="">Choose device</option>
                   {devices.map((d) => (
                     <option key={d.id} value={d.id}>
-                      {d.name}
+                      {d.label || d.name}
                     </option>
                   ))}
                 </select>
@@ -757,13 +782,10 @@ function App() {
                   />
                 </label>
               </details>
-              <label className="checkbox">
-                <input
-                  type="checkbox"
-                  checked={autoAnswer}
-                  onChange={(e) => setAutoAnswer(e.target.checked)}
-                />
-                Auto-answer after audio test
+              <label>Auto-answer after audio test
+                <select value={String(autoAnswer ?? "")} onChange={e => setAutoAnswer(e.target.value === "" ? undefined : e.target.value === "true")}>
+                  <option value="">Keep phone setting</option><option value="true">On</option><option value="false">Off</option>
+                </select>
               </label>
               <details className="form-details">
                 <summary>Calling limits</summary>
@@ -827,7 +849,7 @@ function App() {
                         businessName,
                         language,
                         knowledge,
-                        autoAnswer,
+                        ...(autoAnswer === undefined ? {} : {autoAnswer}),
                         dailyLimit,
                         startHour,
                         endHour,
@@ -837,6 +859,7 @@ function App() {
                       collection(db, `users/${user.uid}/commands`),
                       command,
                     );
+                    setAutoAnswer(undefined);
                     notify("Settings queued. Check Tasks for delivery.");
                   })
                 }
@@ -976,7 +999,7 @@ function App() {
                 <option value="">Choose phone</option>
                 {devices.map((d) => (
                   <option key={d.id} value={d.id}>
-                    {d.name}
+                    {d.label || d.name}
                   </option>
                 ))}
               </select>
@@ -1012,7 +1035,7 @@ function App() {
             className="drawer"
             role="dialog"
             aria-modal="true"
-            aria-label="Call details"
+            aria-label={selected.direction === "sms" ? "Sent SMS" : "Call details"}
             onClick={(e) => e.stopPropagation()}
           >
             <button
@@ -1023,6 +1046,7 @@ function App() {
               <X />
             </button>
             <h2>{selected.to}</h2>
+            {selected.direction === "sms" ? <><h3>SMS sent</h3><small>{date(selected.createdAt)} · {time(selected.createdAt)}</small><p>{selected.summary}</p></> : <>
             <div className="call-meta">
               <span className={`badge ${selected.status}`}>
                 {selected.status.replaceAll("_", " ")}
@@ -1077,6 +1101,7 @@ function App() {
             >
               Create follow-up task
             </button>
+          </>}
           </aside>
         </div>
       )}

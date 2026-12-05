@@ -20,7 +20,7 @@ const day = (t: number) =>
 export function FinOps({ calls }: { calls: Call[] }) {
   const [range, setRange] = useState(7);
   const since = Date.now() - range * 86_400_000;
-  const scoped = calls.filter((c) => c.createdAt >= since);
+  const scoped = calls.filter((c) => c.direction !== "sms" && c.createdAt >= since);
   const stats = useMemo(() => {
     const seconds = scoped.reduce((s, c) => s + (c.durationSeconds || 0), 0);
     const cost = scoped.reduce(

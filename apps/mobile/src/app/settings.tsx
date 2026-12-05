@@ -1,6 +1,7 @@
 import React, { useCallback, useState } from "react";
-import { Link, useFocusEffect, useLocalSearchParams } from "expo-router";
+import { Link, router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import {
+  Alert,
   AppState,
   Linking,
   PermissionsAndroid,
@@ -221,6 +222,26 @@ export default function SettingsScreen() {
         <InfoRow label="Channel" value={Updates.channel || "Preview"} />
         <InfoRow label="Runtime" value={(Updates.runtimeVersion || "dev").slice(0, 12)} />
       </Group>
+
+      {!section && typeof Agent.signOut === "function" && (
+        <Button
+          label="Log out"
+          danger
+          onPress={() =>
+            Alert.alert("Log out of this workspace?", "The agent stops answering calls until you sign in again.", [
+              { text: "Cancel", style: "cancel" },
+              {
+                text: "Log out",
+                style: "destructive",
+                onPress: () =>
+                  void Agent.signOut()
+                    .then(() => router.replace("/"))
+                    .catch((e: unknown) => toast(e instanceof Error ? e.message : String(e))),
+              },
+            ])
+          }
+        />
+      )}
 
       {!section && (
       <View style={{ alignItems: "center", gap: 6, paddingTop: 12 }}>
