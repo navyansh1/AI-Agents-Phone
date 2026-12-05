@@ -88,8 +88,10 @@ export default function App() {
       </View>
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={[ui.page, ui.centered]}
+        contentContainerStyle={[ui.page, { flexGrow: 1, paddingBottom: 28 }]}
       >
+        {/* Status and the agent button centre in the space above; Dashboard and Settings sit low for the thumb. */}
+        <View style={{ flex: 1, justifyContent: "center", gap: 20 }}>
         {isDevicePreview && (
           <Text style={ui.note}>Preview · calls disabled</Text>
         )}
@@ -138,6 +140,7 @@ export default function App() {
           </Pressable>
           </Enter>
         )}
+        </View>
         <View style={ui.section}>
           {!verified && (
             <Link href="/qualification" asChild>
