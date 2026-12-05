@@ -17,3 +17,6 @@ __pycache__/
 config/*.local.json
 apps/dashboard/public/firebase-config.json
 mcp/deploy/
+
+# Gradle output from local compile checks of the native module (kept out of apps/mobile/.gitignore, which is part of the OTA runtime fingerprint)
+apps/mobile/modules/*/android/build/
