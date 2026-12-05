@@ -36,7 +36,6 @@ import {
   type Device,
   type Task,
 } from "../workspace";
-import { playSound } from "../sound";
 
 const stamp = () => Date.now();
 
@@ -281,8 +280,7 @@ function Tasks({
       await add("commands", { ...makeCommand(phone.id, "call", to, mission), addToAllowlist: true, source: "app" });
       setTo("");
       setMission("");
-      toast("Call queued.");
-      playSound("sent");
+      toast("Call queued.", "sent");
       onQueued();
     } catch (e) {
       toast(e instanceof Error ? e.message : String(e));

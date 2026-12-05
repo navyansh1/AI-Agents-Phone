@@ -11,7 +11,6 @@ import { Agent } from "../agent";
 import { isSheet, phone, serverReady, sheetText } from "../server";
 import { add, get, query, type Device } from "../workspace";
 import { isOnline, makeCommand } from "../../../../packages/core";
-import { playSound } from "../sound";
 
 // Knowledge base: your text plus files (PDF, Excel, CSV, Word, images). Read straight from the
 // workspace, so it works on every app version; adding files goes through the DialSonic server.
@@ -69,7 +68,6 @@ export default function Knowledge() {
       await Agent.workspaceUpdate("knowledge/settings", JSON.stringify({ prompt, updatedAt: stamp() }));
       if (serverReady) await phone("kbSavePrompt", prompt);
       else await syncPhone([prompt, ...(files || []).map((f) => `## ${f.name}\n${f.text}`)].join("\n\n"));
-      playSound("saved");
       return "Saved";
     });
   const addFiles = () =>

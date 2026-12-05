@@ -9,7 +9,6 @@ import { Agent } from "../agent";
 import { relay } from "../server";
 import { sha256 } from "../sha256";
 import { add, query, when } from "../workspace";
-import { playSound } from "../sound";
 
 // Connect AI apps: one tap makes a private MCP link and copies it. The secret comes from two
 // Firestore auto-IDs (SecureRandom on Android); only its SHA-256 is stored, under
@@ -58,11 +57,9 @@ export default function Connect() {
       const link = `${relay}/mcp/${key}`;
       await Clipboard.setStringAsync(link);
       setFresh((f) => ({ ...f, [name]: link }));
-      toast(`Link copied. Paste it in ${name}`);
-      playSound("connected");
+      toast(`Link copied. Paste it in ${name}`, "connected");
       await load();
     } catch (e) {
-      playSound("error");
       toast(e instanceof Error ? e.message : String(e));
     } finally {
       setBusy("");
