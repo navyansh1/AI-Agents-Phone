@@ -76,7 +76,7 @@ function App() {
         ? "Settings"
         : location.hash === "#tasks"
           ? "Tasks"
-          : "Calls",
+          : location.hash === "#sms" ? "SMS" : "Calls",
     ),
     [calls, setCalls] = useState<CallRecord[]>([]),
     [devices, setDevices] = useState<Device[]>([]),
@@ -292,7 +292,7 @@ function App() {
   };
   const stats = metrics(calls),
     active = devices.filter((d) => isOnline(d)).length;
-  const shown = calls.filter(
+  const shown = calls.filter(c => c.direction !== "sms").filter(
     (c) =>
       (filter === "all" ||
         c.direction === filter ||
@@ -429,6 +429,7 @@ function App() {
         <nav>
           {[
             [Phone, "Calls"],
+            [MessageSquare, "SMS"],
             [ListTodo, "Tasks"],
             [Radio, "Devices"],
             [Settings, "Settings"],
@@ -544,6 +545,12 @@ function App() {
               </button>
             </div>
           )}
+          {tab === "SMS" && <section className="panel">
+            <h2>Outgoing messages</h2>
+            {calls.some(c => c.direction === "sms") ? <div style={{overflowX: "auto"}}><table><thead><tr><th>Recipient</th><th>Message</th><th>Time</th><th>Status</th></tr></thead><tbody>
+              {calls.filter(c => c.direction === "sms").map(c => <tr key={c.id}><td>{c.to}</td><td style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{c.summary}</td><td>{date(c.createdAt)} · {time(c.createdAt)}</td><td>{c.status === "failed" ? "Failed" : "Submitted · delivery unconfirmed"}</td></tr>)}
+            </tbody></table></div> : <p>No outgoing messages in recent activity.</p>}
+          </section>}
           {tab === "Calls" && (
             <div className="metrics" aria-label="Call totals">
               {[
@@ -587,7 +594,7 @@ function App() {
               </div>
               <div className="tabs">
                 {[
-                  ["all", "All activity"], ["sms", "SMS sent"],
+                  ["all", "All calls"],
                   ["inbound", "Incoming"],
                   ["outbound", "Outgoing"],
                   ["completed", "Completed"],
