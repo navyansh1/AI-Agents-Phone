@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
-import { Chip, CountUp, Enter, GrowBar, Skeleton, Swap } from "../motion";
+import { Chip, CountUp, Enter, Skeleton, Swap } from "../motion";
 import { Link, router, useLocalSearchParams } from "expo-router";
 import {
   Alert,
@@ -19,6 +19,7 @@ import { useToast } from "../components/Toast";
 import { Badge } from "../components/Badge";
 import { ForYou, needsYou } from "../components/ForYou";
 import { serverReady } from "../server";
+import { Agent } from "../agent";
 import { Button, colors, InfoRow, ui, radius } from "../ui";
 import { callCost, rupees, rupeesPerMinute } from "../pricing";
 import { isOnline, makeCommand, metrics } from "../../../../packages/core";
@@ -268,6 +269,8 @@ function Tasks({
   onQueued: () => void;
 }) {
   const toast = useToast();
+  // Settings changes and phone-control commands are plumbing, not tasks the owner gave.
+  const calls = tasks.filter((t) => t.type === "call");
   const [to, setTo] = useState("");
   const [mission, setMission] = useState("");
   const [busy, setBusy] = useState(false);
@@ -308,16 +311,16 @@ function Tasks({
       <Link href={serverReady ? "/campaign" : "/web?section=tasks"} asChild>
         <Button label="Import a sheet (Excel or CSV)" icon="tasks" leading />
       </Link>
-      {tasks.length ? (
+      {calls.length ? (
         <View style={ui.surface}>
-          {tasks.map((t, i) => (
+          {calls.map((t, i) => (
             <View key={t.id} style={[s.row, i > 0 && s.rowRule]}>
               <View style={{ flex: 1, gap: 2 }}>
                 <Text numberOfLines={2} style={s.number}>
-                  {t.mission?.split(". Earlier conversation")[0] || taskLabel(t.type)}
+                  {t.mission?.split(". Earlier conversation")[0] || "Call"}
                 </Text>
                 <Text style={ui.note}>
-                  {t.to || "Phone control"} ·{" "}
+                  {pretty(t.to)} ·{" "}
                   {t.notBefore && t.status === "pending" ? `due ${when(t.notBefore)}` : when(t.createdAt)}
                 </Text>
                 {!!t.error && <Text style={[ui.note, { color: colors.danger }]}>{t.error}</Text>}
@@ -332,8 +335,6 @@ function Tasks({
     </>
   );
 }
-const taskLabel = (type: string) =>
-  ({ stop: "Stop agent", hangup: "Hang up", settings: "Settings update", shell: "Phone command", termux: "Termux command" })[type] || type;
 
 function Spend({ calls }: { calls: Call[] }) {
   const [range, setRange] = useState(7);
@@ -369,7 +370,6 @@ function Spend({ calls }: { calls: Call[] }) {
       byKind: [...byKind.entries()].sort((a, b) => b[1] - a[1]),
     };
   }, [calls, range]);
-  const max = Math.max(...stats.byDay.map(([, v]) => v), 0.01);
   return (
     <>
       <View style={{ flexDirection: "row", gap: 8, justifyContent: "center" }}>
@@ -387,13 +387,7 @@ function Spend({ calls }: { calls: Call[] }) {
         <Text style={ui.label}>By day</Text>
         {stats.byDay.length ? (
           stats.byDay.map(([d, v]) => (
-            <View key={d} style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-              <Text style={[ui.note, { width: 48 }]}>{d}</Text>
-              <View style={s.track}>
-                <GrowBar fraction={v / max} />
-              </View>
-              <Text style={[ui.note, { width: 56, textAlign: "right" }]}>{rupees(v)}</Text>
-            </View>
+            <InfoRow key={d} label={d} value={rupees(v)} />
           ))
         ) : (
           <Text style={ui.note}>No calls in this period</Text>
@@ -437,7 +431,7 @@ function Phones({ devices, onChanged }: { devices: Device[]; onChanged: () => vo
       {devices.map((d) => (
         <View key={d.id} style={ui.surface}>
           <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-            <Text style={ui.title}>{d.name}</Text>
+            <Text style={[ui.title, { flex: 1 }]} numberOfLines={1}>{d.label || d.name}</Text>
             <Badge status={isOnline(d) ? "online" : "offline"} />
           </View>
           <View>
@@ -447,6 +441,7 @@ function Phones({ devices, onChanged }: { devices: Device[]; onChanged: () => vo
             <InfoRow label="Last seen" value={when(d.lastSeen)} />
           </View>
           {!!d.error && <Text style={[ui.note, { color: colors.danger }]}>{d.error}</Text>}
+          <Rename device={d} onSaved={onChanged} />
           {isOnline(d) && <Button label="Stop agent" danger onPress={() => stop(d)} />}
         </View>
       ))}
@@ -455,6 +450,41 @@ function Phones({ devices, onChanged }: { devices: Device[]; onChanged: () => vo
         <Button label="Open the web dashboard" icon="dashboard" leading />
       </Link>
     </>
+  );
+}
+
+function Rename({ device, onSaved }: { device: Device; onSaved: () => void }) {
+  const toast = useToast();
+  const [name, setName] = useState<string | null>(null);
+  if (name === null) return <Button label="Rename" icon="device" leading onPress={() => setName(device.label || device.name)} />;
+  const save = async () => {
+    try {
+      await Agent.workspaceUpdate(`devices/${device.id}`, JSON.stringify({ label: name.trim() }));
+      toast("Renamed", "saved");
+      setName(null);
+      onSaved();
+    } catch (e) {
+      toast(e instanceof Error ? e.message : String(e));
+    }
+  };
+  return (
+    <View style={{ gap: 8 }}>
+      <TextInput
+        style={ui.input}
+        value={name}
+        onChangeText={setName}
+        autoFocus
+        maxLength={40}
+        placeholder={device.name}
+        placeholderTextColor="#a8949f"
+        accessibilityLabel="Phone name"
+        onSubmitEditing={() => void save()}
+      />
+      <View style={{ flexDirection: "row", gap: 8 }}>
+        <View style={{ flex: 1 }}><Button label="Cancel" onPress={() => setName(null)} /></View>
+        <View style={{ flex: 1 }}><Button label="Save" primary onPress={() => void save()} /></View>
+      </View>
+    </View>
   );
 }
 

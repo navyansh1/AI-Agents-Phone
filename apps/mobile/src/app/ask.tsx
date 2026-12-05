@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { Rich } from "../components/Rich";
 import { router } from "expo-router";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { KeyboardAvoidingView } from "react-native-keyboard-controller";
@@ -105,9 +106,11 @@ export default function Ask() {
           )}
           {messages.map((m, i) => (
             <View key={`${m.at}-${i}`} style={[s.bubble, m.role === "user" ? s.mine : s.theirs]}>
-              <Text selectable style={[ui.body, { color: m.role === "user" ? colors.background : colors.text }]}>
-                {m.text}
-              </Text>
+              {m.role === "user" ? (
+                <Text selectable style={[ui.body, { color: colors.background }]}>{m.text}</Text>
+              ) : (
+                <Rich text={m.text} style={[ui.body, { color: colors.text }]} />
+              )}
             </View>
           ))}
           {busy && (

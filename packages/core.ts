@@ -15,6 +15,8 @@ export type CallRecord = {
 export type Device = {
   id: string;
   name: string;
+  /** Owner's own name for the phone; the agent's heartbeat never overwrites it. */
+  label?: string;
   lastSeen: number;
   charging: boolean;
   battery: number;

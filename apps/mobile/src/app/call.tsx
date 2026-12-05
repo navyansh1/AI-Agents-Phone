@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { Rich } from "../components/Rich";
 import { useLocalSearchParams } from "expo-router";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import * as Clipboard from "expo-clipboard";
@@ -64,14 +65,17 @@ export default function CallScreen() {
           {!!c.error && !/^[A-Z_]+$/.test(c.error) && c.status !== "completed" && <Text style={[ui.body, { color: colors.danger }]}>{c.error}</Text>}
           <View style={ui.surface}>
             <Text style={ui.label}>Summary</Text>
-            <Text selectable style={ui.body}>
-              {c.summary ||
+            <Rich
+              style={ui.body}
+              text={
+                c.summary ||
                 (c.summaryStatus === "pending"
                   ? "Writing the summary…"
                   : c.summaryStatus === "no_transcript"
                     ? "Nothing was said on this call."
-                    : "No summary for this call.")}
-            </Text>
+                    : "No summary for this call.")
+              }
+            />
           </View>
           {lines.length > 0 && (
             <View style={[ui.surface, { gap: 10 }]}>
