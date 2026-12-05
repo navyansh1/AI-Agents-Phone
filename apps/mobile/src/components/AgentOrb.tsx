@@ -45,7 +45,7 @@ export function AgentOrb({ state }: { state: "off" | "on" | "call" }) {
     return (
       <View style={s.still} accessible={false}>
         <Animated.View style={state === "on" && { opacity: breath.interpolate({ inputRange: [0, 1], outputRange: [0.75, 1] }) }}>
-          <AppIcon name="phone" size={60} tintColor={on ? GREEN : RED} />
+          <AppIcon name="phone" size={132} tintColor={on ? GREEN : RED} />
         </Animated.View>
       </View>
     );
@@ -73,7 +73,7 @@ export function AgentOrb({ state }: { state: "off" | "on" | "call" }) {
   );
 }
 const s = StyleSheet.create({
-  still: { height: 64, alignItems: "center", justifyContent: "center", alignSelf: "center" },
+  still: { height: 140, alignItems: "center", justifyContent: "center", alignSelf: "center" },
   // A check mark drawn as the bottom-right corner of a rotated box.
   tick: { width: 22, height: 42, borderRightWidth: 7, borderBottomWidth: 7, borderRadius: 2, transform: [{ rotate: "45deg" }], marginTop: -10 },
   wrap: { width: SIZE * 2.3, height: SIZE * 2.3, alignItems: "center", justifyContent: "center", alignSelf: "center" },

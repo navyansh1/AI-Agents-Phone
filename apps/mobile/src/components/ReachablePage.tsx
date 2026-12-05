@@ -21,15 +21,15 @@ export function ReachablePage({
             which starts well below the top and centres vertically when it is short. */}
         <FocusScrollView
           keyboardShouldPersistTaps="handled"
-          contentContainerStyle={[ui.page, { flexGrow: 1, justifyContent: "center", paddingTop: "18%" }]}
+          contentContainerStyle={[ui.page, { flexGrow: 1, justifyContent: "center", paddingTop: "8%", gap: 28 }]}
         >
-          <Enter style={{ gap: 6, marginBottom: 4 }}>
+          <Enter style={{ gap: 6, marginBottom: 12 }}>
             <BackArrow inline onPress={() => (router.canGoBack() ? router.back() : router.dismissTo("/"))} />
             <Text accessibilityRole="header" style={[ui.title, { textAlign: "center", fontSize: 34, lineHeight: 42 }]}>
               {title}
             </Text>
           </Enter>
-          <Enter index={1} style={{ gap: 20 }}>
+          <Enter index={1} style={{ gap: 24 }}>
             {children}
           </Enter>
         </FocusScrollView>
