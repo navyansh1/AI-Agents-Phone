@@ -64,7 +64,7 @@ export default function Dashboard() {
     <Screen>
       <View style={s.header}>
         <BackArrow onPress={() => router.dismissTo("/")} />
-        <Text accessibilityRole="header" style={ui.title}>
+        <Text accessibilityRole="header" style={[ui.title, { fontSize: 34, lineHeight: 42 }]}>
           Dashboard
         </Text>
       </View>
@@ -444,7 +444,7 @@ function Pill({ label, on, onPress }: { label: string; on: boolean; onPress: () 
   );
 }
 const s = StyleSheet.create({
-  header: { height: 64, justifyContent: "center", alignItems: "center" },
+  header: { height: 64, marginTop: "14%", justifyContent: "center", alignItems: "center" },
   status: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, marginTop: -8 },
   dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.border },
   strip: { ...StyleSheet.flatten(ui.surface), flexDirection: "row", justifyContent: "space-around", paddingVertical: 12 },

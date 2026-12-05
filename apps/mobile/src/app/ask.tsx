@@ -66,7 +66,7 @@ export default function Ask() {
       <Screen>
         <View style={s.header}>
           <BackArrow onPress={() => router.dismissTo("/")} />
-          <Text accessibilityRole="header" style={ui.title}>
+          <Text accessibilityRole="header" style={[ui.title, { fontSize: 34, lineHeight: 42 }]}>
             Ask DialSonic
           </Text>
           {messages.length > 0 && (
@@ -143,7 +143,7 @@ export default function Ask() {
 }
 
 const s = StyleSheet.create({
-  header: { height: 64, justifyContent: "center", alignItems: "center" },
+  header: { height: 64, marginTop: "14%", justifyContent: "center", alignItems: "center" },
   clear: { position: "absolute", right: 20 },
   idea: { borderWidth: 0.75, borderColor: "#bdaab9", backgroundColor: "#332734", borderRadius: radius.box, padding: 14 },
   bubble: { maxWidth: "86%", borderRadius: radius.box, paddingHorizontal: 14, paddingVertical: 10 },

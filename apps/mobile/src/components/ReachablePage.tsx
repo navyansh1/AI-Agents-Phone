@@ -16,18 +16,18 @@ export function ReachablePage({
   return (
     <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
       <Screen>
-        <View
-          style={{ height: 64, justifyContent: "center", alignItems: "center" }}
-        >
-          <BackArrow onPress={() => router.dismissTo("/")} />
-          <Text accessibilityRole="header" style={ui.title}>
-            {title}
-          </Text>
-        </View>
+        {/* One-handed layout (as in Refero): the back arrow and title sit with the content,
+            which starts well below the top and centres vertically when it is short. */}
         <FocusScrollView
           keyboardShouldPersistTaps="handled"
-          contentContainerStyle={ui.page}
+          contentContainerStyle={[ui.page, { flexGrow: 1, justifyContent: "center", paddingTop: "18%" }]}
         >
+          <View style={{ gap: 6, marginBottom: 4 }}>
+            <BackArrow inline onPress={() => (router.canGoBack() ? router.back() : router.dismissTo("/"))} />
+            <Text accessibilityRole="header" style={[ui.title, { textAlign: "center", fontSize: 34, lineHeight: 42 }]}>
+              {title}
+            </Text>
+          </View>
           {children}
         </FocusScrollView>
       </Screen>
