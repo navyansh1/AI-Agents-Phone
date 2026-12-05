@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { Chevron, colors, ui, radius } from "../ui";
 import { BottomSheet } from "./BottomSheet";
-export type Option = { label: string; value: string };
+export type Option = { label: string; value: string; hint?: string };
 export default function Select({
   label,
   value,
@@ -38,6 +38,9 @@ export default function Select({
       >
         <Text style={[ui.body, { color: colors.text, alignSelf: "stretch" }]}>
           {choices.find((option) => option.value === value)?.label}
+          {!!choices.find((option) => option.value === value)?.hint && (
+            <Text style={{ color: colors.muted }}>{` · ${choices.find((option) => option.value === value)?.hint?.split(",")[0]}`}</Text>
+          )}
         </Text>
         <View style={{ position: "absolute", right: 16 }}>
           <Chevron expanded={open} />
@@ -71,9 +74,10 @@ export default function Select({
               },
             ]}
           >
-            <Text style={[ui.body, { color: colors.text, flex: 1 }]}>
-              {option.label}
-            </Text>
+            <View style={{ flex: 1, gap: 2, paddingVertical: option.hint ? 8 : 0 }}>
+              <Text style={[ui.body, { color: colors.text }]}>{option.label}</Text>
+              {!!option.hint && <Text style={ui.note}>{option.hint}</Text>}
+            </View>
             {option.value === value && (
               <Text
                 style={{

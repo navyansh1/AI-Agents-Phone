@@ -86,7 +86,7 @@ export function UpdateCard({ version }: { version: string }) {
       )}
       <Button
         label={label}
-        primary={isUpdatePending || phase === "idle"}
+        soft={isUpdatePending || phase === "idle"}
         disabled={working || phase === "current" || isDevicePreview}
         onPress={() => void update()}
       />

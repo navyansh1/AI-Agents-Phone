@@ -29,6 +29,7 @@ export function Button({
   disabled = false,
   primary = false,
   danger = false,
+  soft = false,
   icon,
   leading = false,
 }: {
@@ -37,6 +38,8 @@ export function Button({
   disabled?: boolean;
   primary?: boolean;
   danger?: boolean;
+  /** Translucent peach: a gentle main action on a card. */
+  soft?: boolean;
   icon?: IconName;
   /** Left-aligns icon and label so stacked buttons share one icon column. */
   leading?: boolean;
@@ -59,6 +62,7 @@ export function Button({
       style={({ pressed }) => [
         ui.button,
         primary && ui.primary,
+        soft && ui.soft,
         danger && ui.dangerButton,
         disabled && { opacity: 0.4 },
         pressed && !disabled && { opacity: 0.9 },
@@ -309,6 +313,7 @@ export const ui = StyleSheet.create({
     backgroundImage:
       "linear-gradient(115deg, #f6d5a3 0%, #e5b09a 55%, #cfabc8 100%)",
   },
+  soft: { backgroundColor: "#f6d5a324", borderColor: "#f6d5a366" },
   dangerButton: { borderColor: "#68463e" },
   buttonRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   leadingRow: { alignSelf: "stretch", justifyContent: "flex-start", gap: 12 },

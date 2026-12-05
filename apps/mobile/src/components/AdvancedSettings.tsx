@@ -11,6 +11,20 @@ import { isOnline, makeCommand } from "../../../../packages/core";
 // through a settings command so it also works when edited from another device.
 const choices = (values: string[]) => values.map((value) => ({ label: value, value }));
 const hour = (h: number) => `${h % 12 || 12}:00 ${h % 24 < 12 ? "AM" : "PM"}`;
+// Gemini voices have no fixed accent: each speaks the call's language natively
+// (Indian English, Hindi, Tamil…). The word after the gender is Google's own style tag.
+const VOICES = [
+  { value: "Zephyr", label: "Zephyr", hint: "Female, bright · clear and friendly" },
+  { value: "Kore", label: "Kore", hint: "Female, firm · confident, businesslike" },
+  { value: "Aoede", label: "Aoede", hint: "Female, breezy · relaxed and warm" },
+  { value: "Leda", label: "Leda", hint: "Female, youthful · light and lively" },
+  { value: "Sulafat", label: "Sulafat", hint: "Female, warm · gentle, reassuring" },
+  { value: "Puck", label: "Puck", hint: "Male, upbeat · cheerful and quick" },
+  { value: "Charon", label: "Charon", hint: "Male, informative · calm, deep" },
+  { value: "Fenrir", label: "Fenrir", hint: "Male, excitable · energetic" },
+  { value: "Orus", label: "Orus", hint: "Male, firm · steady and serious" },
+  { value: "Achird", label: "Achird", hint: "Male, friendly · easygoing" },
+];
 type Values = { voice: string; liveModel: string; summaryModel: string; dailyLimit: string; startHour: string; endHour: string };
 
 export function AdvancedSettings() {
@@ -42,7 +56,7 @@ export function AdvancedSettings() {
   };
   return (
     <View style={{ gap: 12 }}>
-      <Select label="Voice" value={v.voice} options={choices(["Zephyr", "Puck", "Kore", "Charon", "Fenrir", "Aoede"])} onChange={(x) => void change("voice", x)} />
+      <Select label="Voice" value={v.voice} options={VOICES} onChange={(x) => void change("voice", x)} />
       <Select label="Call AI" value={v.liveModel} options={choices(["gemini-4-live", "gemini-3.8-live", "gemini-3.1-flash-live-preview"])} onChange={(x) => void change("liveModel", x)} />
       <Select label="Summary AI" value={v.summaryModel} options={choices(["gemini-3.8-flash", "gemini-3.5-flash", "gemini-2.5-flash"])} onChange={(x) => void change("summaryModel", x)} />
       <Select label="Calls per day" value={v.dailyLimit} options={[5, 10, 25, 50, 100].map((n) => ({ value: String(n), label: `${n} calls` }))} onChange={(x) => void change("dailyLimit", x)} />
