@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from "react";
 import { Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { Agent } from "../agent";
-import { colors, ui } from "../ui";
+import { colors, ui, radius } from "../ui";
 import { useToast } from "./Toast";
 import { add, query, useLive, when, type Call, type Device } from "../workspace";
 import { isOnline, makeCommand } from "../../../../packages/core";
@@ -189,10 +189,10 @@ const s = StyleSheet.create({
   kind: { fontFamily: "Allo-SemiBold", fontSize: 12, letterSpacing: 0.6, textTransform: "uppercase" },
   number: { color: colors.text, fontFamily: "Allo-SemiBold", fontSize: 18 },
   actions: { flexDirection: "row", gap: 8, marginTop: 4 },
-  action: { flex: 1, alignItems: "center", paddingVertical: 9, borderRadius: 18, borderWidth: 0.75, borderColor: "#bdaab9", backgroundColor: "#332734" },
+  action: { flex: 1, alignItems: "center", paddingVertical: 9, borderRadius: radius.pill, borderWidth: 0.75, borderColor: "#bdaab9", backgroundColor: "#332734" },
   actionPrimary: { backgroundColor: colors.accent, borderColor: colors.accent },
   actionText: { color: colors.text, fontFamily: "Allo-SemiBold", fontSize: 13 },
-  day: { width: 54, paddingVertical: 8, borderRadius: 14, alignItems: "center", gap: 2, backgroundColor: "#332734" },
+  day: { width: 54, paddingVertical: 8, borderRadius: radius.box, alignItems: "center", gap: 2, backgroundColor: "#332734" },
   dayOn: { backgroundColor: colors.accent },
   dayNum: { color: colors.text, fontFamily: "Allo-Bold", fontSize: 18 },
   dot: { width: 5, height: 5, borderRadius: 3, backgroundColor: colors.accent },

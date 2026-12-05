@@ -10,6 +10,8 @@ import {
 } from "react-native";
 import { useReducedMotion } from "./useReducedMotion";
 
+/** Corner radii: every box, card, field and menu uses `box`; buttons, pills and badges use `pill`. */
+export const radius = { box: 16, pill: 999 };
 export const colors = {
   background: "#241e28",
   surface: "#2c2330e6",
@@ -128,7 +130,7 @@ export function Disclosure({
       onPress={onPress}
       style={({ pressed }) => [
         ui.button,
-        { borderRadius: 14, paddingHorizontal: 11, opacity: pressed ? 0.8 : 1 },
+        { borderRadius: radius.box, paddingHorizontal: 11, opacity: pressed ? 0.8 : 1 },
       ]}
     >
       {icon ? (
@@ -240,7 +242,7 @@ export const ui = StyleSheet.create({
   surface: {
     backgroundColor: colors.surface,
     padding: 14,
-    borderRadius: 8,
+    borderRadius: radius.box,
     gap: 12,
   },
   accessRow: {
@@ -265,7 +267,7 @@ export const ui = StyleSheet.create({
     backgroundColor: "#201e24e6",
     borderColor: "#bdaab9",
     borderWidth: 0.75,
-    borderRadius: 14,
+    borderRadius: radius.box,
     padding: 11,
     minHeight: 48,
   },
@@ -276,7 +278,7 @@ export const ui = StyleSheet.create({
     borderWidth: 0.75,
     borderColor: "#bdaab9",
     backgroundColor: "#332734",
-    borderRadius: 24,
+    borderRadius: radius.pill,
     alignItems: "center",
     justifyContent: "center",
   },

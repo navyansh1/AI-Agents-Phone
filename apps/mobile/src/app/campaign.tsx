@@ -4,7 +4,7 @@ import { ScrollView, Switch, Text, TextInput, View } from "react-native";
 import * as DocumentPicker from "expo-document-picker";
 import { ReachablePage } from "../components/ReachablePage";
 import { useToast } from "../components/Toast";
-import { Button, colors, InfoRow, ui } from "../ui";
+import { Button, colors, InfoRow, ui, radius } from "../ui";
 import { api, needsUpdate, serverReady } from "../server";
 import { add, query, type Device } from "../workspace";
 import { isOnline } from "../../../../packages/core";
@@ -132,7 +132,7 @@ export default function Campaign() {
                     {
                       paddingHorizontal: 12,
                       paddingVertical: 6,
-                      borderRadius: 16,
+                      borderRadius: radius.pill,
                       overflow: "hidden",
                       color: h === phoneCol ? colors.background : colors.text,
                       backgroundColor: h === phoneCol ? colors.accent : "#332734",
@@ -178,7 +178,7 @@ export default function Campaign() {
                         width: 36,
                         textAlign: "center",
                         paddingVertical: 4,
-                        borderRadius: 12,
+                        borderRadius: radius.pill,
                         overflow: "hidden",
                         color: m === spacing ? colors.background : colors.text,
                         backgroundColor: m === spacing ? colors.accent : "#332734",

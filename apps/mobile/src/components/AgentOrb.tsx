@@ -4,8 +4,8 @@ import { AppIcon } from "./AppIcon";
 import { colors } from "../ui";
 import { useReducedMotion } from "../useReducedMotion";
 
-// Home status: a peach orb with rings that ripple outward while the agent listens,
-// faster during a call; still and dimmed when stopped.
+// Home status. Ready: a slow, soft glow (standing by, not on a call). On a call: rings ripple
+// outward and the phone icon shows. Paused: dim and still.
 const SIZE = 92;
 export function AgentOrb({ state }: { state: "off" | "on" | "call" }) {
   const reduced = useReducedMotion();
@@ -14,8 +14,8 @@ export function AgentOrb({ state }: { state: "off" | "on" | "call" }) {
   useEffect(() => {
     rings.forEach((r) => r.setValue(0));
     if (state === "off" || reduced) return;
-    const period = state === "call" ? 1500 : 3000;
-    const loops = rings.map((r, i) =>
+    const period = state === "call" ? 1600 : 5000;
+    const loops = (state === "call" ? rings : []).map((r, i) =>
       Animated.loop(
         Animated.sequence([
           Animated.delay((period / rings.length) * i),
@@ -40,7 +40,7 @@ export function AgentOrb({ state }: { state: "off" | "on" | "call" }) {
   const on = state !== "off";
   return (
     <View style={s.wrap} accessible={false}>
-      {on &&
+      {state === "call" &&
         rings.map((r, i) => (
           <Animated.View
             key={i}
@@ -57,10 +57,11 @@ export function AgentOrb({ state }: { state: "off" | "on" | "call" }) {
         style={[
           s.orb,
           !on && s.off,
-          on && { transform: [{ scale: breath.interpolate({ inputRange: [0, 1], outputRange: [1, 1.05] }) }] },
+          on && { transform: [{ scale: breath.interpolate({ inputRange: [0, 1], outputRange: [1, state === "call" ? 1.06 : 1.03] }) }] },
+          state === "on" && { opacity: breath.interpolate({ inputRange: [0, 1], outputRange: [0.82, 1] }) },
         ]}
       >
-        <AppIcon name="phone" size={38} tintColor={on ? colors.background : colors.muted} />
+        <AppIcon name={state === "call" ? "phone" : "shield"} size={38} tintColor={on ? colors.background : colors.muted} />
       </Animated.View>
     </View>
   );

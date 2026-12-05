@@ -62,7 +62,8 @@ export async function cronFor(base: DocumentReference, recompile: (b: DocumentRe
 
   // Switch changes reach calls through the compiled knowledge base.
   const compiled = (await base.collection("knowledge").doc("compiled").get()).data();
-  if ((f.updatedAt || 0) > (compiled?.updatedAt || 0)) { await recompile(base); out.push("recompiled"); }
+  const kbEdited = (await base.collection("knowledge").doc("settings").get()).data()?.updatedAt || 0;
+  if (Math.max(f.updatedAt || 0, kbEdited) > (compiled?.updatedAt || 0)) { await recompile(base); out.push("recompiled"); }
 
   // Spend cap: stop the agent once today's estimated AI cost passes the cap (once per day).
   const spent = calls.reduce((s, c) => s + callCost(c.durationSeconds || 0), 0);

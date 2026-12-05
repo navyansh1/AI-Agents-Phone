@@ -2,7 +2,7 @@ import React, { useCallback, useState } from "react";
 import { useFocusEffect } from "expo-router";
 import { Pressable, Switch, Text, View } from "react-native";
 import { Agent } from "../agent";
-import { colors, ui } from "../ui";
+import { colors, ui, radius } from "../ui";
 import { useToast } from "./Toast";
 
 // Call features, stored in users/{uid}/settings/features. The server applies them to every call
@@ -79,7 +79,7 @@ export function FeatureSettings() {
             style={{
               paddingHorizontal: 14,
               paddingVertical: 7,
-              borderRadius: 18,
+              borderRadius: radius.pill,
               borderWidth: 0.75,
               borderColor: v === value ? colors.accent : "#bdaab9",
               backgroundColor: v === value ? colors.accent : "#332734",
@@ -93,7 +93,6 @@ export function FeatureSettings() {
   );
   return (
     <View style={ui.section}>
-      <Text style={ui.heading}>Call features</Text>
       {toggle("Fill pauses", "Says “one moment” while it looks things up", "filler")}
       {toggle("Transfer on request", "“Human” or “owner” connects the caller to you", "humanOnRequest")}
       {toggle("Remember callers", "Keeps notes about callers for next time", "rememberCallers")}

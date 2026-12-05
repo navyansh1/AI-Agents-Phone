@@ -80,11 +80,15 @@ async function appRoutes(req: any, res: any, url: URL) {
       const b = await readBody(req);
       const text = (await extractText(String(b.name), String(b.mimeType || ""), Buffer.from(String(b.data), "base64"))).slice(0, 200_000);
       const ref = await kb.collection("files").add({ name: String(b.name).slice(0, 200), mimeType: String(b.mimeType || ""), text, createdAt: Date.now() });
+      // Keep the original (≤700 KB) so the phone app can preview or open it.
+      const raw = String(b.data || "");
+      if (raw.length <= 940_000) await kb.collection("blobs").doc(ref.id).set({ data: raw, mimeType: String(b.mimeType || ""), name: String(b.name).slice(0, 200) });
       return json(res, 200, { id: ref.id, fileChars: text.length, ...(await compileKnowledge(base)) });
     }
     const del = url.pathname.match(/^\/kb\/files\/([\w-]+)$/);
     if (del && req.method === "DELETE") {
       await kb.collection("files").doc(del[1]).delete();
+      await kb.collection("blobs").doc(del[1]).delete().catch(() => {});
       return json(res, 200, await compileKnowledge(base));
     }
     // The phone reports a finished batch call; returns the batch report once every call is done.

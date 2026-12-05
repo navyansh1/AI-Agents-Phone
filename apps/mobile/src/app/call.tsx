@@ -3,7 +3,7 @@ import { useLocalSearchParams } from "expo-router";
 import { ActivityIndicator, Text, View } from "react-native";
 import { ReachablePage } from "../components/ReachablePage";
 import { Badge } from "../components/Badge";
-import { colors, InfoRow, ui } from "../ui";
+import { colors, InfoRow, ui, radius } from "../ui";
 import { callCost, rupees } from "../pricing";
 import { duration, get, query, useLive, when, type Call, type Turn } from "../workspace";
 
@@ -77,7 +77,7 @@ export default function CallScreen() {
                       alignSelf: system ? "center" : ai ? "flex-start" : "flex-end",
                       maxWidth: "88%",
                       backgroundColor: system ? "transparent" : ai ? "#332734" : "#f3d6b026",
-                      borderRadius: 14,
+                      borderRadius: radius.box,
                       paddingHorizontal: system ? 0 : 12,
                       paddingVertical: system ? 0 : 8,
                     }}

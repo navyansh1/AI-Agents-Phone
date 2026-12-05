@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
-import { colors, ui } from "../ui";
+import { colors, ui, radius } from "../ui";
 import { BottomSheet } from "./BottomSheet";
 
 // Country code defaults to India; the owner types only the local number.
@@ -114,7 +114,7 @@ export function PhoneInput({
             }}
             style={{
               minHeight: 48,
-              borderRadius: 12,
+              borderRadius: radius.box,
               paddingHorizontal: 28,
               justifyContent: "center",
               backgroundColor: c === code ? "#f3d6b024" : "transparent",

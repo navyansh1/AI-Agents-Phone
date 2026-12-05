@@ -3,7 +3,7 @@ import { Pressable, Text, View } from "react-native";
 import * as Clipboard from "expo-clipboard";
 import { ReachablePage } from "../components/ReachablePage";
 import { useToast } from "../components/Toast";
-import { colors, ui } from "../ui";
+import { colors, ui, radius } from "../ui";
 import { api, needsUpdate, serverReady } from "../server";
 import { when } from "../workspace";
 
@@ -79,7 +79,7 @@ export default function Connect() {
                 style={({ pressed }) => ({
                   paddingHorizontal: 18,
                   paddingVertical: 10,
-                  borderRadius: 22,
+                  borderRadius: radius.pill,
                   backgroundColor: connected ? "transparent" : colors.accent,
                   borderWidth: 1,
                   borderColor: colors.accent,

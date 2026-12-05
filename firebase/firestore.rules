@@ -22,6 +22,10 @@ service cloud.firestore {
    match /optOuts/{id} { allow read, write: if owner(uid); }
    // Knowledge base and caller notes are written by the DialSonic server; owners and their phone read them.
    match /knowledge/{doc=**} { allow read: if owner(uid); }
+   // The phone app edits the knowledge text and removes files; the server compiles them.
+   match /knowledge/settings { allow write: if owner(uid) && request.resource.data.keys().hasOnly(['prompt','updatedAt']); }
+   match /knowledge/settings/files/{id} { allow delete: if owner(uid); }
+   match /knowledge/settings/blobs/{id} { allow delete: if owner(uid); }
    // Caller notes: written by the server during calls; the owner can read and correct them.
    match /contacts/{id} { allow read, write: if owner(uid); }
    // Feature switches (call behaviour, spend cap, follow-ups, bookings) set in the phone app.

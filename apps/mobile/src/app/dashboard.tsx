@@ -18,7 +18,7 @@ import { useToast } from "../components/Toast";
 import { Badge } from "../components/Badge";
 import { ForYou, needsYou } from "../components/ForYou";
 import { serverReady } from "../server";
-import { Button, colors, InfoRow, ui } from "../ui";
+import { Button, colors, InfoRow, ui, radius } from "../ui";
 import { callCost, rupees, rupeesPerMinute } from "../pricing";
 import { isOnline, makeCommand, metrics } from "../../../../packages/core";
 import {
@@ -413,7 +413,7 @@ function Phones({ devices, onChanged }: { devices: Device[]; onChanged: () => vo
         </View>
       ))}
       {!devices.length && <Text style={[ui.body, { textAlign: "center" }]}>No phone in this workspace yet</Text>}
-      <Link href={serverReady ? "/knowledge" : "/web?section=settings"} asChild>
+      <Link href="/knowledge" asChild>
         <Button label="Knowledge base" icon="workspace" leading />
       </Link>
       <Link href={serverReady ? "/connect" : "/web?section=settings"} asChild>
@@ -457,12 +457,12 @@ const s = StyleSheet.create({
     margin: 12,
     padding: 4,
     gap: 4,
-    borderRadius: 24,
+    borderRadius: radius.pill,
     backgroundColor: "#332734",
     borderWidth: 0.75,
     borderColor: "#bdaab9",
   },
-  tab: { paddingHorizontal: 16, paddingVertical: 8, borderRadius: 20 },
+  tab: { paddingHorizontal: 16, paddingVertical: 8, borderRadius: radius.pill },
   tabOn: { backgroundColor: colors.accent },
   tabText: { color: colors.text, fontFamily: "Allo-SemiBold", fontSize: 14 },
   tabTextOn: { color: colors.background },
@@ -475,7 +475,7 @@ const s = StyleSheet.create({
   pill: {
     paddingHorizontal: 14,
     paddingVertical: 8,
-    borderRadius: 20,
+    borderRadius: radius.pill,
     borderWidth: 0.75,
     borderColor: "#bdaab9",
     backgroundColor: "#332734",
