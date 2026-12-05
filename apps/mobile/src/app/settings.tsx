@@ -190,6 +190,18 @@ export default function SettingsScreen() {
       <View style={ui.divider} />
 
       <View style={ui.section}>
+        <Text style={ui.heading}>AI apps</Text>
+        <Text style={ui.note}>
+          Create a link and paste it into Claude, ChatGPT or any MCP connector.
+        </Text>
+        <Link href="/dashboard?section=settings" asChild>
+          <Button label="Connect AI apps" icon="dashboard" leading />
+        </Link>
+      </View>
+
+      <View style={ui.divider} />
+
+      <View style={ui.section}>
         <Text style={ui.heading}>Updates</Text>
         <Text style={ui.note}>{version}</Text>
         <Button

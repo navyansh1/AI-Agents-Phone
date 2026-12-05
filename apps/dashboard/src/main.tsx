@@ -41,6 +41,7 @@ import {
   type Device,
 } from "../../../packages/core";
 import { PortalHaze } from "./PortalHaze";
+import { Connectors } from "./Connectors";
 import { MotionOverlay } from "./MotionOverlay";
 import "./style.css";
 type Turn = { role: string; text: string; at: number; sequence: number };
@@ -64,7 +65,10 @@ const duration = (s = 0) => `${Math.floor(s / 60)}m ${s % 60}s`;
 function App() {
   const [user, setUser] = useState<User | null>(null),
     [demo, setDemo] = useState(false),
-    [tab, setTab] = useState("Calls"),
+    // #settings deep link (used by the app's "Connect AI apps" button).
+    [tab, setTab] = useState(
+      location.hash === "#settings" ? "Settings" : "Calls",
+    ),
     [calls, setCalls] = useState<CallRecord[]>([]),
     [devices, setDevices] = useState<Device[]>([]),
     [tasks, setTasks] = useState<Task[]>([]),
@@ -907,6 +911,9 @@ function App() {
                 Save to phone
               </button>
             </section>
+          )}
+          {tab === "Settings" && user && (
+            <Connectors uid={user.uid} notify={notify} />
           )}
         </div>
       </main>
