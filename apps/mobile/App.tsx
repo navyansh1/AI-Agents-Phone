@@ -15,6 +15,7 @@ import { Agent, isDevicePreview, runtimePermissions } from "./src/agent";
 import { Button, Disclosure, colors, InfoRow, Collapse, ui } from "./src/ui";
 import { Wordmark } from "./src/components/Wordmark";
 import { AgentOrb } from "./src/components/AgentOrb";
+import { CountUp, Enter, Swap } from "./src/motion";
 import { serverReady } from "./src/server";
 import { needsYou } from "./src/components/ForYou";
 import { query, useLive, type Call, type Device } from "./src/workspace";
@@ -93,6 +94,8 @@ export default function App() {
           <Text style={ui.note}>Preview · calls disabled</Text>
         )}
         <View style={[ui.section, { alignItems: "stretch" }]}>
+          {/* Status cross-fades between Ready / On a call / Paused. */}
+          <Swap id={status.callActive ? "call" : status.service ? "on" : workspace ? "off" : "setup"} style={{ gap: 12 }}>
           <AgentOrb state={status.callActive ? "call" : status.service ? "on" : "off"} />
           <Text style={ui.display}>
             {status.callActive
@@ -112,6 +115,7 @@ export default function App() {
                   ? "Calls ring as normal"
                   : "Takes a few minutes"}
           </Text>
+          </Swap>
           {workspace ? (
             <Button
               label={status.service ? "Pause agent" : "Start agent"}
@@ -134,15 +138,17 @@ export default function App() {
           )}
         </View>
         {waiting > 0 && (
+          <Enter>
           <Pressable
             accessibilityRole="button"
             onPress={() => router.push({ pathname: "/dashboard", params: { tab: "For you" } })}
             style={({ pressed }) => [ui.surface, s.needs, pressed && { opacity: 0.8 }]}
           >
-            <Text style={s.needsCount}>{waiting}</Text>
+            <CountUp style={s.needsCount} value={waiting} />
             <Text style={[ui.label, { flex: 1 }]}>{waiting === 1 ? "person needs you" : "people need you"}</Text>
             <Text style={{ color: colors.accent, fontSize: 20 }}>›</Text>
           </Pressable>
+          </Enter>
         )}
         <View style={ui.section}>
           {!!workspace && serverReady && (

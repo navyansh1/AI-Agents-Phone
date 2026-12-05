@@ -1,6 +1,9 @@
-import React from "react";
+import React, { useState } from "react";
 import { useLocalSearchParams } from "expo-router";
-import { ActivityIndicator, Text, View } from "react-native";
+import { Pressable, ScrollView, Text, View } from "react-native";
+import * as Clipboard from "expo-clipboard";
+import { useToast } from "../components/Toast";
+import { Enter, Skeleton } from "../motion";
 import { ReachablePage } from "../components/ReachablePage";
 import { Badge } from "../components/Badge";
 import { colors, InfoRow, ui, radius } from "../ui";
@@ -10,6 +13,8 @@ import { duration, get, pretty, query, useLive, when, type Call, type Turn } fro
 // One call: outcome, summary and the live transcript (refreshes while the call is running).
 export default function CallScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const toast = useToast();
+  const [taskOpen, setTaskOpen] = useState(false);
   const call = useLive(() => get<Call>(`calls/${id}`), null as Call | null, 5000);
   const turns = useLive(() => query<Turn>(`calls/${id}/turns`, "sequence", false, 500), [] as Turn[], 5000);
   const c = call.data;
@@ -25,7 +30,7 @@ export default function CallScreen() {
     <ReachablePage title={pretty(c?.to) || "Call"}>
       {!c ? (
         call.loading ? (
-          <ActivityIndicator color={colors.accent} />
+          <Skeleton height={220} />
         ) : (
           <Text style={[ui.body, { textAlign: "center" }]}>{call.error || "Call not found"}</Text>
         )
@@ -46,9 +51,13 @@ export default function CallScreen() {
             {!!c.mission && (
               <View style={{ gap: 4, paddingTop: 6 }}>
                 <Text style={ui.label}>Task</Text>
-                <Text selectable style={ui.body}>
+                {/* Tasks can be long (campaign context, reports): three lines until expanded. */}
+                <Text selectable style={ui.body} numberOfLines={taskOpen ? undefined : 3}>
                   {c.mission.split(". Earlier conversation")[0]}
                 </Text>
+                <Pressable accessibilityRole="button" hitSlop={8} onPress={() => setTaskOpen(!taskOpen)}>
+                  <Text style={[ui.note, { color: colors.accent }]}>{taskOpen ? "Show less" : "Show more"}</Text>
+                </Pressable>
               </View>
             )}
           </View>
@@ -66,13 +75,28 @@ export default function CallScreen() {
           </View>
           {lines.length > 0 && (
             <View style={[ui.surface, { gap: 10 }]}>
-              <Text style={ui.label}>Transcript</Text>
-              {lines.map((t) => {
+              <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+                <Text style={ui.label}>Transcript</Text>
+                <Pressable
+                  accessibilityRole="button"
+                  hitSlop={8}
+                  onPress={() =>
+                    void Clipboard.setStringAsync(lines.map((t) => `${t.role === "agent" ? "DialSonic" : t.role === "system" ? "—" : "Caller"}: ${t.text}`).join("\n"))
+                      .then(() => toast("Transcript copied"))
+                  }
+                >
+                  <Text style={[ui.note, { color: colors.accent, fontFamily: "Allo-SemiBold" }]}>Copy</Text>
+                </Pressable>
+              </View>
+              {/* Long calls scroll inside the card so the page stays short. */}
+              <ScrollView nestedScrollEnabled showsVerticalScrollIndicator={false} style={{ maxHeight: 460 }} contentContainerStyle={{ gap: 10 }}>
+              {lines.map((t, i) => {
                 const ai = t.role === "agent";
                 const system = t.role === "system";
                 return (
-                  <View
+                  <Enter
                     key={t.sequence}
+                    index={i}
                     style={{
                       alignSelf: system ? "center" : ai ? "flex-start" : "flex-end",
                       maxWidth: "88%",
@@ -85,9 +109,10 @@ export default function CallScreen() {
                     <Text selectable style={system ? [ui.note, { textAlign: "center" }] : [ui.body, { color: colors.text }]}>
                       {t.text}
                     </Text>
-                  </View>
+                  </Enter>
                 );
               })}
+              </ScrollView>
             </View>
           )}
         </>

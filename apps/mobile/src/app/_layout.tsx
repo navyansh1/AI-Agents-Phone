@@ -57,7 +57,13 @@ export default function RootLayout() {
                 name="qualification"
                 options={{ headerShown: false }}
               />
-              <Stack.Screen name="settings" options={{ headerShown: false }} />
+              <Stack.Screen
+                name="settings"
+                options={({ route }) => ({
+                  headerShown: false,
+                  animation: reduced ? "none" : (route.params as { section?: string } | undefined)?.section ? "slide_from_right" : "fade",
+                })}
+              />
               <Stack.Screen name="legal" options={{ headerShown: false }} />
               <Stack.Screen name="dashboard" options={{ headerShown: false }} />
               <Stack.Screen name="call" options={{ headerShown: false }} />

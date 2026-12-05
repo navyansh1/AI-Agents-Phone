@@ -9,6 +9,8 @@ import {
   View,
 } from "react-native";
 import { useReducedMotion } from "./useReducedMotion";
+import RAnimated, { useAnimatedStyle, useSharedValue, withSpring } from "react-native-reanimated";
+import * as Haptics from "expo-haptics";
 
 /** Corner radii: every box, card, field and menu uses `box`; buttons, pills and badges use `pill`. */
 export const radius = { box: 16, pill: 999 };
@@ -39,18 +41,27 @@ export function Button({
   /** Left-aligns icon and label so stacked buttons share one icon column. */
   leading?: boolean;
 }) {
+  // Spring press on the UI thread; main and destructive actions also tap the haptic motor.
+  const scale = useSharedValue(1);
+  const press = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
   return (
+    <RAnimated.View style={press}>
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ disabled }}
       disabled={disabled}
-      onPress={onPress}
+      onPressIn={() => scale.set(withSpring(0.96, { damping: 18, stiffness: 420 }))}
+      onPressOut={() => scale.set(withSpring(1, { damping: 14, stiffness: 300 }))}
+      onPress={() => {
+        if (primary || danger) void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+        onPress?.();
+      }}
       style={({ pressed }) => [
         ui.button,
         primary && ui.primary,
         danger && ui.dangerButton,
         disabled && { opacity: 0.4 },
-        pressed && !disabled && { opacity: 0.85, transform: [{ scale: 0.98 }] },
+        pressed && !disabled && { opacity: 0.9 },
         leading && { alignItems: "stretch" },
       ]}
     >
@@ -74,6 +85,7 @@ export function Button({
         </Text>
       </View>
     </Pressable>
+    </RAnimated.View>
   );
 }
 export function Chevron({ expanded = false }: { expanded?: boolean }) {
