@@ -73,6 +73,9 @@ class GeminiSession(
                 .put("speechConfig", JSONObject().put("voiceConfig",JSONObject().put("prebuiltVoiceConfig",JSONObject().put("voiceName",config.optString("voice","Zephyr"))))))
             .put("systemInstruction",JSONObject().put("parts",JSONArray().put(JSONObject().put("text",prompt))))
             .put("inputAudioTranscription",JSONObject()).put("outputAudioTranscription",JSONObject())
+            // Live bills the whole context again on every turn; a sliding window caps that and lifts the 15-minute audio limit.
+            .put("contextWindowCompression",JSONObject().put("triggerTokens",config.optInt("compressTrigger",24000))
+                .put("slidingWindow",JSONObject().put("targetTokens",config.optInt("compressTarget",12000))))
             .put("tools",JSONArray().put(JSONObject().put("functionDeclarations",declarations)))).toString())
     }
     override fun onMessage(ws: WebSocket, text: String) = handle(ws, text)
