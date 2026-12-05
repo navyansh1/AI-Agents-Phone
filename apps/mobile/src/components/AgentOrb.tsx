@@ -8,6 +8,7 @@ import { useReducedMotion } from "../useReducedMotion";
 // outward and the phone icon shows. Paused: dim and still.
 const SIZE = 92;
 const GREEN = "#4ade80";
+const RED = "#f87171";
 export function AgentOrb({ state }: { state: "off" | "on" | "call" }) {
   const reduced = useReducedMotion();
   const [rings] = useState(() => [0, 1, 2].map(() => new Animated.Value(0)));
@@ -39,12 +40,12 @@ export function AgentOrb({ state }: { state: "off" | "on" | "call" }) {
     };
   }, [state, reduced, rings, breath]);
   const on = state !== "off";
-  // Standing by or paused: just the tick, no orb, so nothing looks like a call in progress.
+  // Standing by: green phone. Paused or offline: red phone. No orb, so nothing looks like a call in progress.
   if (state !== "call")
     return (
       <View style={s.still} accessible={false}>
         <Animated.View style={state === "on" && { opacity: breath.interpolate({ inputRange: [0, 1], outputRange: [0.75, 1] }) }}>
-          <View style={[s.tick, { borderColor: on ? GREEN : colors.muted }]} />
+          <AppIcon name="phone" size={60} tintColor={on ? GREEN : RED} />
         </Animated.View>
       </View>
     );

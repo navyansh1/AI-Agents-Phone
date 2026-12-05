@@ -1,11 +1,12 @@
 import React from "react";
 import { router } from "expo-router";
-import { Text, View } from "react-native";
+import { Text } from "react-native";
 import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 import { Screen } from "./Screen";
 import { ui } from "../ui";
 import { BackArrow } from "./BackArrow";
 import { FocusScrollView } from "./FocusScrollView";
+import { Enter } from "../motion";
 export function ReachablePage({
   title,
   children,
@@ -22,13 +23,15 @@ export function ReachablePage({
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={[ui.page, { flexGrow: 1, justifyContent: "center", paddingTop: "18%" }]}
         >
-          <View style={{ gap: 6, marginBottom: 4 }}>
+          <Enter style={{ gap: 6, marginBottom: 4 }}>
             <BackArrow inline onPress={() => (router.canGoBack() ? router.back() : router.dismissTo("/"))} />
             <Text accessibilityRole="header" style={[ui.title, { textAlign: "center", fontSize: 34, lineHeight: 42 }]}>
               {title}
             </Text>
-          </View>
-          {children}
+          </Enter>
+          <Enter index={1} style={{ gap: 20 }}>
+            {children}
+          </Enter>
         </FocusScrollView>
       </Screen>
     </KeyboardAvoidingView>

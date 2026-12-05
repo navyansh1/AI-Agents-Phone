@@ -1,7 +1,8 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
+import Animated, { useAnimatedStyle, useSharedValue, withSpring } from "react-native-reanimated";
+import { Chip, CountUp, Enter, GrowBar, Skeleton, Swap } from "../motion";
 import { Link, router, useLocalSearchParams } from "expo-router";
 import {
-  ActivityIndicator,
   Alert,
   Pressable,
   RefreshControl,
@@ -46,6 +47,14 @@ type Tab = (typeof tabs)[number];
 export default function Dashboard() {
   const { tab: initial } = useLocalSearchParams<{ tab?: Tab }>();
   const [tab, setTab] = useState<Tab>(initial && tabs.includes(initial) ? initial : "Calls");
+  const [barWidth, setBarWidth] = useState(0);
+  // Five equal segments inside 4 px padding with 4 px gaps.
+  const segment = barWidth ? (barWidth - 8 - 4 * (tabs.length - 1)) / tabs.length : 0;
+  const slide = useSharedValue(0);
+  useEffect(() => {
+    slide.value = withSpring(4 + tabs.indexOf(tab) * (segment + 4), { damping: 20, stiffness: 220 });
+  }, [tab, segment, slide]);
+  const highlight = useAnimatedStyle(() => ({ transform: [{ translateX: slide.value }] }));
   const calls = useLive(() => query<Call>("calls", "createdAt", true, 500), [] as Call[]);
   const devices = useLive(() => query<Device>("devices", null, false, 20), [] as Device[]);
   const tasks = useLive(() => query<Task>("commands", "createdAt", true, 100), [] as Task[]);
@@ -68,24 +77,31 @@ export default function Dashboard() {
           Dashboard
         </Text>
       </View>
-      <View style={s.status}>
+      {/* Online / Offline fades in whenever it changes. */}
+      <Swap id={devices.loading ? "loading" : !phone ? "none" : isOnline(phone) ? "on" : "off"} style={s.status}>
         <View style={[s.dot, phone && isOnline(phone) && s.dotOn]} />
         <Text style={ui.note}>
           {devices.loading
             ? "Connecting…"
             : !phone
               ? "No phone in this workspace yet"
-              : `${isOnline(phone) ? "Online" : "Offline"} · ${phone.qualified ? "audio verified" : "audio test needed"}${phone.activeCallId ? " · on a call" : ""}`}
+              : `${isOnline(phone) ? "Online" : "Offline"}${phone.activeCallId ? " · on a call" : ""}`}
         </Text>
-      </View>
-      <View style={s.tabs} accessibilityRole="tablist">
+      </Swap>
+      <View
+        style={s.tabs}
+        accessibilityRole="tablist"
+        onLayout={(e) => setBarWidth(e.nativeEvent.layout.width)}
+      >
+        {/* The peach highlight slides between tabs instead of jumping. */}
+        <Animated.View pointerEvents="none" style={[s.tabHighlight, { width: segment }, highlight]} />
         {tabs.map((t) => (
           <Pressable
             key={t}
             accessibilityRole="tab"
             accessibilityState={{ selected: tab === t }}
             onPress={() => setTab(t)}
-            style={[s.tab, tab === t && s.tabOn]}
+            style={s.tab}
           >
             <Text numberOfLines={1} adjustsFontSizeToFit style={[s.tabText, tab === t && s.tabTextOn]}>
               {t}
@@ -110,6 +126,7 @@ export default function Dashboard() {
         }
       >
         {!!error && <Text style={[ui.note, { color: colors.danger }]}>{error}</Text>}
+        <Swap id={tab} style={{ gap: 20 }}>
         {tab === "Calls" && <Calls calls={calls.data} loading={calls.loading} />}
         {tab === "Tasks" && (
           <Tasks tasks={tasks.data} phone={phone} onQueued={tasks.reload} />
@@ -119,6 +136,7 @@ export default function Dashboard() {
         {tab === "Phone" && (
           <Phones devices={devices.data} onChanged={() => (tasks.reload(), devices.reload())} />
         )}
+        </Swap>
       </ScrollView>
     </Screen>
   );
@@ -132,7 +150,26 @@ const filters = [
   ["unconnected", "Didn’t connect"],
 ] as const;
 
-function Calls({ calls, loading }: { calls: Call[]; loading: boolean }) {
+const ranges = [
+  ["today", "Today"],
+  ["7", "7 days"],
+  ["30", "30 days"],
+  ["all", "All time"],
+] as const;
+/** Start of the chosen range in ms (local midnight for Today). */
+function since(range: string, now: number) {
+  if (range === "all") return 0;
+  if (range === "today") {
+    const d = new Date(now);
+    d.setHours(0, 0, 0, 0);
+    return d.getTime();
+  }
+  return now - Number(range) * 86_400_000;
+}
+
+function Calls({ calls: all, loading }: { calls: Call[]; loading: boolean }) {
+  const [range, setRange] = useState("7");
+  const calls = useMemo(() => all.filter((c) => c.createdAt >= since(range, stamp())), [all, range]);
   const [filter, setFilter] = useState("all");
   const [search, setSearch] = useState("");
   // Render a page at a time so long histories scroll smoothly.
@@ -150,11 +187,16 @@ function Calls({ calls, loading }: { calls: Call[]; loading: boolean }) {
   );
   return (
     <>
+      <View style={{ flexDirection: "row", gap: 8, justifyContent: "center", flexWrap: "wrap" }}>
+        {ranges.map(([v, label]) => (
+          <Pill key={v} label={label} on={range === v} onPress={() => setRange(v)} />
+        ))}
+      </View>
       <View style={s.strip}>
-        <Stat label="Out" value={stats.outbound} />
-        <Stat label="In" value={stats.inbound} />
-        <Stat label="Done" value={stats.completed} />
-        <Stat label="Missed" value={stats.failed} />
+        <Stat label={"↗ Calls\nmade"} value={stats.outbound} />
+        <Stat label={"↙ Calls\nreceived"} value={stats.inbound} />
+        <Stat label={"✓ Talked\nthrough"} value={stats.completed} />
+        <Stat label={"✕ Didn’t\nconnect"} value={stats.failed} />
       </View>
       <TextInput
         style={ui.input}
@@ -170,12 +212,12 @@ function Calls({ calls, loading }: { calls: Call[]; loading: boolean }) {
         ))}
       </ScrollView>
       {loading ? (
-        <ActivityIndicator color={colors.accent} style={{ marginTop: 24 }} />
+        <View style={{ gap: 12 }}>{[0, 1, 2, 3].map((i) => <Skeleton key={i} height={72} />)}</View>
       ) : shown.length ? (
         <View style={ui.surface}>
           {shown.slice(0, limit).map((c, i) => (
+            <Enter key={c.id} index={i}>
             <Pressable
-                key={c.id}
                 accessibilityRole="button"
                 onPress={() => router.push({ pathname: "/call", params: { id: c.id } })}
                 style={({ pressed }) => [s.row, i > 0 && s.rowRule, pressed && { opacity: 0.7 }]}
@@ -196,6 +238,7 @@ function Calls({ calls, loading }: { calls: Call[]; loading: boolean }) {
                   </Text>
                 </View>
               </Pressable>
+            </Enter>
           ))}
         </View>
       ) : (
@@ -347,7 +390,7 @@ function Spend({ calls }: { calls: Call[] }) {
             <View key={d} style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
               <Text style={[ui.note, { width: 48 }]}>{d}</Text>
               <View style={s.track}>
-                <View style={[s.bar, { width: `${Math.max(2, (v / max) * 100)}%` }]} />
+                <GrowBar fraction={v / max} />
               </View>
               <Text style={[ui.note, { width: 56, textAlign: "right" }]}>{rupees(v)}</Text>
             </View>
@@ -418,8 +461,8 @@ function Phones({ devices, onChanged }: { devices: Device[]; onChanged: () => vo
 function Stat({ label, value }: { label: string; value: number }) {
   return (
     <View style={{ alignItems: "center", gap: 2 }}>
-      <Text style={s.statValue}>{value.toLocaleString("en-IN")}</Text>
-      <Text style={ui.note}>{label}</Text>
+      <CountUp style={s.statValue} value={value} />
+      <Text style={[ui.note, { textAlign: "center" }]}>{label}</Text>
     </View>
   );
 }
@@ -432,16 +475,7 @@ function Metric({ label, value }: { label: string; value: string | number }) {
   );
 }
 function Pill({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityState={{ selected: on }}
-      onPress={onPress}
-      style={[s.pill, on && s.pillOn]}
-    >
-      <Text style={[s.tabText, on && s.tabTextOn]}>{label}</Text>
-    </Pressable>
-  );
+  return <Chip label={label} on={on} onPress={onPress} />;
 }
 const s = StyleSheet.create({
   header: { height: 64, marginTop: "14%", justifyContent: "center", alignItems: "center" },
@@ -449,7 +483,8 @@ const s = StyleSheet.create({
   dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.border },
   strip: { ...StyleSheet.flatten(ui.surface), flexDirection: "row", justifyContent: "space-around", paddingVertical: 12 },
   statValue: { color: colors.text, fontFamily: "Display", fontSize: 30, textAlign: "center" },
-  dotOn: { backgroundColor: colors.accent },
+  dotOn: { backgroundColor: "#4ade80" },
+  tabHighlight: { position: "absolute", top: 4, bottom: 4, left: 0, borderRadius: radius.pill, backgroundColor: colors.accent },
   tabs: {
     flexDirection: "row",
     marginHorizontal: 16,
@@ -462,7 +497,6 @@ const s = StyleSheet.create({
     borderColor: "#bdaab9",
   },
   tab: { flex: 1, alignItems: "center", paddingHorizontal: 4, paddingVertical: 8, borderRadius: radius.pill },
-  tabOn: { backgroundColor: colors.accent },
   tabText: { color: colors.text, fontFamily: "Allo-SemiBold", fontSize: 13 },
   tabTextOn: { color: colors.background },
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
