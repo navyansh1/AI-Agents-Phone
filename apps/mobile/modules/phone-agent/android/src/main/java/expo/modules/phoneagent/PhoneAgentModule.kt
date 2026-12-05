@@ -77,6 +77,7 @@ class PhoneAgentModule : Module() {
             check(context.checkSelfPermission(Manifest.permission.CALL_PHONE) == 0) { "Grant phone permissions first" }
             Store.enabled(context, true)
             context.startForegroundService(Intent(context, AgentService::class.java))
+            Unit // ComponentName cannot cross the JS bridge
         }
         AsyncFunction("helperState") { AdbShell.state(context) }
         AsyncFunction("startPairing") { AdbShell.startPairing(context) }
