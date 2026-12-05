@@ -93,7 +93,6 @@ export function FeatureSettings() {
   );
   return (
     <View style={ui.section}>
-      <Text style={ui.heading}>Call features</Text>
       {toggle("Fill pauses", "Says “one moment” while it looks things up", "filler")}
       {toggle("Transfer on request", "“Human” or “owner” connects the caller to you", "humanOnRequest")}
       {toggle("Remember callers", "Keeps notes about callers for next time", "rememberCallers")}

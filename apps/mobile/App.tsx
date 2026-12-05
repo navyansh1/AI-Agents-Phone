@@ -96,19 +96,19 @@ export default function App() {
             {status.callActive
               ? "On a call"
               : status.service
-                ? "Answering your calls"
+                ? "Ready"
                 : workspace
-                  ? "Agent paused"
+                  ? "Paused"
                   : "Set up your phone"}
           </Text>
           <Text style={[ui.note, { textAlign: "center", marginTop: -6 }]}>
             {status.callActive
-              ? "DialSonic is talking. Open the dashboard to follow along."
+              ? "DialSonic is talking"
               : status.service
-                ? "DialSonic is listening, even with the screen locked."
+                ? "Answers calls for you"
                 : workspace
-                  ? "Start the agent to let DialSonic take calls."
-                  : "A few steps and your phone becomes an AI calling agent."}
+                  ? "Calls ring as normal"
+                  : "Takes a few minutes"}
           </Text>
           {workspace ? (
             <Button

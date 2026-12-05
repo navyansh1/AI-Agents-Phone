@@ -5,6 +5,7 @@ import {
   Linking,
   PermissionsAndroid,
   Pressable,
+  Switch,
   Text,
   View,
 } from "react-native";
@@ -13,6 +14,7 @@ import * as Updates from "expo-updates";
 import Constants from "expo-constants";
 import { Agent, isDevicePreview, runtimePermissions } from "../agent";
 import { Button, Disclosure, InfoRow, Collapse, colors, ui } from "../ui";
+import type { IconName } from "../components/AppIcon";
 import { ReachablePage } from "../components/ReachablePage";
 import { FeedbackSheet } from "../components/BottomSheet";
 import { useToast } from "../components/Toast";
@@ -36,9 +38,7 @@ export default function SettingsScreen() {
     [helper, setHelper] = useState("unpaired"),
     [control, setControl] = useState(false),
     [message, setMessage] = useState(""),
-    [busy, setBusy] = useState(false),
-    [details, setDetails] = useState(false),
-    [access, setAccess] = useState(false);
+    [busy, setBusy] = useState(false);
   const refresh = useCallback(async () => {
     const results = await Promise.all(
       runtimePermissions.map(
@@ -149,105 +149,57 @@ export default function SettingsScreen() {
         <Text style={ui.note}>Preview · device controls disabled</Text>
       )}
 
-      <View style={ui.section}>
-        <Text style={ui.heading}>Phone access</Text>
-        {pending.length === 0 ? (
-          <>
-            <Disclosure
-              label="All access granted"
-              icon="shield"
-              expanded={access}
-              onPress={() => setAccess(!access)}
-            />
-            <Collapse open={access}>
-                {items.map((item) => (
-                  <InfoRow
-                    key={item.label}
-                    label={item.label}
-                    value={item.value}
-                  />
-                ))}
-                <Text style={ui.note}>
-                  On Samsung, also add DialSonic to Never sleeping apps.
-                </Text>
-              </Collapse>
-          </>
-        ) : (
-          pending.map((item) => (
+      <Group label={pending.length ? `Phone access · ${pending.length} needed` : "Phone access · all set"} icon="shield" startOpen={pending.length > 0}>
+        {items.map((item) =>
+          item.ok ? (
+            <InfoRow key={item.label} label={item.label} value={item.value} />
+          ) : (
             <View key={item.label} style={ui.accessRow}>
               <View style={{ flex: 1, gap: 2 }}>
                 <Text style={ui.label}>{item.label}</Text>
                 <Text style={ui.note}>{item.value}</Text>
               </View>
-              <Button
-                label={item.action || "Open"}
-                disabled={busy || isDevicePreview}
-                onPress={() => void run(item.run!)}
-              />
+              <Button label={item.action || "Open"} disabled={busy || isDevicePreview} onPress={() => void run(item.run!)} />
             </View>
-          ))
+          ),
         )}
-      </View>
+        <Text style={ui.note}>On Samsung, also add DialSonic to Never sleeping apps.</Text>
+      </Group>
 
-      <View style={ui.divider} />
+      <Group label="Call features" icon="phone">
+        <FeatureSettings />
+        <Text style={ui.note}>{pricingNote}. Your SIM plan covers airtime.</Text>
+      </Group>
 
-      <View style={ui.section}>
-        <Text style={ui.heading}>Cost</Text>
-        <Text style={ui.note}>
-          {pricingNote}. Gemini audio only; your SIM plan covers the call.
-        </Text>
-      </View>
-
-      <View style={ui.divider} />
-
-      <View style={ui.section}>
-        <Text style={ui.heading}>AI apps</Text>
-        <Text style={ui.note}>
-          Create a link and paste it into Claude, ChatGPT or any MCP connector.
-        </Text>
-        <View style={ui.accessRow}>
-          <View style={{ flex: 1, gap: 2 }}>
-            <Text style={ui.label}>Allow phone control</Text>
-            <Text style={ui.note}>
-              Lets connected AI apps run commands on this phone. Only switchable
-              here.
-            </Text>
-          </View>
-          <Button
-            label={control ? "On" : "Off"}
-            primary={control}
-            disabled={busy || isDevicePreview}
-            onPress={() => void run(() => Agent.setPhoneControl(!control))}
-          />
-        </View>
-        <Link href={serverReady ? "/knowledge" : "/web?section=settings"} asChild>
+      <Group label="Knowledge & AI apps" icon="workspace">
+        <Link href="/knowledge" asChild>
           <Button label="Knowledge base" icon="workspace" leading />
         </Link>
         <Link href={serverReady ? "/connect" : "/web?section=settings"} asChild>
           <Button label="Connect AI apps" icon="dashboard" leading />
         </Link>
-      </View>
+        <View style={ui.accessRow}>
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text style={ui.label}>Phone control</Text>
+            <Text style={ui.note}>Lets connected AI apps run commands on this phone</Text>
+          </View>
+          <Switch
+            accessibilityLabel="Phone control"
+            value={control}
+            disabled={busy || isDevicePreview}
+            onValueChange={(v) => void run(() => Agent.setPhoneControl(v))}
+            trackColor={{ true: "#b9879f", false: "#4a3b48" }}
+            thumbColor={control ? colors.accent : "#d9cdd0"}
+          />
+        </View>
+      </Group>
 
-      <View style={ui.divider} />
-
-      <FeatureSettings />
-
-      <View style={ui.divider} />
-
-      <View style={ui.section}>
-        <Text style={ui.heading}>Updates</Text>
+      <Group label="Updates" icon="settings">
         <UpdateCard version={version} />
-        <Disclosure
-          label="Update details"
-          expanded={details}
-          onPress={() => setDetails(!details)}
-        />
-        <Collapse open={details}>
-            <InfoRow label="Update ID" value={Updates.updateId || "Bundled"} />
-            <InfoRow label="Channel" value={Updates.channel || "Preview"} />
-            <InfoRow label="Runtime" value={Updates.runtimeVersion || "dev"} />
-          </Collapse>
-      </View>
+        <InfoRow label="Update ID" value={Updates.updateId || "Bundled"} />
+        <InfoRow label="Channel" value={Updates.channel || "Preview"} />
+        <InfoRow label="Runtime" value={(Updates.runtimeVersion || "dev").slice(0, 12)} />
+      </Group>
 
       <View style={{ alignItems: "center", gap: 6, paddingTop: 12 }}>
         <Pressable
@@ -283,3 +235,17 @@ function published(date: Date | null) {
   const minute = String(date.getMinutes()).padStart(2, "0");
   return `${date.getDate()} ${month} ${hour}:${minute} ${date.getHours() < 12 ? "am" : "pm"}`;
 }
+
+/** A folded settings category: one row that expands to its controls. */
+function Group({ label, icon, startOpen = false, children }: { label: string; icon: IconName; startOpen?: boolean; children: React.ReactNode }) {
+  const [open, setOpen] = useState(startOpen);
+  return (
+    <View style={{ gap: 4 }}>
+      <Disclosure label={label} icon={icon} expanded={open} onPress={() => setOpen(!open)} />
+      <Collapse open={open}>
+        <View style={{ gap: 12, paddingTop: 8, paddingHorizontal: 4 }}>{children}</View>
+      </Collapse>
+    </View>
+  );
+}
+

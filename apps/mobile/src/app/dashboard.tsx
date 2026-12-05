@@ -413,7 +413,7 @@ function Phones({ devices, onChanged }: { devices: Device[]; onChanged: () => vo
         </View>
       ))}
       {!devices.length && <Text style={[ui.body, { textAlign: "center" }]}>No phone in this workspace yet</Text>}
-      <Link href={serverReady ? "/knowledge" : "/web?section=settings"} asChild>
+      <Link href="/knowledge" asChild>
         <Button label="Knowledge base" icon="workspace" leading />
       </Link>
       <Link href={serverReady ? "/connect" : "/web?section=settings"} asChild>
