@@ -9,6 +9,7 @@ Updated 5 December 2026. Checked items mean observed completion. A source implem
 - [x] Mobile redesign implemented: four setup pages, progress dots, forward/back slides, dropdown selections, advanced disclosures, compact home and Settings.
 - [x] Allo assets bundled for app/web with the SIL Open Font License retained.
 - [x] Expo Go UI preview implemented with calling, credentials saving and device controls disabled.
+- [x] Preview loaded on the physical S25 FE; workspace and Android-access onboarding pages observed with Allo and progress dots. Direct LAN download failed; ADB reverse transport worked.
 - [x] Simplified dashboard implemented: Calls, Tasks, Devices, Settings; optional workspace panel; explicit sample data; CSV import inside Tasks.
 - [x] Exact Firebase site `linekeeper.web.app` created and added to Auth’s authorized domains.
 - [x] Verified canonical dashboard in Safari Personal: empty default, explicit sample data, failed-call filter (2/4), call details/transcript, Tasks CSV placement, connection modal/Escape and disabled settings save in preview.

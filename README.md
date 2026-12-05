@@ -15,7 +15,7 @@ Direct inspection of the owner's Galaxy S25 FE (SM-S731U1) found Android 17/API 
 
 <img src="docs/assets/linekeeper-logo.png" width="96" alt="Linekeeper logo" />
 
-The dashboard now opens directly to Calls, with Tasks, Devices and Settings. Workspace connection is an optional panel; private data still requires authentication. CSV import sits inside Tasks instead of a separate Campaigns feature. The logo renders white on a transparent surface. Both interfaces use locally bundled Allo fonts. The mobile redesign has a four-page setup flow, progress dots, slide navigation, dropdown choices and a compact home screen. It is ready for Expo Go review; OTA publication is held for the owner’s review. See [design notes](docs/DESIGN.md) and the [pending to-do list](docs/TODO.md).
+The dashboard now opens directly to Calls, with Tasks, Devices and Settings. Workspace connection is an optional panel; private data still requires authentication. CSV import sits inside Tasks instead of a separate Campaigns feature. The logo renders white on a transparent surface. Both interfaces use locally bundled Allo fonts. The mobile redesign has a four-page setup flow, progress dots, slide navigation, dropdown choices and a compact home screen. It has loaded in Expo Go on the physical Samsung for review; OTA publication is held for the owner’s go-ahead. See [design notes](docs/DESIGN.md) and the [pending to-do list](docs/TODO.md).
 
 | Area                 | Completed / current state                                                                                                                          |
 | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
