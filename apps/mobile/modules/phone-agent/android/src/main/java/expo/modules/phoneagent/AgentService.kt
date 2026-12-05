@@ -209,6 +209,15 @@ class AgentService : Service() {
                         Store.save(this,cfg.toString())
                     }
                     "hangup" -> call?.disconnect()
+                    // Remote phone control: refused unless the owner switched it on in the app on this phone.
+                    "shell", "termux" -> {
+                        check(cfg.optBoolean("allowPhoneControl")) { "Phone control is off. Turn it on in Linekeeper Settings on the phone." }
+                        val cmd = d.getString("command")?.takeIf { it.isNotBlank() && it.length <= 4000 } ?: error("Missing command")
+                        if (d.getString("type") == "termux") AdbShell.termux(this, cmd, d.getString("workdir"))
+                        else { val ref = d.reference; val app = applicationContext
+                            Thread { val out = runCatching { AdbShell.run(app, cmd) }.getOrElse { "Error: ${it.message}" }
+                                ref.update(mapOf("output" to out.take(100_000), "finishedAt" to System.currentTimeMillis())) }.start() }
+                    }
                     "call" -> {
                         check(qualified()) { "Two-way hardware qualification required" }
                         val number = d.getString("to") ?: error("Missing destination")

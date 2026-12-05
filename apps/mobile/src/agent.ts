@@ -27,6 +27,13 @@ export const Agent = nativeAgent || {
   notificationSettings: unavailable,
   helperState: async () => "unpaired",
   startPairing: unavailable,
+  phoneControl: async () => false,
+  setPhoneControl: unavailable,
+  workspaceQuery: async () => "[]",
+  workspaceGet: async () => "null",
+  workspaceAdd: unavailable,
+  workspaceUpdate: unavailable,
+  workspaceDelete: unavailable,
   startHelper: unavailable,
 };
 const P = PermissionsAndroid.PERMISSIONS;

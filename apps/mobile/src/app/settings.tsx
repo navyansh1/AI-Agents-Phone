@@ -32,6 +32,7 @@ export default function SettingsScreen() {
   const [grants, setGrants] = useState<Record<string, boolean>>({}),
     [status, setStatus] = useState<any>({}),
     [helper, setHelper] = useState("unpaired"),
+    [control, setControl] = useState(false),
     [message, setMessage] = useState(""),
     [busy, setBusy] = useState(false),
     [details, setDetails] = useState(false),
@@ -50,6 +51,7 @@ export default function SettingsScreen() {
     setGrants(Object.fromEntries(results));
     setStatus(JSON.parse(await Agent.status()));
     setHelper(await Agent.helperState().catch(() => "unpaired"));
+    setControl(await Agent.phoneControl().catch(() => false));
   }, []);
   useFocusEffect(
     useCallback(() => {
@@ -204,6 +206,21 @@ export default function SettingsScreen() {
         <Text style={ui.note}>
           Create a link and paste it into Claude, ChatGPT or any MCP connector.
         </Text>
+        <View style={ui.accessRow}>
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text style={ui.label}>Allow phone control</Text>
+            <Text style={ui.note}>
+              Lets connected AI apps run commands on this phone. Only switchable
+              here.
+            </Text>
+          </View>
+          <Button
+            label={control ? "On" : "Off"}
+            primary={control}
+            disabled={busy || isDevicePreview}
+            onPress={() => void run(() => Agent.setPhoneControl(!control))}
+          />
+        </View>
         <Link href="/dashboard?section=settings" asChild>
           <Button label="Connect AI apps" icon="dashboard" leading />
         </Link>

@@ -119,6 +119,22 @@ object AdbShell {
     }
 
     // The process comm is "main"; match the --nice-name in its command line ([l] avoids matching this shell).
+    /** One-off shell command for owner-enabled phone control; closes the session afterwards. */
+    @Synchronized fun run(c: Context, command: String): String = try { exec(c, command) } finally {
+        runCatching { manager(c).disconnect() }
+        if (canToggle(c)) setWireless(c, false)
+    }
+
+    /** Hands a command to Termux (Python, Node, PDF/Excel tools) via its documented RUN_COMMAND service. */
+    fun termux(c: Context, command: String, workdir: String?) {
+        check(runCatching { c.packageManager.getPackageInfo("com.termux", 0) }.isSuccess) { "Install Termux from F-Droid first" }
+        c.startService(Intent().setClassName("com.termux", "com.termux.app.RunCommandService").setAction("com.termux.RUN_COMMAND")
+            .putExtra("com.termux.RUN_COMMAND_PATH", "/data/data/com.termux/files/usr/bin/bash")
+            .putExtra("com.termux.RUN_COMMAND_ARGUMENTS", arrayOf("-lc", command))
+            .putExtra("com.termux.RUN_COMMAND_WORKDIR", workdir ?: "/data/data/com.termux/files/home")
+            .putExtra("com.termux.RUN_COMMAND_BACKGROUND", true))
+    }
+
     fun running(c: Context) = exec(c, "pgrep -f '[l]inekeeper_audio'").trim().isNotEmpty()
 
     /** Starts the helper unless running. Blocking; never call on the main thread. */

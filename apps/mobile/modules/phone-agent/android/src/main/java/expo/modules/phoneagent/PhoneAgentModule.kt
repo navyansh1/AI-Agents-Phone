@@ -23,7 +23,7 @@ class PhoneAgentModule : Module() {
 
             require(cfg.optString("allowlist").split(',').filter { it.isNotBlank() }.all { it.trim().matches(Regex("\\+[1-9][0-9]{7,14}")) }) { "Use E.164 numbers in the allowlist" }
             val previous=Store.config(context)
-            for (name in listOf("qualifiedBuild", "optOuts")) if(previous.has(name)) cfg.put(name,previous.get(name))
+            for (name in listOf("qualifiedBuild", "optOuts", "allowPhoneControl")) if(previous.has(name)) cfg.put(name,previous.get(name))
             for (name in listOf("password", "geminiKey")) if(cfg.optString(name).isBlank() && previous.has(name)) cfg.put(name,previous.get(name))
             require(cfg.optString("geminiKey").isNotBlank()) { "Gemini API key required" }
             require(cfg.optString("password").isNotBlank()) { "Workspace password required" }
@@ -87,6 +87,12 @@ class PhoneAgentModule : Module() {
         AsyncFunction("workspaceAdd") { path: String, json: String -> Workspace.add(context, path, json) }
         AsyncFunction("workspaceUpdate") { path: String, json: String -> Workspace.update(context, path, json) }
         AsyncFunction("workspaceDelete") { path: String -> Workspace.delete(context, path) }
+        // Owner-only switch for remote phone control; deliberately not settable via remote "settings" commands.
+        AsyncFunction("phoneControl") { Store.config(context).optBoolean("allowPhoneControl") }
+        AsyncFunction("setPhoneControl") { allowed: Boolean ->
+            val c = Store.config(context); c.put("allowPhoneControl", allowed); Store.save(context, c.toString())
+            AgentService.instance?.reloadConfig()
+        }
         AsyncFunction("helperState") { AdbShell.state(context) }
         AsyncFunction("startPairing") { AdbShell.startPairing(context) }
         AsyncFunction("startHelper") { AdbShell.ensure(context) }
