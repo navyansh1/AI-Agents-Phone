@@ -71,7 +71,7 @@ Repo: `/Users/navy/Desktop/AI-Phone-Agent` (GitHub `navyansh1/AI-Agents-Phone`, 
 
 ## State
 - **Installed:** build 6 with OTAs up to "Settings pages, Skip silence switch" (from `main`).
-- **Building:** APK 7 on EAS (`aacb1a35-12a8-4cd0-a748-910bb3a632c8`) from `next-apk` @ `ca…` (on-phone version). Earlier APK 7 builds were cancelled on purpose. After it is installed: publish an OTA from `next-apk` (onboarding redesign `cb61c3e` is JS-only), then merge `next-apk` into `main` so OTAs target APK 7's runtime.
+- **Building:** APK 7 on EAS (`aacb1a35-12a8-4cd0-a748-910bb3a632c8`) from `next-apk` @ `572506a` (on-phone version). Earlier APK 7 builds were cancelled on purpose. After it is installed: publish an OTA from `next-apk` (onboarding redesign `cb61c3e` is JS-only), then merge `next-apk` into `main` so OTAs target APK 7's runtime.
 - **Server work moved to the phone:** `apps/mobile/modules/phone-agent/.../OnPhone.kt` (skills, batch reports + owner call-back, Ask DialSonic assistant via `assistantAsk/History/Clear`, knowledge via `kbSavePrompt/kbAddFile/kbRemoveFile`, chores every 5 min). Cloud Run is now only needed for the MCP connector. Cloud Scheduler was never created and is no longer needed.
 - **Places key:** must be sent to the phone once via a `settings` command (`placesKey`, value in `config/mcp.local.json`); the phone stores it and deletes it from the command doc.
 
