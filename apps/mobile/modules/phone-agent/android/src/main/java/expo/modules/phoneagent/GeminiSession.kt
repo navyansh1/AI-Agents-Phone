@@ -74,11 +74,10 @@ class GeminiSession(
         val caller = config.optString("currentCaller")
         val callerContext = if (caller.isBlank()) "" else
             "Current caller number: $caller. Use this number for 'me' or 'my number' in SMS and callback requests without asking again. Use another destination only when explicitly specified."
-        val prompt = listOf(script, callerContext, TOOL_RULES).joinToString("\n\n")
+        val prompt = listOf(script, callerContext, TOOL_RULES, "Confirm ambiguous contacts and requested times. Report success only after the tool succeeds. Report failures accurately. Save confirmed business enquiries with save_enquiry.").joinToString("\n\n")
         val declarations = JSONArray()
         for ((name, desc) in listOf("hang_up" to "End the call after saying goodbye", "opt_out" to "Record the caller's do-not-call request", "send_dtmf" to "Send one IVR keypad digit",
-                "transfer_to_human" to "Connect the caller to the owner (a real person) on a conference call",
-                "schedule_callback" to "Book a follow-up call to this number after the given minutes, e.g. when asked to call back later")) {
+                "transfer_to_human" to "Connect the caller to the owner (a real person) on a conference call")) {
             val arg = when (name) { "send_dtmf" -> "digit"; "transfer_to_human" -> "reason"; "schedule_callback" -> "note"; else -> null }
             val props = if (arg != null) JSONObject().put(arg, JSONObject().put("type", "STRING")) else JSONObject()
             if (name == "schedule_callback") props.put("minutes", JSONObject().put("type", "NUMBER").put("description", "Minutes from now, 1 to 10080"))

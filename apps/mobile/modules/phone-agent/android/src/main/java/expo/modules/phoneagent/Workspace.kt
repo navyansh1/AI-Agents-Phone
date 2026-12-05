@@ -96,5 +96,5 @@ object Workspace {
     }
 
     /** The on-phone "server" (assistant, knowledge base) for app screens. */
-    fun brain(c: Context) = OnPhone(base(c), { Store.config(c) }) { to, text -> Sms.send(c, to, text) }
+    fun brain(c: Context) = OnPhone(c, base(c), { Store.config(c) }) { to, text -> Sms.send(c, to, text) }
 }

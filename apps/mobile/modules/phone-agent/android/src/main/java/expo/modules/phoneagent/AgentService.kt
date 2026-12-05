@@ -111,7 +111,7 @@ class AgentService : Service() {
                         pending = snapshot.documents.sortedBy { d -> d.getLong("createdAt") ?: 0L }; pump()
                     }
                 collection("knowledge")?.document("compiled")?.addSnapshotListener { snap, _ -> knowledgeText = snap?.getString("text") ?: "" }
-                brain = OnPhone(db!!.collection("users").document(uid!!), { cfg }) { to, text -> Sms.send(this, to, text) }
+                brain = OnPhone(this, db!!.collection("users").document(uid!!), { cfg }) { to, text -> Sms.send(this, to, text) }
                 refreshTools()
                 heartbeat(); signInDelay=5000L
                 callId?.let { updateCall(mapOf("id" to it,"deviceId" to cfg.getString("deviceId"),"direction" to direction,"createdAt" to startedAt,"mission" to mission,
@@ -130,16 +130,6 @@ class AgentService : Service() {
         val d = raw?.filter { it.isDigit() || it == '+' } ?: return null
         return when { d.matches(Regex("\\+[1-9][0-9]{7,14}")) -> d; d.length == 10 -> "+91$d"; d.length == 12 && d.startsWith("91") -> "+$d"; else -> null }
     }
-    /** Books a follow-up call as a scheduled command; pump() only runs it once notBefore has passed. */
-    private fun scheduleCallback(minutes: Double, note: String) {
-        val to = e164(call?.details?.handle?.schemeSpecificPart) ?: run { appendTranscript("system","Callback not scheduled: unknown number"); return }
-        val due = System.currentTimeMillis() + minutes.toLong().coerceIn(1, 10080) * 60_000
-        val context = turns.takeLast(12).joinToString(" | ") { "${it["role"]}: ${it["text"]}" }.take(1500)
-        collection("commands")?.add(mapOf("deviceId" to cfg.getString("deviceId"), "type" to "call", "to" to to, "status" to "pending",
-            "mission" to "Call back as promised${if (note.isNotBlank()) ": ${note.take(300)}" else ""}. Earlier conversation (context only): $context".take(3000),
-            "createdAt" to System.currentTimeMillis(), "notBefore" to due, "expiresAt" to due + 15 * 60_000, "addToAllowlist" to true, "source" to "callback"))
-        appendTranscript("system","Callback scheduled for ${java.text.SimpleDateFormat("h:mm a", java.util.Locale.ENGLISH).format(java.util.Date(due))}")
-    }
     private fun ownerNumbers() = (cfg.optString("ownerNumbers").split(',') + listOf(cfg.optString("humanNumber"))).mapNotNull { e164(it.trim()) }.toSet()
     /** Skill lists for owner and caller sessions, built on the phone from the owner's switches. */
     private fun refreshTools() {
@@ -154,7 +144,7 @@ class AgentService : Service() {
     }.getOrNull()
     /** Runs a skill for the live call on the phone and returns its JSON to Gemini. */
     private fun backendTool(name: String, args: JSONObject, respond: (JSONObject) -> Unit) {
-        val ctx = OnPhone.Ctx(cfg.optString("deviceId"), e164(call?.details?.handle?.schemeSpecificPart) ?: "", ownerCall, lastLocation() ?: "")
+        val ctx = OnPhone.Ctx(cfg.optString("deviceId"), e164(call?.details?.handle?.schemeSpecificPart) ?: "", ownerCall, lastLocation() ?: "", callId = callId)
         val b = brain
         Thread { respond(b?.runSkill(name, args, ctx) ?: JSONObject().put("error", "Not signed in yet")) }.start()
     }
@@ -384,7 +374,7 @@ class AgentService : Service() {
         val sessionCfg = JSONObject(cfg.toString()).put("knowledgeBase", knowledgeText).put("ownerMode", ownerCall)
             .put("currentCaller", if (direction == "inbound") e164(call?.details?.handle?.schemeSpecificPart).orEmpty() else "")
             .put("remoteTools", if (ownerCall) ownerTools else callerTools)
-        val native = setOf("hang_up","opt_out","send_dtmf","transfer_to_human","schedule_callback")
+        val native = setOf("hang_up","opt_out","send_dtmf","transfer_to_human")
         // Always play into the current bridge (it is replaced if the helper session reconnects).
         val session=GeminiSession(sessionCfg,mission,{ data -> runCatching { bridge?.play(data) } },
             { runCatching { bridge?.clear() } },{ role,text -> handler.post { appendTranscript(role,text) } },
@@ -403,12 +393,10 @@ class AgentService : Service() {
                             }
                             "send_dtmf" -> args.optString("digit").singleOrNull()?.takeIf { it in "0123456789*#" }?.let { call?.playDtmfTone(it); handler.postDelayed({call?.stopDtmfTone()},180) }
                             "transfer_to_human" -> if(humanNumber()!=null) handler.postDelayed({ handoff(args.optString("reason")) },1200)
-                            "schedule_callback" -> scheduleCallback(args.optDouble("minutes",5.0), args.optString("note"))
                         }
                     }
                     respond(when(name) {
                         "transfer_to_human" -> JSONObject().put("status",if(humanNumber()!=null) "connecting" else "unavailable")
-                        "schedule_callback" -> JSONObject().put("scheduled",true).put("inMinutes",args.optDouble("minutes",5.0).toInt().coerceIn(1,10080))
                         else -> JSONObject().put("accepted",true)
                     })
                 }
