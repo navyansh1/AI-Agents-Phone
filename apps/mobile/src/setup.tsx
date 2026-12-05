@@ -12,8 +12,10 @@ export const defaults = {
   language: "English and Tamil",
   voice: "Zephyr",
   liveModel: "gemini-3.8-live",
-  summaryModel: "gemini-2.5-flash",
+  summaryModel: "gemini-3.8-flash",
   allowlist: "+919884116525",
+  humanNumber: "",
+  answerOnly: "",
   knowledge:
     "A personal phone assistant. No hours, prices or appointment availability have been provided. Take a message when details are unknown.",
   receptionistPrompt:

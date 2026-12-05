@@ -18,9 +18,6 @@ import { ReachablePage } from "../components/ReachablePage";
 import { FeedbackSheet } from "../components/BottomSheet";
 import { useToast } from "../components/Toast";
 
-const shizukuStore =
-  "https://play.google.com/store/apps/details?id=moe.shizuku.privileged.api";
-
 type Access = {
   label: string;
   ok: boolean;
@@ -33,7 +30,7 @@ export default function SettingsScreen() {
   const toast = useToast();
   const [grants, setGrants] = useState<Record<string, boolean>>({}),
     [status, setStatus] = useState<any>({}),
-    [helper, setHelper] = useState("missing"),
+    [helper, setHelper] = useState("unpaired"),
     [message, setMessage] = useState(""),
     [busy, setBusy] = useState(false),
     [details, setDetails] = useState(false),
@@ -51,7 +48,7 @@ export default function SettingsScreen() {
     );
     setGrants(Object.fromEntries(results));
     setStatus(JSON.parse(await Agent.status()));
-    setHelper(await Agent.helperState().catch(() => "missing"));
+    setHelper(await Agent.helperState().catch(() => "unpaired"));
   }, []);
   useFocusEffect(
     useCallback(() => {
@@ -121,25 +118,12 @@ export default function SettingsScreen() {
       ok: helper === "ready",
       value:
         helper === "ready"
-          ? "Shizuku ready"
-          : helper === "permission"
-            ? "Allow in Shizuku"
-            : helper === "stopped"
-              ? "Start Shizuku"
-              : "Install Shizuku",
-      action:
-        helper === "permission"
-          ? "Allow"
-          : helper === "stopped"
-            ? "Open"
-            : "Install",
+          ? "Starts by itself"
+          : "Turn on Developer options, then Wireless debugging",
+      action: "Pair",
       run: async () => {
-        if (helper === "permission") return Agent.requestShizuku();
-        if (helper === "stopped")
-          return Linking.openURL(
-            "intent:#Intent;package=moe.shizuku.privileged.api;end",
-          );
-        return Linking.openURL(shizukuStore);
+        await Agent.startPairing();
+        return "Tap “Pair device with pairing code”, then type the code in the Linekeeper notification.";
       },
     },
   ];

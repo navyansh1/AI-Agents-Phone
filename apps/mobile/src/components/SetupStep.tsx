@@ -59,9 +59,11 @@ export function SetupStep({ step }: { step: number }) {
     [advanced, setAdvanced] = useState(false),
     [reference, setReference] = useState(false);
   const [status, setStatus] = useState<any>({}),
-    [granted, setGranted] = useState(false);
+    [granted, setGranted] = useState(false),
+    [helper, setHelper] = useState("unpaired");
   const refresh = useCallback(async () => {
     setStatus(JSON.parse(await Agent.status()));
+    setHelper(await Agent.helperState().catch(() => "unpaired"));
     setGranted(
       (
         await Promise.all(
@@ -168,6 +170,8 @@ export function SetupStep({ step }: { step: number }) {
           !options.secret &&
           key !== "email" &&
           key !== "allowlist" &&
+          key !== "humanNumber" &&
+          key !== "answerOnly" &&
           key !== "deviceId"
         }
         keyboardType={key === "email" ? "email-address" : "default"}
@@ -301,6 +305,9 @@ export function SetupStep({ step }: { step: number }) {
                   <Text style={ui.note}>
                     Comma-separated · blank blocks outgoing calls
                   </Text>
+                  {field("humanNumber", "Your number for handoffs", {
+                    placeholder: "+91…",
+                  })}
                   {select(
                     "dailyLimit",
                     "Daily limit",
@@ -369,13 +376,29 @@ export function SetupStep({ step }: { step: number }) {
                       {select(
                         "liveModel",
                         "Live model",
-                        choices(["gemini-3.8-live"]),
+                        choices([
+                          "gemini-3.8-live",
+                          "gemini-4-live",
+                          "gemini-3.8-live-extended-thinking",
+                          "gemini-3.1-flash-live-preview",
+                          "gemini-2.5-flash-native-audio-latest",
+                        ]),
                       )}
                       {select(
                         "summaryModel",
                         "Summary model",
-                        choices(["gemini-2.5-flash"]),
+                        choices([
+                          "gemini-3.8-flash",
+                          "gemini-3.5-flash",
+                          "gemini-3.1-pro-preview",
+                          "gemini-2.5-flash",
+                          "gemini-2.5-pro",
+                        ]),
                       )}
+                      {field("answerOnly", "Only auto-answer these numbers", {
+                        multiline: true,
+                        placeholder: "Blank answers everyone",
+                      })}
                       {field("deviceId", "Device ID")}
                     </>
                   </BottomSheet>
@@ -426,6 +449,26 @@ export function SetupStep({ step }: { step: number }) {
                       onPress={() =>
                         void run(async () => {
                           await Agent.batterySettings();
+                        })
+                      }
+                    />
+                  </View>
+                  <View style={ui.accessRow}>
+                    <View style={{ flex: 1, gap: 4 }}>
+                      <Text style={ui.label}>Call audio</Text>
+                      {helper !== "ready" && (
+                        <Text style={ui.note}>
+                          Developer options → Wireless debugging → Pair with
+                          code, then type it in the notification
+                        </Text>
+                      )}
+                    </View>
+                    <Button
+                      label={helper === "ready" ? "Paired" : "Pair"}
+                      disabled={busy || helper === "ready" || isDevicePreview}
+                      onPress={() =>
+                        void run(async () => {
+                          await Agent.startPairing();
                         })
                       }
                     />

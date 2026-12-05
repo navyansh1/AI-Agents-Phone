@@ -78,9 +78,9 @@ class PhoneAgentModule : Module() {
             Store.enabled(context, true)
             context.startForegroundService(Intent(context, AgentService::class.java))
         }
-        AsyncFunction("helperState") { HelperLauncher.state(context) }
-        AsyncFunction("requestShizuku") { HelperLauncher.requestPermission() }
-        AsyncFunction("startHelper") { HelperLauncher.ensure(context) }
+        AsyncFunction("helperState") { AdbShell.state(context) }
+        AsyncFunction("startPairing") { AdbShell.startPairing(context) }
+        AsyncFunction("startHelper") { AdbShell.ensure(context) }
         AsyncFunction("stop") { Store.enabled(context, false); context.stopService(Intent(context, AgentService::class.java)) }
         AsyncFunction("qualify") { remoteHeard: Boolean, agentHeard: Boolean ->
             check(remoteHeard && agentHeard) { "Both directions must pass" }

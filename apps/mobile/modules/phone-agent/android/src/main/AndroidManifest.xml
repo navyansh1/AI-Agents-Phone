@@ -1,4 +1,4 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
  <uses-permission android:name="android.permission.INTERNET"/>
  <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
  <uses-permission android:name="android.permission.CALL_PHONE"/>
@@ -12,11 +12,15 @@
  <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
  <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT"/>
  <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"/>
+ <uses-permission android:name="android.permission.ACCESS_WIFI_STATE"/>
+ <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE"/>
+ <!-- Granted to itself over its own ADB session so it can re-enable Wireless debugging after reboot. -->
+ <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" tools:ignore="ProtectedPermissions"/>
  <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
  <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
- <queries><package android:name="moe.shizuku.privileged.api"/></queries>
  <application>
-  <provider android:name="expo.modules.phoneagent.HelperShizukuProvider" android:authorities="${applicationId}.shizuku" android:multiprocess="false" android:enabled="true" android:exported="true" android:permission="android.permission.INTERACT_ACROSS_USERS_FULL"/>
+  <receiver android:name="expo.modules.phoneagent.PairingReceiver" android:exported="false"/>
+  <service android:name="expo.modules.phoneagent.HelperJob" android:exported="false" android:permission="android.permission.BIND_JOB_SERVICE"/>
   <provider android:name="expo.modules.phoneagent.BridgeBootstrapProvider" android:authorities="${applicationId}.bootstrap" android:exported="true" android:permission="android.permission.DUMP" android:grantUriPermissions="false"/>
   <service android:name="expo.modules.phoneagent.AgentService" android:exported="false" android:foregroundServiceType="phoneCall"/>
   <service android:name="expo.modules.phoneagent.AgentInCallService" android:exported="true" android:permission="android.permission.BIND_INCALL_SERVICE">

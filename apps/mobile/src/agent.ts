@@ -25,8 +25,8 @@ export const Agent = nativeAgent || {
   batterySettings: unavailable,
   fullScreenSettings: unavailable,
   notificationSettings: unavailable,
-  helperState: async () => "missing",
-  requestShizuku: unavailable,
+  helperState: async () => "unpaired",
+  startPairing: unavailable,
   startHelper: unavailable,
 };
 const P = PermissionsAndroid.PERMISSIONS;

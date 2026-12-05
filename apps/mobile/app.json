@@ -52,9 +52,25 @@
             }
           ]
         }
-      ]
+      ],
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      }
     },
-    "plugins": ["expo-router", "expo-system-ui"],
+    "plugins": [
+      "expo-router",
+      "expo-system-ui",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "extraMavenRepos": ["https://jitpack.io"]
+          }
+        }
+      ]
+    ],
     "runtimeVersion": {
       "policy": "fingerprint"
     },
@@ -70,6 +86,7 @@
         "projectId": "c316bce9-fa11-48b4-8c62-7a2a57a90ffa"
       }
     },
-    "owner": "navycodesvibrance"
+    "owner": "navycodesvibrance",
+    "icon": "./assets/icon.png"
   }
 }

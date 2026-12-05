@@ -8,10 +8,20 @@ import android.view.*
 import android.widget.*
 
 class AgentInCallService : InCallService() {
-    companion object { var current: Call? = null }
+    companion object { var current: Call? = null; var instance: AgentInCallService? = null }
+    override fun onCreate() { super.onCreate(); instance=this }
+    override fun onDestroy() { instance=null; super.onDestroy() }
     private val callbacks = mutableMapOf<Call, Call.Callback>()
     override fun onCallAdded(call: Call) {
         super.onCallAdded(call)
+        val agent=AgentService.instance
+        if(current != null && agent?.expectingHandoff==true && call.state!=Call.STATE_RINGING) {
+            // Our own outgoing leg to the owner; tracked separately from the caller.
+            call.registerCallback(object: Call.Callback() { override fun onStateChanged(c: Call,state: Int) { agent.handoffChanged(c) } })
+            agent.handoffAdded(call); return
+        }
+        // A merged conference shows up as its own Call; it is ours, never a new caller.
+        if(current != null && call.details.hasProperty(Call.Details.PROPERTY_CONFERENCE)) return
         if(current != null) { call.reject(false,null); return }
         current=call
         // The agent may have been killed or never restarted after reboot; the call itself is allowed to bring it back.
@@ -77,6 +87,8 @@ class CallActivity : Activity() {
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context,intent: Intent) {
         if(!Store.enabled(context)) return
+        // Restart the audio helper over Wireless debugging once Wi-Fi is up; the job then starts the agent.
+        if(AdbShell.paired(context)) { AdbShell.scheduleRestart(context); return }
         // Android 15+ disallows starting a phoneCall FGS from BOOT_COMPLETED; there the next incoming call restarts the agent.
         if(Build.VERSION.SDK_INT<35 && runCatching { context.startForegroundService(Intent(context,AgentService::class.java)) }.isSuccess) return
         val manager=context.getSystemService(NotificationManager::class.java)

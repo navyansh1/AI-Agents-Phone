@@ -48,6 +48,12 @@ class AgentService : Service() {
     private var lastHeartbeat = 0L
     private var silenceDeadline = 0L
     private var sourceCommand: String? = null
+    // Human handoff: a second outgoing call to the owner, merged into a conference with the caller.
+    @Volatile var expectingHandoff = false
+    private var handoffCall: Call? = null
+    private var handoffReason = ""
+    private var handoffDeadline = 0L
+    private var handoffConnected = false
     override fun onBind(intent: Intent?) = null
     override fun onCreate() {
         super.onCreate(); instance = this
@@ -67,7 +73,7 @@ class AgentService : Service() {
             idleWake=getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK,"linekeeper:agent").apply { setReferenceCounted(false); acquire() }
             AgentInCallService.current?.let { c -> handler.post { added(c) } }
             val app=applicationContext
-            Thread { runCatching { if(HelperLauncher.state(app)=="ready") HelperLauncher.ensure(app) } }.start()
+            Thread { runCatching { if(AdbShell.state(app)=="ready") AdbShell.ensure(app) } }.start()
             connectFirebase()
             executor.scheduleAtFixedRate({ handler.post { tick() } },5,5,TimeUnit.SECONDS)
             Store.status(this,"Starting Firebase connection")
@@ -105,6 +111,54 @@ class AgentService : Service() {
     private fun collection(name: String) = uid?.let { db?.collection("users")?.document(it)?.collection(name) }
     private fun device() = collection("devices")?.document(cfg.getString("deviceId"))
     fun reloadConfig() { cfg=Store.config(this) }
+    private fun humanNumber() = cfg.optString("humanNumber").trim().takeIf { it.matches(Regex("\\+[1-9][0-9]{7,14}")) }
+    private fun handoff(reason: String) {
+        val primary=call ?: return
+        val number=humanNumber() ?: return
+        if(handoffCall!=null || expectingHandoff) return
+        handoffReason=reason.take(200); expectingHandoff=true; handoffConnected=false; handoffDeadline=System.currentTimeMillis()+40000
+        appendTranscript("system","Transferring to owner: $handoffReason")
+        updateCall(mapOf("handoff" to "dialing","handoffReason" to handoffReason))
+        runCatching {
+            primary.hold()
+            val tm=getSystemService(TelecomManager::class.java)
+            val accounts=tm.callCapablePhoneAccounts
+            tm.placeCall(Uri.fromParts("tel",number,null),Bundle().apply { accounts.getOrNull(cfg.optInt("simAccount",0))?.let { putParcelable(TelecomManager.EXTRA_PHONE_ACCOUNT_HANDLE,it) } })
+        }.onFailure { handoffFailed(it.message ?: "Could not dial owner") }
+    }
+    fun handoffAdded(c: Call) { expectingHandoff=false; handoffCall=c; handoffChanged(c) }
+    fun handoffChanged(c: Call) {
+        if(handoffCall!==c) return
+        when(c.state) {
+            Call.STATE_ACTIVE -> {
+                val primary=call ?: run { c.disconnect(); return }
+                handoffDeadline=0
+                // GSM conference: merge the held caller with the owner's leg, then step the AI out.
+                if(primary.conferenceableCalls.contains(c) || primary.details.can(Call.Details.CAPABILITY_MERGE_CONFERENCE)) primary.conference(c) else c.conference(primary)
+                handler.postDelayed({
+                    val merged=primary.parent!=null || c.parent!=null
+                    if(merged) {
+                        handoffConnected=true; takeover(); AgentInCallService.instance?.setMuted(true)
+                        appendTranscript("system","Owner joined; AI left the call"); updateCall(mapOf("handoff" to "connected"))
+                    } else handoffFailed("Carrier did not merge the calls")
+                },4000)
+            }
+            Call.STATE_DISCONNECTED -> if(handoffConnected) handoffCall=null else handoffFailed(c.details.disconnectCause?.reason ?: "Owner did not answer")
+        }
+    }
+    private fun handoffFailed(why: String) {
+        if(handoffCall==null && !expectingHandoff && handoffDeadline==0L) return
+        val second=handoffCall; handoffCall=null; expectingHandoff=false; handoffDeadline=0
+        if(second!=null && second.state!=Call.STATE_DISCONNECTED) second.disconnect()
+        call?.takeIf { it.state==Call.STATE_HOLDING }?.unhold()
+        updateCall(mapOf("handoff" to "failed","handoffError" to why))
+        appendTranscript("system","Transfer failed: $why")
+        live?.say("The owner could not be connected ($why). Apologise, take a message with the caller's name, reason and callback time, then end politely.")
+        val from=call?.details?.handle?.schemeSpecificPart ?: "unknown number"
+        humanNumber()?.let { n -> runCatching {
+            getSystemService(android.telephony.SmsManager::class.java).sendTextMessage(n,null,"Linekeeper: $from asked for you (${handoffReason.ifEmpty { "no reason given" }}). Transfer failed: $why".take(320),null,null)
+        } }
+    }
     fun takeover() { live?.close(); live=null; bridge?.close(); bridge=null; silenceDeadline=0; if(wake?.isHeld==true) wake?.release(); wake=null; Store.status(this,"Human takeover: AI disconnected") }
     private fun qualified() = cfg.optString("qualifiedBuild") == Build.FINGERPRINT
     private fun heartbeat() {
@@ -126,6 +180,7 @@ class AgentService : Service() {
         if (callId != null && call == null && dialDeadline>0 && now>dialDeadline) finish("failed", "No Telecom call appeared after dialing")
         if (callId != null && now-startedAt > cfg.optInt("maxCallSeconds",300).coerceIn(30,900)*1000L) fail("Maximum call duration reached")
         if (silenceDeadline>0 && now>silenceDeadline) fail("Gemini did not become ready within 20 seconds")
+        if (handoffDeadline>0 && now>handoffDeadline) handoffFailed("Owner did not answer")
         pump()
     }
     private fun pump() {
@@ -147,7 +202,7 @@ class AgentService : Service() {
                     "stop" -> { call?.disconnect(); d.reference.update("status","completed"); Store.enabled(this,false); stopSelf(); return@addOnSuccessListener }
                     "settings" -> {
                         val settings=d.get("settings") as? Map<*,*> ?: error("Settings missing")
-                        val allowed=setOf("businessName","language","knowledge","autoAnswer","dailyLimit","startHour","endHour")
+                        val allowed=setOf("businessName","language","knowledge","receptionistPrompt","autoAnswer","answerOnly","humanNumber","dailyLimit","startHour","endHour")
                         for ((k,v) in settings) if(k is String && k in allowed) cfg.put(k,v)
                         check(cfg.optInt("dailyLimit") in 1..100 && cfg.optInt("startHour") in 0..23 && cfg.optInt("endHour") in 1..24 && cfg.optInt("startHour")<cfg.optInt("endHour")) { "Invalid limits or calling hours" }
                         check(cfg.optString("knowledge").length<=12000) { "Reference must be at most 12000 characters" }
@@ -206,7 +261,9 @@ class AgentService : Service() {
             mission=cfg.optString("receptionistPrompt","Greet the caller, answer from the business reference, and take a message with callback details.")
             updateCall(mapOf("id" to callId!!,"deviceId" to cfg.getString("deviceId"),"to" to (c.details.handle?.schemeSpecificPart ?: "Unknown"),
                 "direction" to direction,"status" to "ringing","createdAt" to startedAt,"mission" to mission))
-            if (cfg.optBoolean("autoAnswer") && qualified()) handler.postDelayed({ if(call===c && c.state==Call.STATE_RINGING) c.answer(VideoProfile.STATE_AUDIO_ONLY) },2000)
+            val from=c.details.handle?.schemeSpecificPart ?: ""
+            val only=cfg.optString("answerOnly").split(',').map { it.trim() }.filter { it.isNotEmpty() }
+            if (cfg.optBoolean("autoAnswer") && qualified() && (only.isEmpty() || from in only)) handler.postDelayed({ if(call===c && c.state==Call.STATE_RINGING) c.answer(VideoProfile.STATE_AUDIO_ONLY) },2000)
         }
         changed(c)
     }
@@ -249,8 +306,10 @@ class AgentService : Service() {
                         Store.save(this,cfg.toString()); collection("optOuts")?.document(number.ifEmpty { "unknown" })?.set(mapOf("number" to number,"createdAt" to System.currentTimeMillis()))
                     }
                     "send_dtmf" -> args.optString("digit").singleOrNull()?.takeIf { it in "0123456789*#" }?.let { call?.playDtmfTone(it); handler.postDelayed({call?.stopDtmfTone()},180) }
+                    "transfer_to_human" -> if(humanNumber()!=null) handler.postDelayed({ handoff(args.optString("reason")) },1200)
                 }
-            } })
+            }
+            if(name=="transfer_to_human") JSONObject().put("status",if(humanNumber()!=null) "connecting" else "unavailable") else null })
         live=session
         b.start({ session.input(it) },{ error -> handler.post { fail(error) } })
         session.start()
