@@ -8,7 +8,7 @@ import { ReachablePage } from "../components/ReachablePage";
 import { useToast } from "../components/Toast";
 import { Button, Collapse, colors, ui, radius } from "../ui";
 import { Agent } from "../agent";
-import { api, serverReady } from "../server";
+import { isSheet, phone, serverReady, sheetText } from "../server";
 import { add, get, query, type Device } from "../workspace";
 import { isOnline, makeCommand } from "../../../../packages/core";
 import { playSound } from "../sound";
@@ -67,7 +67,7 @@ export default function Knowledge() {
   const save = () =>
     work("save", async () => {
       await Agent.workspaceUpdate("knowledge/settings", JSON.stringify({ prompt, updatedAt: stamp() }));
-      if (serverReady) await api("/kb/prompt", { body: { prompt } });
+      if (serverReady) await phone("kbSavePrompt", prompt);
       else await syncPhone([prompt, ...(files || []).map((f) => `## ${f.name}\n${f.text}`)].join("\n\n"));
       playSound("saved");
       return "Saved";
@@ -79,13 +79,14 @@ export default function Knowledge() {
       for (const f of picked.assets) {
         if ((f.size || 0) > 20_000_000) throw new Error(`${f.name} is over 20 MB`);
         if (!f.base64) throw new Error(`Could not read ${f.name}`);
-        await api("/kb/files", { body: { name: f.name, mimeType: f.mimeType || "", data: f.base64 } });
+        // Spreadsheets are read here; PDFs, photos and documents are read by Gemini on the phone.
+        await phone("kbAddFile", f.name, f.mimeType || "", f.base64, isSheet(f.name, f.mimeType || "") ? sheetText(f.base64) : null);
       }
       return `${picked.assets.length} file${picked.assets.length > 1 ? "s" : ""} added`;
     });
   const remove = (f: KbFile) =>
     work("delete", async () => {
-      if (serverReady) await api(`/kb/files/${f.id}`, { method: "DELETE" });
+      if (serverReady) await phone("kbRemoveFile", f.id);
       else {
         await Agent.workspaceDelete(`knowledge/settings/files/${f.id}`);
         await Agent.workspaceDelete(`knowledge/settings/blobs/${f.id}`).catch(() => {});

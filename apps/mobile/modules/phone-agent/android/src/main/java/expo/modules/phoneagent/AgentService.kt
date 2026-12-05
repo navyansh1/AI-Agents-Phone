@@ -54,6 +54,9 @@ class AgentService : Service() {
     private var ownerTools = org.json.JSONArray(); private var callerTools = org.json.JSONArray(); private var toolsFetchedAt = 0L
     private var usageLast: JSONObject? = null; private var usageMessages = 0
     private var ownerCall = false
+    // Former server work, now on the phone (skills, reports, assistant, chores).
+    private var brain: OnPhone? = null
+    private var choresAt = 0L
     private var autoAnswering = false
     private var humanTookOver = false
     private val http = OkHttpClient.Builder().callTimeout(25, TimeUnit.SECONDS).build()
@@ -108,6 +111,7 @@ class AgentService : Service() {
                         pending = snapshot.documents.sortedBy { d -> d.getLong("createdAt") ?: 0L }; pump()
                     }
                 collection("knowledge")?.document("compiled")?.addSnapshotListener { snap, _ -> knowledgeText = snap?.getString("text") ?: "" }
+                brain = OnPhone(db!!.collection("users").document(uid!!)) { cfg }
                 refreshTools()
                 heartbeat(); signInDelay=5000L
                 callId?.let { updateCall(mapOf("id" to it,"deviceId" to cfg.getString("deviceId"),"direction" to direction,"createdAt" to startedAt,"mission" to mission,
@@ -136,41 +140,23 @@ class AgentService : Service() {
             "createdAt" to System.currentTimeMillis(), "notBefore" to due, "expiresAt" to due + 15 * 60_000, "addToAllowlist" to true, "source" to "callback"))
         appendTranscript("system","Callback scheduled for ${java.text.SimpleDateFormat("h:mm a", java.util.Locale.ENGLISH).format(java.util.Date(due))}")
     }
-    private fun relay() = cfg.optString("relayUrl").ifBlank { "https://linekeeper-mcp-504093129095.asia-south1.run.app" }
-    private fun idToken(): String? = runCatching {
-        com.google.android.gms.tasks.Tasks.await(FirebaseAuth.getInstance(FirebaseApp.getInstance("linekeeper")).currentUser!!.getIdToken(false), 15, TimeUnit.SECONDS).token
-    }.getOrNull()
     private fun ownerNumbers() = (cfg.optString("ownerNumbers").split(',') + listOf(cfg.optString("humanNumber"))).mapNotNull { e164(it.trim()) }.toSet()
-    /** Server skill list for owner and caller sessions; failures keep the last good list. */
+    /** Skill lists for owner and caller sessions, built on the phone from the owner's switches. */
     private fun refreshTools() {
         toolsFetchedAt = System.currentTimeMillis()
-        Thread { runCatching {
-            val token = idToken() ?: return@runCatching
-            http.newCall(Request.Builder().url(relay() + "/tools").header("Authorization", "Bearer $token").build()).execute().use { r ->
-                check(r.isSuccessful); val o = JSONObject(r.body!!.string())
-                ownerTools = o.optJSONArray("owner") ?: ownerTools; callerTools = o.optJSONArray("caller") ?: callerTools
-            }
-        } }.start()
+        val b = brain ?: return
+        Thread { runCatching { ownerTools = b.skills(true); callerTools = b.skills(false) } }.start()
     }
     private fun lastLocation(): String? = runCatching {
         val lm = getSystemService(android.location.LocationManager::class.java)
         listOf(android.location.LocationManager.NETWORK_PROVIDER, android.location.LocationManager.GPS_PROVIDER)
             .mapNotNull { lm.getLastKnownLocation(it) }.maxByOrNull { it.time }?.let { "${it.latitude},${it.longitude}" }
     }.getOrNull()
-    /** Runs a server skill for the live call and returns its JSON to Gemini. */
+    /** Runs a skill for the live call on the phone and returns its JSON to Gemini. */
     private fun backendTool(name: String, args: JSONObject, respond: (JSONObject) -> Unit) {
-        val body = JSONObject().put("name", name).put("args", args).put("deviceId", cfg.optString("deviceId")).put("callId", callId ?: "")
-            .put("callNumber", e164(call?.details?.handle?.schemeSpecificPart) ?: "").put("owner", ownerCall).put("location", lastLocation() ?: "")
-        Thread {
-            val result = runCatching {
-                val token = idToken() ?: error("Not signed in")
-                http.newCall(Request.Builder().url(relay() + "/tool").header("Authorization", "Bearer $token")
-                    .post(body.toString().toRequestBody("application/json".toMediaType())).build()).execute().use { r ->
-                    JSONObject(r.body?.string()?.ifBlank { "{}" } ?: "{}").also { if (!r.isSuccessful && !it.has("error")) it.put("error", "Skill failed (${r.code})") }
-                }
-            }.getOrElse { JSONObject().put("error", it.message ?: "Skill unavailable") }
-            respond(result)
-        }.start()
+        val ctx = OnPhone.Ctx(cfg.optString("deviceId"), e164(call?.details?.handle?.schemeSpecificPart) ?: "", ownerCall, lastLocation() ?: "")
+        val b = brain
+        Thread { respond(b?.runSkill(name, args, ctx) ?: JSONObject().put("error", "Not signed in yet")) }.start()
     }
     private fun humanNumber() = cfg.optString("humanNumber").trim().takeIf { it.matches(Regex("\\+[1-9][0-9]{7,14}")) }
     private fun handoff(reason: String) {
@@ -237,6 +223,12 @@ class AgentService : Service() {
     private fun tick() {
         val now=System.currentTimeMillis()
         if (uid != null && now - toolsFetchedAt > 15 * 60_000) refreshTools()
+        // Spend cap, follow-ups, digest and knowledge recompiles: light, every 5 minutes, never during a call.
+        if (brain != null && callId == null && now - choresAt > 5 * 60_000) {
+            choresAt = now; val b = brain!!; val device = cfg.optString("deviceId")
+            Thread { runCatching { if (b.chores(device)) handler.post { Store.status(this, "Paused: daily AI spend cap reached"); Store.enabled(this, false); stopSelf() } }
+                .onFailure { Store.status(this, "Chores: ${it.message}") } }.start()
+        }
         if (now-lastHeartbeat>60000) { lastHeartbeat=now; heartbeat() }
         bridge?.keepAlive()
         if (callId != null && call == null && dialDeadline>0 && now>dialDeadline) finish("failed", "No Telecom call appeared after dialing")
@@ -268,11 +260,13 @@ class AgentService : Service() {
                     "stop" -> { call?.disconnect(); d.reference.update("status","completed"); Store.enabled(this,false); stopSelf(); return@addOnSuccessListener }
                     "settings" -> {
                         val settings=d.get("settings") as? Map<*,*> ?: error("Settings missing")
-                        val allowed=setOf("businessName","language","knowledge","receptionistPrompt","callPrompt","ownerPrompt","ownerNumbers","autoAnswer","answerOnly","humanNumber","dailyLimit","startHour","endHour","liveModel","summaryModel","voice","vad","vadHangMs","compressTrigger","compressTarget")
+                        val allowed=setOf("businessName","language","knowledge","receptionistPrompt","callPrompt","ownerPrompt","ownerNumbers","autoAnswer","answerOnly","humanNumber","dailyLimit","startHour","endHour","liveModel","summaryModel","voice","vad","vadHangMs","compressTrigger","compressTarget","placesKey","skillModel","rupeesPerMinute")
                         for ((k,v) in settings) if(k is String && k in allowed) cfg.put(k,v)
                         check(cfg.optInt("dailyLimit") in 1..100 && cfg.optInt("startHour") in 0..23 && cfg.optInt("endHour") in 1..24 && cfg.optInt("startHour")<cfg.optInt("endHour")) { "Invalid limits or calling hours" }
                         check(cfg.optString("knowledge").length<=12000) { "Reference must be at most 12000 characters" }
                         Store.save(this,cfg.toString())
+                        // Keys are kept on the phone only; remove them from the command record.
+                        if (settings.containsKey("placesKey")) d.reference.update("settings.placesKey", FieldValue.delete())
                     }
                     "hangup" -> call?.disconnect()
                     // Remote phone control: refused unless the owner switched it on in the app on this phone.
@@ -463,21 +457,19 @@ class AgentService : Service() {
             })
     }
     /**
-     * After each batch call: ask the server whether the whole batch is done. The first time it is, the server
+     * After each batch call: check whether the whole batch is done. The first time it is, the phone
      * writes the report (also shown in Ask DialSonic); for jobs the owner gave by voice, chat or an AI app,
      * DialSonic then calls the owner and reads it out. Sheet campaigns only get the written report.
      */
     private fun reportIfDone(batch: String) {
+        val b = brain ?: return
         Thread { runCatching {
-            val token = idToken() ?: return@runCatching
-            val r = http.newCall(Request.Builder().url(relay() + "/batch-done").header("Authorization", "Bearer $token")
-                .post(JSONObject().put("batchId", batch).toString().toRequestBody("application/json".toMediaType())).build()).execute().use { JSONObject(it.body?.string() ?: "{}") }
-            if (!r.optBoolean("ready") || !r.optBoolean("firstTime") || r.optString("source") !in setOf("owner-call", "assistant", "mcp")) return@runCatching
+            val (report, source) = b.batchReport(batch) ?: return@runCatching
+            if (source !in setOf("owner-call", "assistant", "mcp")) return@runCatching
             val owner = humanNumber() ?: return@runCatching
-            val report = r.optString("report").take(2400)
             handler.post {
                 collection("commands")?.add(mapOf("deviceId" to cfg.getString("deviceId"), "type" to "call", "to" to owner, "status" to "pending",
-                    "mission" to "You are calling the owner back with the results of the calls they asked for. Greet them briefly, read this report naturally, then answer questions:\n$report",
+                    "mission" to "You are calling the owner back with the results of the calls they asked for. Greet them briefly, read this report naturally, then answer questions:\n${report.take(2400)}",
                     "createdAt" to System.currentTimeMillis(), "expiresAt" to System.currentTimeMillis() + 60 * 60_000, "addToAllowlist" to true, "source" to "report"))
             }
         }.onFailure { Store.status(this, "Batch report failed: ${it.message}") } }.start()

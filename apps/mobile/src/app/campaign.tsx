@@ -5,7 +5,7 @@ import * as DocumentPicker from "expo-document-picker";
 import { ReachablePage } from "../components/ReachablePage";
 import { useToast } from "../components/Toast";
 import { Button, colors, InfoRow, ui, radius } from "../ui";
-import { api, needsUpdate, serverReady } from "../server";
+import { needsUpdate, serverReady, sheetRows } from "../server";
 import { add, query, type Device } from "../workspace";
 import { isOnline } from "../../../../packages/core";
 import { playSound } from "../sound";
@@ -53,7 +53,7 @@ export default function Campaign() {
       if (picked.canceled) return;
       const f = picked.assets[0];
       if (!f.base64) throw new Error("Could not read the file");
-      const { rows: data } = await api<{ rows: Row[] }>("/sheet", { body: { name: f.name, data: f.base64 } });
+      const data: Row[] = sheetRows(f.base64);
       if (!data.length) throw new Error("The sheet is empty");
       const keys = Object.keys(data[0]);
       const guess =

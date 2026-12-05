@@ -6,7 +6,7 @@ import * as Location from "expo-location";
 import { Screen } from "../components/Screen";
 import { BackArrow } from "../components/BackArrow";
 import { colors, ui, radius } from "../ui";
-import { api, needsUpdate, serverReady } from "../server";
+import { needsUpdate, phone, serverReady } from "../server";
 import { playSound } from "../sound";
 
 // Ask DialSonic: tell the phone what to do in plain words. The server agent finds places,
@@ -37,7 +37,7 @@ export default function Ask() {
   const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
   useEffect(() => {
     if (serverReady)
-      api<{ messages: Msg[] }>("/agent")
+      phone<{ messages: Msg[] }>("assistantHistory")
         .then((r) => setMessages(r.messages))
         .catch((e) => setError(e.message));
   }, []);
@@ -49,7 +49,7 @@ export default function Ask() {
     setBusy(true);
     setMessages((m) => [...m, { role: "user", text: said, at: Date.now() }]);
     try {
-      const r = await api<{ messages: Msg[] }>("/agent", { body: { text: said, location: await here() } });
+      const r = await phone<{ messages: Msg[] }>("assistantAsk", said, (await here()) || null);
       setMessages(r.messages);
       playSound("reply");
     } catch (e) {
@@ -59,7 +59,7 @@ export default function Ask() {
     }
   };
   const clear = () =>
-    api<{ messages: Msg[] }>("/agent", { method: "DELETE" })
+    phone<{ messages: Msg[] }>("assistantClear")
       .then((r) => setMessages(r.messages))
       .catch((e) => setError(e.message));
 

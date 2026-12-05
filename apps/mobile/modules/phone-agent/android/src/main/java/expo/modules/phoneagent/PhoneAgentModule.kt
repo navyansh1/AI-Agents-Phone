@@ -84,6 +84,15 @@ class PhoneAgentModule : Module() {
             Workspace.query(context, path, orderBy, descending, limit, field, value)
         }
         AsyncFunction("idToken") { Workspace.idToken(context) }
+        // Ask DialSonic and the knowledge base, run on the phone (no server).
+        AsyncFunction("assistantAsk") { text: String, location: String? ->
+            Workspace.brain(context).assistant(text, Store.config(context).optString("deviceId"), location ?: "").toString()
+        }
+        AsyncFunction("assistantHistory") { JSONObject().put("messages", Workspace.brain(context).history()).toString() }
+        AsyncFunction("assistantClear") { Workspace.brain(context).clearChat(); "{\"messages\":[]}" }
+        AsyncFunction("kbSavePrompt") { prompt: String -> Workspace.brain(context).savePrompt(prompt).toString() }
+        AsyncFunction("kbAddFile") { name: String, mime: String, base64: String, text: String? -> Workspace.brain(context).addFile(name, mime, base64, text).toString() }
+        AsyncFunction("kbRemoveFile") { id: String -> Workspace.brain(context).removeFile(id).toString() }
         AsyncFunction("workspaceGet") { path: String -> Workspace.get(context, path) }
         AsyncFunction("workspaceAdd") { path: String, json: String -> Workspace.add(context, path, json) }
         AsyncFunction("workspaceUpdate") { path: String, json: String -> Workspace.update(context, path, json) }

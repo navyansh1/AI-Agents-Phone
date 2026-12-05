@@ -27,7 +27,7 @@ object Workspace {
             .setProjectId(f.getString("projectId")).setApplicationId(f.getString("appId")).build(), "linekeeper")
     }
 
-    private fun base(c: Context): com.google.firebase.firestore.DocumentReference {
+    fun base(c: Context): com.google.firebase.firestore.DocumentReference {
         val a = app(c)
         val auth = FirebaseAuth.getInstance(a)
         val user = auth.currentUser ?: run {
@@ -92,4 +92,7 @@ object Workspace {
     fun delete(c: Context, path: String) {
         Tasks.await(base(c).collection(clean(path).substringBeforeLast('/')).document(path.substringAfterLast('/')).delete(), 30, TimeUnit.SECONDS)
     }
+
+    /** The on-phone "server" (assistant, knowledge base) for app screens. */
+    fun brain(c: Context) = OnPhone(base(c)) { Store.config(c) }
 }

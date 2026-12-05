@@ -106,15 +106,7 @@ export default function App() {
                   ? "Paused"
                   : "Set up your phone"}
           </Text>
-          <Text style={[ui.note, { textAlign: "center", marginTop: -6 }]}>
-            {status.callActive
-              ? "DialSonic is talking"
-              : status.service
-                ? "Answers calls for you"
-                : workspace
-                  ? "Calls ring as normal"
-                  : "Takes a few minutes"}
-          </Text>
+
           </Swap>
           {workspace ? (
             <Button
