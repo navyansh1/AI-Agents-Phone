@@ -8,6 +8,7 @@ import { Button, colors, InfoRow, ui, radius } from "../ui";
 import { api, needsUpdate, serverReady } from "../server";
 import { add, query, type Device } from "../workspace";
 import { isOnline } from "../../../../packages/core";
+import { playSound } from "../sound";
 
 // Excel/CSV → calling campaign. Finds the phone column, gives every other column to the AI
 // as context, fills {Column} placeholders in the task and spaces the calls out.
@@ -92,6 +93,7 @@ export default function Campaign() {
         });
       }
       toast(`${people.length} calls scheduled, ${spacing} min apart`);
+      playSound("sent");
       router.replace("/dashboard");
     } catch (e) {
       toast(e instanceof Error ? e.message : String(e));

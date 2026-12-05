@@ -204,7 +204,7 @@ export default function SettingsScreen() {
         </View>
       </Group>
 
-      <Group id="updates" section={section} label="Updates" icon="settings">
+      <Group id="updates" section={section} label="Updates" icon="device">
         <UpdateCard version={version} />
         <InfoRow label="Update ID" value={(Updates.updateId || "Bundled").slice(0, 8)} />
         <InfoRow label="Channel" value={Updates.channel || "Preview"} />
@@ -254,7 +254,7 @@ const titles: Record<string, string> = { access: "Phone access", features: "Call
 function Group({ id, section, label, icon, children }: { id: string; section?: string; label: string; icon: IconName; children: React.ReactNode }) {
   if (!section)
     return (
-      <Link href={{ pathname: "/settings", params: { section: id } }} asChild>
+      <Link href={{ pathname: "/section", params: { section: id } }} asChild>
         <Button label={label} icon={icon} leading />
       </Link>
     );

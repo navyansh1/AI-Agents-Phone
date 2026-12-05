@@ -7,6 +7,7 @@ import { ReachablePage } from "../components/ReachablePage";
 import { FeedbackSheet } from "../components/BottomSheet";
 import { PhoneInput } from "../components/PhoneInput";
 import { useToast } from "../components/Toast";
+import { playSound } from "../sound";
 
 // Three steps: audio helper ready → DialSonic calls you → you say whether it worked.
 // "Yes" records the two-way audio check the phone needs before it calls anyone else.
@@ -79,6 +80,7 @@ export default function TestCall() {
     try {
       await Agent.qualify(true, true);
       setPhase("passed");
+      playSound("passed");
     } catch (e) {
       setMessage(e instanceof Error ? e.message : String(e));
     } finally {

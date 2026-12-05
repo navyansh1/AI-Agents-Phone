@@ -84,7 +84,8 @@
           "imageWidth": 240
         }
       ],
-      "expo-sharing"
+      "expo-sharing",
+      "expo-audio"
     ],
     "runtimeVersion": {
       "policy": "fingerprint"

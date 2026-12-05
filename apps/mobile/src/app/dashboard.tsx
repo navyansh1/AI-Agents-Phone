@@ -36,6 +36,7 @@ import {
   type Device,
   type Task,
 } from "../workspace";
+import { playSound } from "../sound";
 
 const stamp = () => Date.now();
 
@@ -281,6 +282,7 @@ function Tasks({
       setTo("");
       setMission("");
       toast("Call queued.");
+      playSound("sent");
       onQueued();
     } catch (e) {
       toast(e instanceof Error ? e.message : String(e));

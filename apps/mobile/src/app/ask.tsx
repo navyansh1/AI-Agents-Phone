@@ -7,6 +7,7 @@ import { Screen } from "../components/Screen";
 import { BackArrow } from "../components/BackArrow";
 import { colors, ui, radius } from "../ui";
 import { api, needsUpdate, serverReady } from "../server";
+import { playSound } from "../sound";
 
 // Ask DialSonic: tell the phone what to do in plain words. The server agent finds places,
 // makes and schedules SIM calls, reads results, searches the web and keeps notes.
@@ -50,6 +51,7 @@ export default function Ask() {
     try {
       const r = await api<{ messages: Msg[] }>("/agent", { body: { text: said, location: await here() } });
       setMessages(r.messages);
+      playSound("reply");
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {

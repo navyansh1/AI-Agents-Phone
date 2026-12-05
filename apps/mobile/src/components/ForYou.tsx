@@ -5,6 +5,7 @@ import { colors, ui, radius } from "../ui";
 import { useToast } from "./Toast";
 import { add, plain, pretty, query, useLive, when, type Call, type Device } from "../workspace";
 import { isOnline, makeCommand } from "../../../../packages/core";
+import { playSound } from "../sound";
 
 // "For you": everything that needs the owner — callers who asked for a human, missed calls,
 // people who hung up early — plus the booking calendar and what DialSonic remembers.
@@ -69,13 +70,14 @@ export function ForYou({ calls, phone, onChanged }: { calls: Call[]; phone?: Dev
       });
       await done(c);
       toast(`DialSonic will call ${c.to}`);
+      playSound("sent");
     } catch (e) {
       toast(e instanceof Error ? e.message : String(e));
     }
   };
   const saveNote = async (id: string) => {
     await Agent.workspaceUpdate(`contacts/${id}`, JSON.stringify({ notes: editing[id], updatedAt: stamp() }))
-      .then(() => toast("Saved"))
+      .then(() => (toast("Saved"), playSound("saved")))
       .catch((e: Error) => toast(e.message));
     setEditing(({ [id]: _, ...rest }) => rest);
     void contacts.reload();
