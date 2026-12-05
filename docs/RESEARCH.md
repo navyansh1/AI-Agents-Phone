@@ -75,3 +75,13 @@ This prototype does not request contacts, SMS or accessibility access. It does n
 [TRAI's 2025 press release](https://cms.trai.gov.in/sites/default/files/2025-02/PR_No.11of2025.pdf) explains restrictions on commercial communication and designated resources. [TRAI's regulatory updates](https://www.trai.gov.in/) should be checked with the originating carrier before production use, including later amendments, sender registration, applicable 140/1600/other designated number series, consent and operator notification of autodialing/artificial voice.
 
 A personal ₹147 BSNL recharge makes a SIM usable for ordinary permitted calls; it does not establish a compliant promotional robocalling business. Use the current implementation for consented tests, reception and permitted personal tasks while arranging the appropriate commercial route.
+
+## Cost and model research (5 Dec 2026)
+
+- **Gemini Live** ≈ $3/M audio-in and $12/M audio-out tokens ≈ ₹1.3 per call minute at list price. It re-bills the whole context each turn and has no caching; silence on an open stream is billed. Mitigations in APK 7: context compression, on-phone VAD with `audioStreamEnd`, max call length, short knowledge base.
+- **Assembled cloud cascades** (speech-to-text → text model → text-to-speech) cost about $0.026–0.13/min (₹2.5–10) with ~700 ms latency; Sarvam (Indian languages) is about ₹1.5–3/min. None beats Gemini Live for Hindi/Tamil at similar latency.
+- **Open speech-to-speech** (NemotronLabs VoiceChat, PersonaPlex/Moshi, Sophon) needs data-centre GPUs and lacks Hindi/Tamil; LFM2.5-Audio 1.5B is phone-sized but English/Japanese only.
+- **On-device cascade** (Google on-device speech recognition and voice, Whisper/sherpa-onnx, Gemma 4 E2B at ~25–52 tok/s on flagships, Piper/Kokoro/Phonon TTS) is free per minute but weaker and more robotic; worth having as an offline fallback only.
+- **Rust/Go:** not needed. The audio path is native Kotlin with 20 ms frames, which matches Google's guidance; the latency is network + model.
+- **Public reachability:** Indian mobile SIMs sit behind CGNAT (no static IP). Options for the MCP connector on the phone: Cloudflare Tunnel (recommended), Tailscale Funnel (CLI needed; uncertain on Android), or a broadband static IP (₹2k–18k/yr) with port forwarding.
+

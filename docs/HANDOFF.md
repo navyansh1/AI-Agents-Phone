@@ -64,3 +64,28 @@ Repo: `/Users/navy/Desktop/AI-Phone-Agent` (GitHub `navyansh1/AI-Agents-Phone`, 
 - **Gemini Live billing** re-bills the whole context every turn and has no caching; keep the knowledge base short, use compression, cap call length.
 - **Firestore rules for subcollections** need explicit `match` blocks; `match /users/{uid}` covers only the user doc.
 - **Owner preferences:** no green except the ready tick (#4ade80); plum/cream/peach; one radius for boxes (16) and pills (999); short wording; settings folded; everything inside the app (it's for a YouTube video); search online for quirks before shipping.
+
+---
+
+# Update, 5 Dec 2026 night (third pass)
+
+## State
+- **Installed:** build 6 with OTAs up to "Settings pages, Skip silence switch" (from `main`).
+- **Building:** APK 7 on EAS (`aacb1a35-12a8-4cd0-a748-910bb3a632c8`) from `next-apk` @ `ca…` (on-phone version). Earlier APK 7 builds were cancelled on purpose. After it is installed: publish an OTA from `next-apk` (onboarding redesign `cb61c3e` is JS-only), then merge `next-apk` into `main` so OTAs target APK 7's runtime.
+- **Server work moved to the phone:** `apps/mobile/modules/phone-agent/.../OnPhone.kt` (skills, batch reports + owner call-back, Ask DialSonic assistant via `assistantAsk/History/Clear`, knowledge via `kbSavePrompt/kbAddFile/kbRemoveFile`, chores every 5 min). Cloud Run is now only needed for the MCP connector. Cloud Scheduler was never created and is no longer needed.
+- **Places key:** must be sent to the phone once via a `settings` command (`placesKey`, value in `config/mcp.local.json`); the phone stores it and deletes it from the command doc.
+
+## Added this pass
+- Motion everywhere (Reanimated, already in build 6): page entrances, status cross-fade, staggered rows, sliding tab highlight, count-ups, growing bars, animated chips, shimmer, typing dots, spring buttons with haptics, settings sections slide in.
+- Refero UI sounds via `expo-audio` (APK 7): sent, saved, connected, passed, reply, error. Sparse by design.
+- Dashboard: Online/Offline with green dot, date range (Today/7/30/All), stats "Calls made / received / Talked through / Didn't connect". Call detail: task clipped with Show more, transcript scrolls in its card with Copy.
+- Settings: sections are their own route (`/section?section=…`) so Back returns to Settings; new Advanced page (voice, call/summary AI, calls per day, hours); Call features includes Skip silence (sends `vad` to the phone).
+- Onboarding: 3 steps (Account · About you with language chips and "DialSonic answers my calls" · Phone access with "Do this later").
+- Home: one status line; green phone icon when ready, red when paused/offline.
+- Fonts: Anton (Impact-style, OFL) as `Display`; Allo for body.
+
+## More learnings
+- `react-native-reanimated` / `react-native-worklets` were autolinked into build 6 even though not declared; declaring them at the same versions did not change the fingerprint. Adding a new native package (e.g. `expo-audio`) does — keep those on `next-apk`.
+- Reanimated 4 + React Compiler lint: use `sharedValue.set(...)` in handlers; don't call `Date.now()` during render (module-level `stamp()` helper).
+- Pushing the same Expo Router route with new params reuses the screen (Back skipped it); use a separate route file for drill-in pages.
+- EAS free tier: Android builds take ~17–20 min after queueing.
