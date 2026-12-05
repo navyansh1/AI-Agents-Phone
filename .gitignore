@@ -16,3 +16,4 @@ artifacts/*.apk
 __pycache__/
 config/*.local.json
 apps/dashboard/public/firebase-config.json
+mcp/deploy/
