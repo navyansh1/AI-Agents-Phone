@@ -91,7 +91,7 @@ export default function App() {
         contentContainerStyle={[ui.page, { flexGrow: 1, paddingBottom: 28 }]}
       >
         {/* Status and the agent button centre in the space above; Dashboard and Settings sit low for the thumb. */}
-        <View style={{ flex: 1, justifyContent: "center", gap: 20, paddingBottom: 56 }}>
+        <View style={{ flex: 1, justifyContent: "center", gap: 20, paddingBottom: 120 }}>
         {isDevicePreview && (
           <Text style={ui.note}>Preview · calls disabled</Text>
         )}
