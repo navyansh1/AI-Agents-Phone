@@ -108,6 +108,7 @@ class OnPhone(private val context: android.content.Context, private val base: Do
         decl("schedule_call", "Have the phone call one number later, e.g. a reminder or follow-up. Use queue_calls for calls that should start now.",
             mapOf("number" to prop("STRING", "Phone number"), "mission" to prop("STRING", "What to say or achieve"), "in_minutes" to prop("NUMBER", "Minutes from now, 1-10080")), listOf("number", "mission", "in_minutes")),
         decl("lookup_contact", "Find matching names and phone numbers in the owner's Android contacts. Ask which person or number when ambiguous. Never guess.", mapOf("name" to prop("STRING","Name as spoken")), listOf("name")),
+        decl("reschedule_call", "Move a pending calling task after the owner confirms the new time. Use task_status for its ID.", mapOf("id" to prop("STRING","Pending task ID"),"in_minutes" to prop("NUMBER","Minutes from now")), listOf("id","in_minutes")),
         decl("task_status", "Find queued and attempted calls by destination number, newest first.", mapOf("number" to prop("STRING","Destination")), listOf("number")),
         decl("find_businesses", "Search Google Maps for businesses with phone numbers near the owner or in a named area, e.g. 'car battery shop'.",
             mapOf("query" to prop("STRING", "What to look for"), "near" to prop("STRING", "Optional area or city"), "limit" to prop("NUMBER", "1-10, default 5")), listOf("query")),
@@ -167,7 +168,7 @@ class OnPhone(private val context: android.content.Context, private val base: Do
                 require(hour in config.optInt("startHour",9) until config.optInt("endHour",20)) { "Outside calling hours. Offer another time." }
                 val mission = if (callback) args.optString("note").ifBlank { "Return the requested call" } else args.optString("mission")
                 require(mission.isNotBlank()) { "Missing call purpose" }
-                val id = command(ctx.deviceId, to, mission, mapOf("notBefore" to due, "expiresAt" to due + 15 * 60_000, "source" to ctx.source))
+                val id = command(ctx.deviceId, to, mission, mapOf("notBefore" to due, "expiresAt" to due + 15 * 60_000, "source" to if (callback) "callback" else ctx.source))
                 JSONObject().put("scheduled", true).put("id", id)
             }
             "lookup_contact" -> {
@@ -184,6 +185,21 @@ class OnPhone(private val context: android.content.Context, private val base: Do
                     }
                 } ?: error("Phone book unavailable")
                 if (matches.length() > 10) JSONObject().put("clarify","Ask for a more specific name") else JSONObject().put("matches",matches)
+            }
+            "reschedule_call" -> {
+                val due = System.currentTimeMillis() + args.getInt("in_minutes").also { require(it in 1..10080) } * 60000L
+                val hour = Calendar.getInstance().apply { timeInMillis = due }.get(Calendar.HOUR_OF_DAY)
+                require(hour in cfg().optInt("startHour",9) until cfg().optInt("endHour",20)) { "Outside configured calling hours" }
+                val old = col("commands").document(args.getString("id"))
+                val replacement = col("commands").document()
+                await(base.firestore.runTransaction { tx ->
+                    val record = tx.get(old)
+                    require(record.getString("status") == "pending" && record.getString("type") == "call" && record.getString("deviceId") == ctx.deviceId) { "Task is no longer pending on this phone" }
+                    tx.update(old, "status", "rescheduled")
+                    tx.set(replacement, record.data.orEmpty() + mapOf("createdAt" to System.currentTimeMillis(), "notBefore" to due, "expiresAt" to due + 900000L))
+                    replacement.id
+                })
+                JSONObject().put("scheduled",true).put("id",replacement.id)
             }
             "task_status" -> {
                 val number = e164(args.optString("number")) ?: error("Invalid number")
