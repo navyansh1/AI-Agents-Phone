@@ -89,3 +89,34 @@ Repo: `/Users/navy/Desktop/AI-Phone-Agent` (GitHub `navyansh1/AI-Agents-Phone`, 
 - Reanimated 4 + React Compiler lint: use `sharedValue.set(...)` in handlers; don't call `Date.now()` during render (module-level `stamp()` helper).
 - Pushing the same Expo Router route with new params reuses the screen (Back skipped it); use a separate route file for drill-in pages.
 - EAS free tier: Android builds take ~17–20 min after queueing.
+
+---
+
+# Update, 5 Dec 2026 late night (fourth pass)
+
+## State
+- **Installed:** APK 7 (build 7, runtime `ff868585…`) with OTAs up to "Centre home status" from `main`. Agent running, Places key on the phone, owner name set to **Navyansh** (settings command `businessName`).
+- **Building:** APK 8 (EAS `1317b97f-e429-4bed-90a7-d376eb596b13`) from `next-apk` with the call-drop fix, Gemini session resumption, SMS skill. After install: `adb install -r`, start the agent, publish an OTA from `next-apk`/`main` (the toast and home tweaks are on `main`), then merge `next-apk` → `main` again.
+
+## Call cut at 38 s (fixed in APK 8)
+- Symptom: owner call ended with `Read timed out` while the owner gave a long instruction.
+- Cause: `ShellAudio` (helper) sets `soTimeout = 15000` and ends a session after 15 s without client writes. While the AI listens nothing is played, and the keep-alive ran from `tick()` on the main loop and did not reach it. The helper's own error text ("Read timed out") is forwarded and `Bridge` failed the call.
+- Fix: `Bridge` runs a keep-alive thread every 3 s; `AgentService.startBridge` reconnects the audio session (up to 3 times) instead of failing; playback always uses the current bridge.
+
+## Other APK 8 hardening
+- Gemini Live session resumption (`sessionResumption` handle; reconnect on `goAway`, unexpected close or failure after the greeting; 3 tries, 1.5 s delay; credit/key/quota errors still end the call).
+- `queue_calls` ignores an identical batch within 3 minutes (Gemini can repeat interrupted tool calls).
+- Owner calls may last 15 minutes; others use `maxCallSeconds` (default 300).
+- `send_sms` skill (`Sms.kt`): owner/assistant can text anyone; other callers only themselves. Owner script offers to text lists or call back.
+
+## UI since APK 7 (OTA)
+- Home: wordmark at top, big green/red phone icon, `AgentToggle` (pause/play pill with breathing ring), Dashboard/Settings pinned low, Ask DialSonic moved to Settings → Knowledge & AI apps.
+- Refero-style top toasts with sound and haptics (`Toast.tsx`; a toast can carry a specific sound).
+- Icons re-rendered at 384 px from Kubai vectors with headless Chrome (ImageMagick drops arc strokes).
+- Custom daily spend cap; snappier dashboard tabs; settings sections fade.
+
+## Research notes (for multi-line / production)
+- One SIM = one call at a time. Feature phones can only forward incoming calls (`**61*` / `**21*`) to the master phone.
+- Extra lines: cheap Samsung phones running DialSonic (A07/M07 4G about ₹11–13k new in Dec 2026; used A-series ₹5–8k). Budget models use MediaTek — verify the test call on one unit before buying more.
+- Many simultaneous calls on one number: cloud telephony (Plivo ~₹0.38/min, Twilio ~$0.046/min, Exotel on request) bridged to Gemini Live on a server.
+- OTP: DLT registration (~₹5,900 one-time) + SMS at ₹0.10–0.25 (MSG91/Plivo).

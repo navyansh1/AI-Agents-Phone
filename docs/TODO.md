@@ -4,10 +4,11 @@ Updated 5 December 2026 (evening). Checked = done and observed; unchecked = stil
 
 ## In flight
 
-- [ ] **APK 7** (EAS build `aacb1a35`): install with `adb install -r` (keeps data), start the agent, then publish the onboarding/Advanced OTA from `next-apk`, merge `next-apk` → `main`.
-- [ ] Send the Places key to the phone (settings command `placesKey`; the phone stores it and scrubs it from the command record).
+- [x] APK 7 installed (data kept), agent started, Places key sent, owner name set to Navyansh.
+- [ ] **APK 8** (EAS `1317b97f`): call-drop fix, session resumption, SMS skill. Install, start agent, republish OTA, merge `next-apk` → `main`.
+- [ ] Re-test owner mode on a real call ("find 3 flower shops near me… call me back") after APK 8.
 - [ ] On-device check of APK 7: call screen and silent/dark handling, owner mode ("find 5 car battery shops… call me back"), batch report call-back, Skip silence, sounds, motion, knowledge-file upload, campaign import, Ask DialSonic.
-- [ ] Decide whether to hide the Ask DialSonic chat (owner prefers calling the master number).
+- [x] Ask DialSonic moved off home into Settings → Knowledge & AI apps.
 
 ## Next APK (8)
 

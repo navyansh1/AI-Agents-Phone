@@ -49,7 +49,7 @@ Claude / ChatGPT ─ MCP relay (Cloud Run) ─ Firestore      (only remaining se
 
 ## Status (5 December 2026)
 
-- **Build 6 installed.** APK 7 is building on EAS with:
+- **APK 7 installed; APK 8 building** (fix for calls dropping while the caller talks, Gemini session resumption, SMS skill). APK 7 added:
   - owner mode, on-phone skills, reports, assistant and chores;
   - voice detection and the new call screen;
   - app-managed ringing, sounds and motion.
