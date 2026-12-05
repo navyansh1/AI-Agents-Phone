@@ -1,3 +1,4 @@
+
 Linekeeper app icon: image-generation prompt (paste into ChatGPT)
 
 Current interim icon in the APK (no AI prompt was used): the existing Linekeeper

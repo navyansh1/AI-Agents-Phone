@@ -69,6 +69,18 @@
             "extraMavenRepos": ["https://jitpack.io"]
           }
         }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#241e28",
+          "image": "./assets/android-icon-foreground.png",
+          "imageWidth": 200,
+          "dark": {
+            "backgroundColor": "#241e28",
+            "image": "./assets/android-icon-foreground.png"
+          }
+        }
       ]
     ],
     "runtimeVersion": {
