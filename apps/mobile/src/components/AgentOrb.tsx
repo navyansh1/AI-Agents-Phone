@@ -7,6 +7,7 @@ import { useReducedMotion } from "../useReducedMotion";
 // Home status. Ready: a slow, soft glow (standing by, not on a call). On a call: rings ripple
 // outward and the phone icon shows. Paused: dim and still.
 const SIZE = 92;
+const GREEN = "#7fd18b";
 export function AgentOrb({ state }: { state: "off" | "on" | "call" }) {
   const reduced = useReducedMotion();
   const [rings] = useState(() => [0, 1, 2].map(() => new Animated.Value(0)));
@@ -38,6 +39,15 @@ export function AgentOrb({ state }: { state: "off" | "on" | "call" }) {
     };
   }, [state, reduced, rings, breath]);
   const on = state !== "off";
+  // Standing by or paused: just the tick, no orb, so nothing looks like a call in progress.
+  if (state !== "call")
+    return (
+      <View style={s.still} accessible={false}>
+        <Animated.View style={state === "on" && { opacity: breath.interpolate({ inputRange: [0, 1], outputRange: [0.75, 1] }) }}>
+          <AppIcon name="shield" size={56} tintColor={on ? GREEN : colors.muted} />
+        </Animated.View>
+      </View>
+    );
   return (
     <View style={s.wrap} accessible={false}>
       {state === "call" &&
@@ -54,19 +64,15 @@ export function AgentOrb({ state }: { state: "off" | "on" | "call" }) {
           />
         ))}
       <Animated.View
-        style={[
-          s.orb,
-          !on && s.off,
-          on && { transform: [{ scale: breath.interpolate({ inputRange: [0, 1], outputRange: [1, state === "call" ? 1.06 : 1.03] }) }] },
-          state === "on" && { opacity: breath.interpolate({ inputRange: [0, 1], outputRange: [0.82, 1] }) },
-        ]}
+        style={[s.orb, { transform: [{ scale: breath.interpolate({ inputRange: [0, 1], outputRange: [1, 1.06] }) }] }]}
       >
-        <AppIcon name={state === "call" ? "phone" : "shield"} size={38} tintColor={on ? colors.background : colors.muted} />
+        <AppIcon name="phone" size={38} tintColor={colors.background} />
       </Animated.View>
     </View>
   );
 }
 const s = StyleSheet.create({
+  still: { height: 76, alignItems: "center", justifyContent: "center", alignSelf: "center" },
   wrap: { width: SIZE * 2.3, height: SIZE * 2.3, alignItems: "center", justifyContent: "center", alignSelf: "center" },
   ring: {
     position: "absolute",
@@ -86,12 +92,5 @@ const s = StyleSheet.create({
     backgroundColor: colors.accent,
     backgroundImage: "linear-gradient(135deg, #f6d5a3 0%, #e5b09a 55%, #cfabc8 100%)",
     boxShadow: "0 0 36px 4px #f3d6b055",
-  },
-  off: {
-    backgroundColor: "#332734",
-    backgroundImage: "none",
-    borderWidth: 0.75,
-    borderColor: "#bdaab9",
-    boxShadow: "none",
   },
 });

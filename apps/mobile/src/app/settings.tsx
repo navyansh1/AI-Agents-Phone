@@ -149,10 +149,15 @@ export default function SettingsScreen() {
         <Text style={ui.note}>Preview · device controls disabled</Text>
       )}
 
-      <Group label={pending.length ? `Phone access · ${pending.length} needed` : "Phone access · all set"} icon="shield" startOpen={pending.length > 0}>
+      <Group label={pending.length ? `Phone access · ${pending.length} needed` : "Phone access · all set"} icon="shield">
         {items.map((item) =>
           item.ok ? (
-            <InfoRow key={item.label} label={item.label} value={item.value} />
+            <View key={item.label} style={ui.infoRow}>
+              <Text style={ui.body}>{item.label}</Text>
+              <Text accessibilityLabel="Done" style={{ color: colors.accent, fontSize: 18, fontFamily: "Allo-Bold" }}>
+                ✓
+              </Text>
+            </View>
           ) : (
             <View key={item.label} style={ui.accessRow}>
               <View style={{ flex: 1, gap: 2 }}>
