@@ -1570,3 +1570,9 @@ tbody tr:hover {
 .drawer .summary p, .drawer .turn p { color: #faf5f0; }
 .drawer .count { background: #493a4b; color: #f4e8ef; }
 .drawer .turn { padding: 14px 0; background: transparent; }
+
+.sms-message summary { cursor: pointer; color: #f3d6b0; overflow-wrap: anywhere; }
+.sms-body { white-space: pre-wrap; overflow-wrap: anywhere; }
+.sms-message .sms-body { margin-top: .75rem; }
+.sms-close, .sms-message[open] .sms-preview { display: none; }
+.sms-message[open] .sms-close { display: inline; }

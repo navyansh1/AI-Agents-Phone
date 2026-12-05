@@ -67,6 +67,15 @@ const time = (n: number) =>
 const date = (n: number) =>
   new Date(n).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
 const duration = (s = 0) => `${Math.floor(s / 60)}m ${s % 60}s`;
+function SmsBody({ body = "" }: { body?: string }) {
+  const preview = body.replace(/\s+/g, " ").trim();
+  if (preview.length <= 80 && !body.includes("\n")) return <span className="sms-body">{body}</span>;
+  return <details className="sms-message">
+    <summary><span className="sms-preview">{preview.length > 80 ? preview.slice(0, 77).trimEnd() + "…" : preview}</span><span className="sms-close">Hide full message</span></summary>
+    <div className="sms-body">{body}</div>
+  </details>;
+}
+
 function App() {
   const [user, setUser] = useState<User | null>(null),
     [demo, setDemo] = useState(false),
@@ -551,10 +560,10 @@ function App() {
           )}
           {tab === "SMS" && <section className="panel">
             <h2>Incoming replies</h2>
-            {replies.length ? <table><thead><tr><th>Sender</th><th>Message</th><th>Received</th></tr></thead><tbody>{replies.map(reply => <tr key={reply.id}><td>{reply.sender}</td><td>{reply.body}</td><td>{date(reply.createdAt)} · {time(reply.createdAt)}</td></tr>)}</tbody></table> : <p>No personal SMS replies synced.</p>}
+            {replies.length ? <table><thead><tr><th>Sender</th><th>Message</th><th>Received</th></tr></thead><tbody>{replies.map(reply => <tr key={reply.id}><td>{reply.sender}</td><td><SmsBody body={reply.body} /></td><td>{date(reply.createdAt)} · {time(reply.createdAt)}</td></tr>)}</tbody></table> : <p>No personal SMS replies synced.</p>}
             <h2>Outgoing messages</h2>
             {calls.some(c => c.direction === "sms") ? <div style={{overflowX: "auto"}}><table><thead><tr><th>Recipient</th><th>Message</th><th>Time</th><th>Status</th></tr></thead><tbody>
-              {calls.filter(c => c.direction === "sms").map(c => <tr key={c.id}><td>{c.to}</td><td style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{c.summary}</td><td>{date(c.createdAt)} · {time(c.createdAt)}</td><td>{c.status === "failed" ? "Failed" : "Submitted · delivery unconfirmed"}</td></tr>)}
+              {calls.filter(c => c.direction === "sms").map(c => <tr key={c.id}><td>{c.to}</td><td><SmsBody body={c.summary} /></td><td>{date(c.createdAt)} · {time(c.createdAt)}</td><td>{c.status === "failed" ? "Failed" : "Submitted · delivery unconfirmed"}</td></tr>)}
             </tbody></table></div> : <p>No outgoing messages in recent activity.</p>}
           </section>}
           {tab === "Calls" && (
