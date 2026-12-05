@@ -54,7 +54,8 @@ function FloatingHeader({ step }: { step: number }) {
           ],
         }}
       >
-        <View style={{ alignItems: "center", gap: 12, padding: 8 }}>
+        {/* Explicit width: without it the column shrinks to the dots and clips the wordmark. */}
+        <View style={{ width: 240, alignItems: "center", gap: 12, padding: 8 }}>
           <Wordmark />
           <SetupProgress step={step} />
         </View>

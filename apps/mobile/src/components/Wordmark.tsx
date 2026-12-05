@@ -4,6 +4,7 @@ export function Wordmark() {
   return (
     <Text
       accessibilityLabel="DialSonic"
+      numberOfLines={1}
       style={{
         color: colors.text,
         fontFamily: "Allo-Bold",
