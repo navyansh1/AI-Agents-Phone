@@ -9,7 +9,7 @@ import {
   Text,
   View,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { Screen } from "./src/components/Screen";
 import { Agent, isDevicePreview, runtimePermissions } from "./src/agent";
 import { Button, Disclosure, colors, InfoRow, Reveal, ui } from "./src/ui";
 import { Wordmark } from "./src/components/Wordmark";
@@ -69,7 +69,7 @@ export default function App() {
     }
   };
   return (
-    <SafeAreaView style={{ flex: 1 }} edges={["top", "bottom"]}>
+    <Screen>
       <ScrollView contentContainerStyle={[ui.page, ui.centered]}>
         <View style={s.header}>
           <View style={s.brand}>
@@ -178,7 +178,7 @@ export default function App() {
         </View>
       </ScrollView>
       <FeedbackSheet message={message} onClose={() => setMessage("")} />
-    </SafeAreaView>
+    </Screen>
   );
 }
 const s = StyleSheet.create({

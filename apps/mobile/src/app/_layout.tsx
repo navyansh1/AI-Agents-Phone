@@ -7,6 +7,7 @@ import { useReducedMotion } from "../useReducedMotion";
 import { HazeBackground } from "../components/HazeBackground";
 import { FirstLaunch } from "../components/FirstLaunch";
 import { ToastProvider } from "../components/Toast";
+import { KeyboardProvider } from "react-native-keyboard-controller";
 export default function RootLayout() {
   const [loaded, error] = useFonts({
     Allo: require("../../assets/fonts/Allo-Rounded-Regular.ttf"),
@@ -25,40 +26,42 @@ export default function RootLayout() {
           <ActivityIndicator color={colors.accent} />
         </View>
       ) : (
-        <ToastProvider>
-          {!!error && (
-            <Text style={{ color: colors.muted, padding: 10 }}>
-              Font unavailable. Using system type.
-            </Text>
-          )}
-          <Stack
-            screenOptions={{
-              contentStyle: { backgroundColor: "transparent" },
-              headerStyle: { backgroundColor: colors.background },
-              headerTintColor: colors.text,
-              headerTitleStyle: { fontFamily: "Allo-SemiBold" },
-              animation: reduced ? "none" : "fade",
-            }}
-          >
-            <Stack.Screen name="index" options={{ headerShown: false }} />
-            <Stack.Screen
-              name="setup"
-              options={{
-                headerShown: false,
-                animation: "none",
-                gestureEnabled: false,
+        <KeyboardProvider>
+          <ToastProvider>
+            {!!error && (
+              <Text style={{ color: colors.muted, padding: 10 }}>
+                Font unavailable. Using system type.
+              </Text>
+            )}
+            <Stack
+              screenOptions={{
+                contentStyle: { backgroundColor: "transparent" },
+                headerStyle: { backgroundColor: colors.background },
+                headerTintColor: colors.text,
+                headerTitleStyle: { fontFamily: "Allo-SemiBold" },
+                animation: reduced ? "none" : "fade",
               }}
-            />
-            <Stack.Screen
-              name="qualification"
-              options={{ headerShown: false }}
-            />
-            <Stack.Screen name="settings" options={{ headerShown: false }} />
-            <Stack.Screen name="legal" options={{ headerShown: false }} />
-            <Stack.Screen name="dashboard" options={{ headerShown: false }} />
-          </Stack>
-          <FirstLaunch />
-        </ToastProvider>
+            >
+              <Stack.Screen name="index" options={{ headerShown: false }} />
+              <Stack.Screen
+                name="setup"
+                options={{
+                  headerShown: false,
+                  animation: "none",
+                  gestureEnabled: false,
+                }}
+              />
+              <Stack.Screen
+                name="qualification"
+                options={{ headerShown: false }}
+              />
+              <Stack.Screen name="settings" options={{ headerShown: false }} />
+              <Stack.Screen name="legal" options={{ headerShown: false }} />
+              <Stack.Screen name="dashboard" options={{ headerShown: false }} />
+            </Stack>
+            <FirstLaunch />
+          </ToastProvider>
+        </KeyboardProvider>
       )}
     </View>
   );

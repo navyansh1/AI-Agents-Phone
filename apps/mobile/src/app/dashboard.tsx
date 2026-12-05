@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { router, useLocalSearchParams } from "expo-router";
 import { ActivityIndicator, Text, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { Screen } from "../components/Screen";
 import { WebView } from "react-native-webview";
 import portal from "../../../../config/portal.json";
 import { colors, ui } from "../ui";
@@ -12,7 +12,7 @@ export default function DashboardScreen() {
   const [loading, setLoading] = useState(true);
   const { section } = useLocalSearchParams<{ section?: string }>();
   return (
-    <SafeAreaView edges={["top", "bottom"]} style={{ flex: 1 }}>
+    <Screen>
       <View
         style={{ height: 64, justifyContent: "center", alignItems: "center" }}
       >
@@ -44,6 +44,6 @@ export default function DashboardScreen() {
           <ActivityIndicator color={colors.accent} />
         </View>
       )}
-    </SafeAreaView>
+    </Screen>
   );
 }

@@ -1,7 +1,9 @@
-import React from "react";
+import React, { useRef } from "react";
+import { BlurTargetView, BlurView } from "expo-blur";
 import { Stack, router, usePathname } from "expo-router";
-import { Animated, KeyboardAvoidingView, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { Animated, View } from "react-native";
+import { KeyboardAvoidingView } from "react-native-keyboard-controller";
+import { Screen } from "../../components/Screen";
 import { SetupProvider } from "../../setup";
 import { SetupProgress } from "../../components/SetupProgress";
 import { Wordmark } from "../../components/Wordmark";
@@ -15,7 +17,8 @@ import {
 // Wordmark and dots float above the page; content scrolls beneath and they fade away.
 function FloatingHeader({ step }: { step: number }) {
   const scrollY = useSetupScroll();
-  const fade = { inputRange: [0, 70], extrapolate: "clamp" as const };
+  const fade = { inputRange: [20, 80], extrapolate: "clamp" as const };
+  const target = useRef<React.ComponentRef<typeof View>>(null);
   return (
     <View
       pointerEvents="box-none"
@@ -39,8 +42,6 @@ function FloatingHeader({ step }: { step: number }) {
       <Animated.View
         pointerEvents="none"
         style={{
-          alignItems: "center",
-          gap: 12,
           opacity: scrollY.interpolate({ ...fade, outputRange: [1, 0] }),
           transform: [
             {
@@ -49,12 +50,38 @@ function FloatingHeader({ step }: { step: number }) {
                 outputRange: [0, -14],
               }),
             },
-            { scale: scrollY.interpolate({ ...fade, outputRange: [1, 0.92] }) },
+            {
+              scale: scrollY.interpolate({ ...fade, outputRange: [1, 0.92] }),
+            },
           ],
         }}
       >
-        <Wordmark />
-        <SetupProgress step={step} />
+        <BlurTargetView
+          ref={target}
+          style={{ alignItems: "center", gap: 12, padding: 8 }}
+        >
+          <Wordmark />
+          <SetupProgress step={step} />
+        </BlurTargetView>
+        {/* Blur rises first, then the whole header fades: it blurs away rather than just vanishing. */}
+        <Animated.View
+          style={{
+            position: "absolute",
+            inset: 0,
+            opacity: scrollY.interpolate({
+              inputRange: [0, 45],
+              outputRange: [0, 1],
+              extrapolate: "clamp",
+            }),
+          }}
+        >
+          <BlurView
+            blurTarget={target}
+            blurMethod="dimezisBlurViewSdk31Plus"
+            intensity={40}
+            style={{ flex: 1 }}
+          />
+        </Animated.View>
       </Animated.View>
     </View>
   );
@@ -72,7 +99,7 @@ export default function SetupLayout() {
     <SetupProvider>
       <SetupScrollProvider>
         <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
-          <SafeAreaView style={{ flex: 1 }} edges={["top", "bottom"]}>
+          <Screen>
             <FloatingHeader step={step} />
             <Stack
               screenOptions={{
@@ -82,7 +109,7 @@ export default function SetupLayout() {
                 contentStyle: { backgroundColor: "transparent" },
               }}
             />
-          </SafeAreaView>
+          </Screen>
         </KeyboardAvoidingView>
       </SetupScrollProvider>
     </SetupProvider>

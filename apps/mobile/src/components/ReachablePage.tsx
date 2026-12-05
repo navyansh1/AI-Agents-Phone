@@ -1,7 +1,8 @@
 import React from "react";
 import { router } from "expo-router";
-import { KeyboardAvoidingView, Text, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { Text, View } from "react-native";
+import { KeyboardAvoidingView } from "react-native-keyboard-controller";
+import { Screen } from "./Screen";
 import { ui } from "../ui";
 import { BackArrow } from "./BackArrow";
 import { FocusScrollView } from "./FocusScrollView";
@@ -14,7 +15,7 @@ export function ReachablePage({
 }) {
   return (
     <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
-      <SafeAreaView edges={["top", "bottom"]} style={{ flex: 1 }}>
+      <Screen>
         <View
           style={{ height: 64, justifyContent: "center", alignItems: "center" }}
         >
@@ -29,7 +30,7 @@ export function ReachablePage({
         >
           {children}
         </FocusScrollView>
-      </SafeAreaView>
+      </Screen>
     </KeyboardAvoidingView>
   );
 }
