@@ -8,7 +8,10 @@ import {
 
 // Measure in window coordinates: nested setup headers and modal sheets do not
 // share the keyboard's origin. Re-check after IME and viewport layout settle.
-export function FocusScrollView(props: ScrollViewProps) {
+export function FocusScrollView({
+  topInset = 0,
+  ...props
+}: ScrollViewProps & { topInset?: number }) {
   const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const offset = useRef(0);
   const frame = useRef<number | null>(null);
@@ -24,8 +27,8 @@ export function FocusScrollView(props: ScrollViewProps) {
         const delta =
           y + inputHeight > bottom
             ? y + inputHeight - bottom
-            : y < top + 12
-              ? y - top - 12
+            : y < top + topInset + 12
+              ? y - top - topInset - 12
               : 0;
         if (Math.abs(delta) > 2)
           viewport.scrollTo({
@@ -34,7 +37,7 @@ export function FocusScrollView(props: ScrollViewProps) {
           });
       });
     });
-  }, []);
+  }, [topInset]);
   const schedule = useCallback(() => {
     if (frame.current !== null) cancelAnimationFrame(frame.current);
     frame.current = requestAnimationFrame(() => {
@@ -68,7 +71,7 @@ export function FocusScrollView(props: ScrollViewProps) {
         props.contentContainerStyle,
         typing && {
           justifyContent: "flex-start",
-          paddingTop: 12,
+          paddingTop: topInset + 12,
           paddingBottom: 24,
         },
       ]}

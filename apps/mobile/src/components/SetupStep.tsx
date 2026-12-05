@@ -18,6 +18,7 @@ import { AppIcon, type IconName } from "./AppIcon";
 import { useReducedMotion } from "../useReducedMotion";
 import { BottomSheet, FeedbackSheet } from "./BottomSheet";
 import { FocusScrollView } from "./FocusScrollView";
+import { SETUP_HEADER_HEIGHT, useSetupScroll } from "./SetupScroll";
 const routes = [
   "/setup",
   "/setup/receptionist",
@@ -41,10 +42,12 @@ export function SetupStep({ step }: { step: number }) {
     error,
   } = useSetup();
   const [opacity] = useState(() => new Animated.Value(0));
+  const scrollY = useSetupScroll();
   const reduced = useReducedMotion();
   useFocusEffect(
     useCallback(() => {
       opacity.setValue(reduced ? 1 : 0);
+      scrollY.setValue(0);
       const entry = Animated.timing(opacity, {
         toValue: 1,
         duration: reduced ? 0 : 360,
@@ -52,7 +55,7 @@ export function SetupStep({ step }: { step: number }) {
       });
       entry.start();
       return () => entry.stop();
-    }, [opacity, reduced]),
+    }, [opacity, reduced, scrollY]),
   );
   const [message, setMessage] = useState(""),
     [busy, setBusy] = useState(false),
@@ -198,7 +201,15 @@ export function SetupStep({ step }: { step: number }) {
       <Animated.View style={{ flex: 1, opacity }}>
         <FocusScrollView
           keyboardShouldPersistTaps="handled"
-          contentContainerStyle={[ui.page, ui.centered]}
+          topInset={SETUP_HEADER_HEIGHT}
+          onScroll={(event) =>
+            scrollY.setValue(event.nativeEvent.contentOffset.y)
+          }
+          contentContainerStyle={[
+            ui.page,
+            ui.centered,
+            { paddingTop: SETUP_HEADER_HEIGHT },
+          ]}
         >
           <View style={ui.section}>
             <View style={{ alignItems: "center", gap: 8 }}>
