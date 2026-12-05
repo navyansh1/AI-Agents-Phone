@@ -18,6 +18,7 @@ import { AppIcon, type IconName } from "./AppIcon";
 import { useReducedMotion } from "../useReducedMotion";
 import { BottomSheet, FeedbackSheet } from "./BottomSheet";
 import { FocusScrollView } from "./FocusScrollView";
+import { PhoneInput, normaliseList } from "./PhoneInput";
 import { SETUP_HEADER_HEIGHT, useSetupScroll } from "./SetupScroll";
 import { pricingNote } from "../pricing";
 const routes = [
@@ -118,15 +119,9 @@ export function SetupStep({ step }: { step: number }) {
         if (step === 2) {
           if (Number(form.startHour) >= Number(form.endHour))
             throw new Error("End time must be after start time.");
-          if (
-            form.allowlist
-              .split(",")
-              .filter((value) => value.trim())
-              .some((value) => !/^\+[1-9][0-9]{7,14}$/.test(value.trim()))
-          )
-            throw new Error(
-              "Use full numbers such as +919884116525, without spaces.",
-            );
+          // Validates now (friendly error); save() stores the +91-normalised lists.
+          normaliseList(form.allowlist);
+          normaliseList(form.answerOnly);
           await save();
         }
       }
@@ -313,14 +308,17 @@ export function SetupStep({ step }: { step: number }) {
                 <>
                   {field("allowlist", "Allowed numbers", {
                     multiline: true,
-                    placeholder: "+919884116525",
+                    placeholder: "9884116525, 9876543210",
                   })}
                   <Text style={ui.note}>
-                    Comma-separated · blank blocks outgoing calls
+                    10-digit numbers get +91 · comma-separated · blank blocks
+                    outgoing calls
                   </Text>
-                  {field("humanNumber", "Your number for handoffs", {
-                    placeholder: "+91…",
-                  })}
+                  <PhoneInput
+                    label="Your number for handoffs"
+                    value={form.humanNumber}
+                    onChange={(v) => set("humanNumber", v)}
+                  />
                   {select(
                     "dailyLimit",
                     "Daily limit",
