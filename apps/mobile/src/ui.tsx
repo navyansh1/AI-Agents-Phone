@@ -27,6 +27,7 @@ export function Button({
   primary = false,
   danger = false,
   icon,
+  leading = false,
 }: {
   label: string;
   onPress?: () => void;
@@ -34,6 +35,8 @@ export function Button({
   primary?: boolean;
   danger?: boolean;
   icon?: IconName;
+  /** Left-aligns icon and label so stacked buttons share one icon column. */
+  leading?: boolean;
 }) {
   return (
     <Pressable
@@ -47,9 +50,10 @@ export function Button({
         danger && ui.dangerButton,
         disabled && { opacity: 0.4 },
         pressed && !disabled && { opacity: 0.85, transform: [{ scale: 0.98 }] },
+        leading && { alignItems: "stretch" },
       ]}
     >
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+      <View style={[ui.buttonRow, leading && ui.leadingRow]}>
         {icon && (
           <AppIcon
             name={icon}
@@ -60,6 +64,7 @@ export function Button({
         <Text
           style={[
             ui.buttonText,
+            leading && { textAlign: "left" },
             primary && { color: colors.background },
             danger && { color: colors.danger },
           ]}
@@ -109,10 +114,13 @@ export function Disclosure({
   label,
   expanded,
   onPress,
+  icon,
 }: {
   label: string;
   expanded: boolean;
   onPress: () => void;
+  /** With an icon, the row left-aligns to match leading buttons. */
+  icon?: IconName;
 }) {
   const reduced = useReducedMotion();
   return (
@@ -132,7 +140,14 @@ export function Disclosure({
         { borderRadius: 14, opacity: pressed ? 0.8 : 1 },
       ]}
     >
-      <Text style={ui.buttonText}>{label}</Text>
+      {icon ? (
+        <View style={[ui.buttonRow, ui.leadingRow]}>
+          <AppIcon name={icon} size={28} />
+          <Text style={[ui.buttonText, { textAlign: "left" }]}>{label}</Text>
+        </View>
+      ) : (
+        <Text style={ui.buttonText}>{label}</Text>
+      )}
       <View style={{ position: "absolute", right: 16 }}>
         <Chevron expanded={expanded} />
       </View>
@@ -249,6 +264,8 @@ export const ui = StyleSheet.create({
       "linear-gradient(115deg, #f6d5a3 0%, #e5b09a 55%, #cfabc8 100%)",
   },
   dangerButton: { borderColor: "#68463e" },
+  buttonRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+  leadingRow: { alignSelf: "stretch", justifyContent: "flex-start", gap: 12 },
   buttonText: {
     color: colors.text,
     fontSize: 14,

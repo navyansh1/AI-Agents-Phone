@@ -122,6 +122,7 @@ export default function App() {
         <View style={ui.section}>
           <Disclosure
             label="Phone details"
+            icon="device"
             expanded={phoneDetails}
             onPress={() => setPhoneDetails(!phoneDetails)}
           />
@@ -160,20 +161,22 @@ export default function App() {
                     ? "Finish phone access"
                     : "Phone setup"
                 }
-                icon="settings"
+                icon="workspace"
+                leading
               />
             </Link>
           )}
           <Link href="/qualification" asChild>
-            <Button label="Test call audio" icon="phone" />
+            <Button label="Test call audio" icon="phone" leading />
           </Link>
           <Button
             label="Open dashboard ↗"
             icon="dashboard"
+            leading
             onPress={() => void Linking.openURL(portal.url)}
           />
           <Link href="/settings" asChild>
-            <Button label="Settings" icon="settings" />
+            <Button label="Settings" icon="settings" leading />
           </Link>
         </View>
       </ScrollView>
