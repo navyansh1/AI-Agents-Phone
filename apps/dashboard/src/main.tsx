@@ -26,6 +26,7 @@ import {
   onSnapshot,
   query,
   orderBy,
+  where,
   limit,
   addDoc,
 } from "firebase/firestore";
@@ -77,6 +78,13 @@ function SmsBody({ body = "" }: { body?: string }) {
 }
 
 function App() {
+  const [startDate, setStartDate] = useState("");
+  const [endDate, setEndDate] = useState("");
+  const from = startDate ? new Date(startDate + "T00:00:00").getTime() : undefined;
+  const endDay = new Date(endDate + "T00:00:00");
+  const until = endDate ? endDay.setDate(endDay.getDate() + 1) : undefined;
+  const invalidDates = !!(startDate && endDate && startDate > endDate);
+  const hasDates = !!(startDate || endDate);
   const [user, setUser] = useState<User | null>(null),
     [demo, setDemo] = useState(false),
     // #settings / #tasks deep links (used by the app's native dashboard and settings).
@@ -167,34 +175,34 @@ function App() {
     [],
   );
   useEffect(() => {
+    setCalls([]);
     setReplies([]);
+    if (invalidDates) return;
     if (demo) {
-      setCalls(demoCalls);
-      setDevices(demoDevices);
-      setTasks([]);
+      setCalls(demoCalls.filter(c => (from === undefined || c.createdAt >= from) && (until === undefined || c.createdAt < until)));
       return;
     }
-    setCalls([]);
-    setDevices([]);
-    setTasks([]);
     if (!user || !db) return;
+    const base = `users/${user.uid}`;
+    const bounds = [
+      ...(from === undefined ? [] : [where("createdAt", ">=", from)]),
+      ...(until === undefined ? [] : [where("createdAt", "<", until)]),
+    ];
+    const recent = (count: number) => [...bounds, orderBy("createdAt", "desc"), ...(bounds.length ? [] : [limit(count)])];
+    const error = (e: Error) => notify(e.message);
+    const stopReplies = onSnapshot(query(collection(db, base + "/smsReplies"), ...recent(200)),
+      snapshot => setReplies(snapshot.docs.map(doc => ({id:doc.id, sender:doc.get("sender"), body:doc.get("body"), createdAt:doc.get("createdAt")}))), error);
+    const stopCalls = onSnapshot(query(collection(db, base + "/calls"), ...recent(500)),
+      snapshot => setCalls(snapshot.docs.map(doc => ({...doc.data(), id:doc.id}) as CallRecord)), error);
+    return () => { stopCalls(); stopReplies(); };
+  }, [user, demo, from, until, invalidDates]);
+  useEffect(() => {
+    setDevices(demo ? demoDevices : []);
+    setTasks([]);
+    if (demo || !user || !db) return;
     const base = `users/${user.uid}`;
     const error = (e: Error) => notify(e.message);
     const unsubs = [
-      onSnapshot(query(collection(db, base + "/smsReplies"), orderBy("createdAt","desc"), limit(200)),
-        snapshot => setReplies(snapshot.docs.map(doc => ({id:doc.id, sender:doc.get("sender"), body:doc.get("body"), createdAt:doc.get("createdAt")}))), error),
-      onSnapshot(
-        query(
-          collection(db, `${base}/calls`),
-          orderBy("createdAt", "desc"),
-          limit(500),
-        ),
-        (s) =>
-          setCalls(
-            s.docs.map((d) => ({ ...d.data(), id: d.id }) as CallRecord),
-          ),
-        error,
-      ),
       onSnapshot(
         collection(db, `${base}/devices`),
         (s) =>
@@ -284,7 +292,7 @@ function App() {
     const blob = new Blob(
       [
         csvExport(
-          calls.map((c) => ({
+          shown.map((c) => ({
             number: c.to,
             direction: c.direction,
             status: c.status,
@@ -303,9 +311,10 @@ function App() {
     a.click();
     URL.revokeObjectURL(a.href);
   };
-  const stats = metrics(calls),
+  const voiceCalls = calls.filter(c => c.direction !== "sms");
+  const stats = metrics(voiceCalls),
     active = devices.filter((d) => isOnline(d)).length;
-  const shown = calls.filter(c => c.direction !== "sms").filter(
+  const shown = voiceCalls.filter(
     (c) =>
       (filter === "all" ||
         c.direction === filter ||
@@ -421,12 +430,12 @@ function App() {
       empty={
         <div className="empty">
           <Phone size={30} />
-          <h3>{calls.length ? "No matching calls" : "No calls yet"}</h3>
+          <h3>{hasDates ? "No calls match these dates" : calls.length ? "No matching calls" : "No calls yet"}</h3>
           <button
             className="secondary"
-            onClick={() => (calls.length ? (setSearch(""), setFilter("all")) : setTab("Devices"))}
+            onClick={() => (hasDates ? (setStartDate(""), setEndDate("")) : calls.length ? (setSearch(""), setFilter("all")) : setTab("Devices"))}
           >
-            {calls.length ? "Clear filters" : "Connect phone"}
+            {hasDates ? "Clear dates" : calls.length ? "Clear filters" : "Connect phone"}
           </button>
         </div>
       }
@@ -528,7 +537,7 @@ function App() {
               <div className="actions">
                 <button
                   className="secondary"
-                  disabled={!calls.length}
+                  disabled={!shown.length}
                   onClick={exportData}
                 >
                   <Download size={16} />
@@ -558,6 +567,13 @@ function App() {
               </button>
             </div>
           )}
+          {(tab === "Calls" || tab === "SMS") && <fieldset className="activity-dates">
+            <legend>Date filter</legend>
+            <label>Start date<input type="date" value={startDate} max={endDate || undefined} onChange={e => setStartDate(e.target.value)} /></label>
+            <label>End date<input type="date" value={endDate} min={startDate || undefined} onChange={e => setEndDate(e.target.value)} /></label>
+            <button className="secondary" disabled={!hasDates} onClick={() => { setStartDate(""); setEndDate(""); }}>Clear dates</button>
+            {invalidDates && <span role="alert">End date must be on or after start date.</span>}
+          </fieldset>}
           {tab === "SMS" && <section className="panel">
             <h2>Incoming replies</h2>
             {replies.length ? <table><thead><tr><th>Sender</th><th>Message</th><th>Received</th></tr></thead><tbody>{replies.map(reply => <tr key={reply.id}><td>{reply.sender}</td><td><SmsBody body={reply.body} /></td><td>{date(reply.createdAt)} · {time(reply.createdAt)}</td></tr>)}</tbody></table> : <p>No personal SMS replies synced.</p>}
@@ -627,8 +643,8 @@ function App() {
               {callTable}
               {calls.length > 0 && (
                 <div className="panel-foot">
-                  {shown.length} of {calls.length} calls
-                  {calls.length === 500 ? " · latest 500" : ""}
+                  {shown.length} of {voiceCalls.length} calls
+                  {!hasDates && calls.length === 500 ? " · latest 500" : ""}
                 </div>
               )}
             </section>

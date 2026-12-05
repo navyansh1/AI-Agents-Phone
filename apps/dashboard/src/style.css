@@ -1576,3 +1576,8 @@ tbody tr:hover {
 .sms-message .sms-body { margin-top: .75rem; }
 .sms-close, .sms-message[open] .sms-preview { display: none; }
 .sms-message[open] .sms-close { display: inline; }
+
+.activity-dates { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; border: 1px solid #78657599; border-radius: 12px; padding: 10px 16px 16px; margin: 0 0 20px; }
+.activity-dates legend { padding: 0 6px; }
+.activity-dates label { display: grid; gap: 4px; margin: 0; }
+.activity-dates input { color-scheme: dark; }
