@@ -14,6 +14,9 @@ class AgentInCallService : InCallService() {
         super.onCallAdded(call)
         if(current != null) { call.reject(false,null); return }
         current=call
+        // The agent may have been killed or never restarted after reboot; the call itself is allowed to bring it back.
+        if(AgentService.instance==null && Store.enabled(this)) runCatching { startForegroundService(Intent(this,AgentService::class.java)) }
+            .onFailure { Store.status(this,"Could not start agent for incoming call: ${it.message}") }
         val callback=object: Call.Callback() {
             override fun onStateChanged(c: Call,state: Int) { AgentService.instance?.changed(c); CallActivity.refresh?.invoke() }
         }
@@ -73,11 +76,13 @@ class CallActivity : Activity() {
 
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context,intent: Intent) {
-        // Android 15+ disallows starting a phoneCall FGS from BOOT_COMPLETED.
+        if(!Store.enabled(context)) return
+        // Android 15+ disallows starting a phoneCall FGS from BOOT_COMPLETED; there the next incoming call restarts the agent.
+        if(Build.VERSION.SDK_INT<35 && runCatching { context.startForegroundService(Intent(context,AgentService::class.java)) }.isSuccess) return
         val manager=context.getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(NotificationChannel("agent","Phone agent",NotificationManager.IMPORTANCE_DEFAULT))
         val open=PendingIntent.getActivity(context,302,context.packageManager.getLaunchIntentForPackage(context.packageName),PendingIntent.FLAG_IMMUTABLE)
         manager.notify(302,Notification.Builder(context,"agent").setSmallIcon(android.R.drawable.sym_call_incoming)
-            .setContentTitle("Restart Linekeeper after reboot").setContentText("Open the app, restart the ADB audio helper, then start the agent.").setContentIntent(open).setAutoCancel(true).build())
+            .setContentTitle("Restart Linekeeper after reboot").setContentText("The ADB audio helper stopped. Reconnect it and open Linekeeper; incoming calls restart the agent.").setContentIntent(open).setAutoCancel(true).build())
     }
 }

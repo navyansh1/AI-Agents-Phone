@@ -57,7 +57,12 @@ class PhoneAgentModule : Module() {
                 else Intent(TelecomManager.ACTION_CHANGE_DEFAULT_DIALER).putExtra(TelecomManager.EXTRA_CHANGE_DEFAULT_DIALER_PACKAGE_NAME, activity.packageName)
             activity.startActivityForResult(intent, 4242)
         }
-        AsyncFunction("batterySettings") { appContext.currentActivity?.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) }
+        AsyncFunction("batterySettings") {
+            val activity = appContext.currentActivity ?: error("Open the app first")
+            val direct = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:${activity.packageName}"))
+            runCatching { activity.startActivity(direct) }.onFailure { activity.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) }
+            Unit
+        }
         AsyncFunction("fullScreenSettings") {
             val activity = appContext.currentActivity ?: error("Open the app first")
             if (Build.VERSION.SDK_INT >= 34) activity.startActivity(Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, Uri.parse("package:${activity.packageName}")))
@@ -70,9 +75,10 @@ class PhoneAgentModule : Module() {
         AsyncFunction("start") {
             check(context.getSystemService(TelecomManager::class.java).defaultDialerPackage == context.packageName) { "Set Linekeeper as default phone app first" }
             check(context.checkSelfPermission(Manifest.permission.CALL_PHONE) == 0) { "Grant phone permissions first" }
+            Store.enabled(context, true)
             context.startForegroundService(Intent(context, AgentService::class.java))
         }
-        AsyncFunction("stop") { context.stopService(Intent(context, AgentService::class.java)) }
+        AsyncFunction("stop") { Store.enabled(context, false); context.stopService(Intent(context, AgentService::class.java)) }
         AsyncFunction("qualify") { remoteHeard: Boolean, agentHeard: Boolean ->
             check(remoteHeard && agentHeard) { "Both directions must pass" }
             val c = Store.config(context)

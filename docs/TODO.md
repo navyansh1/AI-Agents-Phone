@@ -18,9 +18,9 @@ Updated 5 December 2026. Checked items mean observed completion. A source implem
 - [ ] Complete small-screen browser layout and keyboard-only drawer review.
 - [x] Owner reviewed the Samsung preview and explicitly approved OTA publication.
 - [x] Current UI fingerprint matches build 3: `6e45ef1d41bf8b9e001cbb09f290570f8316d530`.
+- [x] OTA 6: longer fades, layout animation and chevron rotation for expanding sections. OTA 7: tester allowlist and auto-answer pre-filled.
 - [x] Published the approved UI to preview; OTA 3 added stronger haze, larger icons and thin clear borders. OTA 4 set 90% field backgrounds and receptionist defaults. OTA 5 added the solar-flare gradient, wordmark-only branding and keyboard-safe forms.
 - [x] Solar-flare dashboard deployed to linekeeper.web.app.
-- [ ] Longer fades and smooth movement when sections expand (requested, not started).
 - [ ] Download/apply OTA 5 on Samsung; verify the gradient and keyboard fix; verify version/build remain 0.2.0/3 and OTA sequence/UUID change.
 - [ ] Confirm an active agent/call blocks manual reload.
 
@@ -33,7 +33,11 @@ OTA publication is approved and complete. Installation must be verified in the c
 - [x] Saved the private workspace credentials and Gemini key on the APK.
 - [x] Firebase pay-as-you-go billing verified.
 - [ ] Verify Gemini paid-tier access and quotas; Firebase billing alone does not guarantee them.
-- [ ] Fix default-phone eligibility: Samsung currently rejects Linekeeper as the default Phone app. May need manifest changes and a new cloud APK.
+- [x] Found default-phone cause: ROLE_DIALER needs a DIAL filter without data as well as `tel:`; added for build 4.
+- [x] Build 4 unattended fixes: START_STICKY agent, partial wake lock while running, Firebase sign-in retry with backoff, incoming calls restart a killed agent, direct battery-exemption prompt.
+- [ ] Install build 4 and confirm the Default Phone app prompt now lists Linekeeper.
+- [ ] Samsung: set Linekeeper to "Never sleeping apps" (Battery → Background usage limits); this is a manual OEM setting.
+- [ ] After reboot the ADB audio helper must be restarted from a computer. Evaluate on-device wireless-debugging self-start (Shizuku-style) to remove this.
 - [ ] Grant runtime permissions, choose Linekeeper as default Phone app, allow full-screen calls and unrestricted battery access.
 - [ ] Bootstrap the authenticated ADB audio helper for the installed APK.
 - [x] SIM greeting playback and echo fix confirmed by the remote listener (standalone probe).

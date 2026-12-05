@@ -37,5 +37,8 @@ object Store {
         if (!file.exists()) file.writeText(java.util.UUID.randomUUID().toString() + java.util.UUID.randomUUID().toString())
         return file.readText().trim()
     }
+    // Whether the owner wants the agent running; lets an incoming call restart it after a kill.
+    fun enabled(context: Context) = context.getSharedPreferences("agent", 0).getBoolean("enabled", false)
+    fun enabled(context: Context, value: Boolean) = context.getSharedPreferences("agent", 0).edit().putBoolean("enabled", value).apply()
     fun status(context: Context, message: String) = context.getSharedPreferences("agent", 0).edit().putString("status", message).apply()
 }

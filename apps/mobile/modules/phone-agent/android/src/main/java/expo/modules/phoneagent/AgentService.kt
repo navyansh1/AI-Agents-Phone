@@ -28,6 +28,8 @@ class AgentService : Service() {
     private val handler = Handler(Looper.getMainLooper())
     private val executor = Executors.newSingleThreadScheduledExecutor()
     private var wake: PowerManager.WakeLock? = null
+    private var idleWake: PowerManager.WakeLock? = null
+    private var signInDelay = 5000L
     private var pending = emptyList<DocumentSnapshot>()
     private var processing = false
     private var call: Call? = null
@@ -61,14 +63,17 @@ class AgentService : Service() {
                 .setContentText("Listening for call tasks · tap to open").setContentIntent(open).setOngoing(true)
                 .addAction(Notification.Action.Builder(null,"Stop agent",stop).build()).build()
             if (Build.VERSION.SDK_INT >= 29) startForeground(101,note,android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_PHONE_CALL) else startForeground(101,note)
+            // Keeps heartbeats and the command queue running with the screen off; the phone is expected to stay on charge.
+            idleWake=getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK,"linekeeper:agent").apply { setReferenceCounted(false); acquire() }
+            AgentInCallService.current?.let { c -> handler.post { added(c) } }
             connectFirebase()
             executor.scheduleAtFixedRate({ handler.post { tick() } },5,5,TimeUnit.SECONDS)
             Store.status(this,"Starting Firebase connection")
         } catch (e: Exception) { Store.status(this,e.message ?: "Startup failed"); stopSelf() }
     }
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (intent?.action == "STOP") stopSelf()
-        return START_NOT_STICKY
+        if (intent?.action == "STOP") { Store.enabled(this,false); stopSelf() }
+        return START_STICKY
     }
     private fun connectFirebase() {
         val f = cfg.getJSONObject("firebase")
@@ -85,8 +90,15 @@ class AgentService : Service() {
                         if (snapshot == null || snapshot.metadata.isFromCache) return@addSnapshotListener
                         pending = snapshot.documents.sortedBy { d -> d.getLong("createdAt") ?: 0L }; pump()
                     }
-                heartbeat()
-            }.addOnFailureListener { Store.status(this,"Firebase sign-in failed: ${it.message}"); stopSelf() }
+                heartbeat(); signInDelay=5000L
+                callId?.let { updateCall(mapOf("id" to it,"deviceId" to cfg.getString("deviceId"),"direction" to direction,"createdAt" to startedAt,"mission" to mission,
+                    "to" to (call?.details?.handle?.schemeSpecificPart ?: "Unknown"))) }
+            }.addOnFailureListener {
+                // Offline after a restart is common; retry instead of leaving the agent dead.
+                Store.status(this,"Firebase sign-in failed, retrying: ${it.message}")
+                handler.postDelayed({ if(instance===this && uid==null) connectFirebase() },signInDelay)
+                signInDelay=(signInDelay*2).coerceAtMost(300000L)
+            }
     }
     private fun collection(name: String) = uid?.let { db?.collection("users")?.document(it)?.collection(name) }
     private fun device() = collection("devices")?.document(cfg.getString("deviceId"))
@@ -130,7 +142,7 @@ class AgentService : Service() {
             try {
                 check((d.getLong("expiresAt") ?: 0L)>System.currentTimeMillis()) { "Command expired; it was not dialed" }
                 when(d.getString("type")) {
-                    "stop" -> { call?.disconnect(); d.reference.update("status","completed"); stopSelf(); return@addOnSuccessListener }
+                    "stop" -> { call?.disconnect(); d.reference.update("status","completed"); Store.enabled(this,false); stopSelf(); return@addOnSuccessListener }
                     "settings" -> {
                         val settings=d.get("settings") as? Map<*,*> ?: error("Settings missing")
                         val allowed=setOf("businessName","language","knowledge","autoAnswer","dailyLimit","startHour","endHour")
@@ -281,6 +293,7 @@ class AgentService : Service() {
     override fun onDestroy() {
         listener?.remove(); executor.shutdownNow(); handler.removeCallbacksAndMessages(null)
         call?.disconnect(); if(callId!=null) finish("interrupted","Agent stopped")
+        if(idleWake?.isHeld==true) idleWake?.release(); idleWake=null
         val tm=getSystemService(android.telephony.TelephonyManager::class.java)
         val signal=runCatching { if(Build.VERSION.SDK_INT>=28) tm.signalStrength?.level ?: -1 else -1 }.getOrDefault(-1)
         device()?.set(mapOf("signalLevel" to signal,"carrier" to tm.networkOperatorName,"simReady" to (tm.simState==android.telephony.TelephonyManager.SIM_STATE_READY),"status" to "stopped","lastSeen" to System.currentTimeMillis()),SetOptions.merge())
