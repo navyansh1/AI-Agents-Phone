@@ -1,5 +1,5 @@
 import React, { useCallback, useState } from "react";
-import { Link, useFocusEffect } from "expo-router";
+import { Link, useFocusEffect, useLocalSearchParams } from "expo-router";
 import {
   AppState,
   Linking,
@@ -13,7 +13,7 @@ import * as Application from "expo-application";
 import * as Updates from "expo-updates";
 import Constants from "expo-constants";
 import { Agent, isDevicePreview, runtimePermissions } from "../agent";
-import { Button, Disclosure, InfoRow, Collapse, colors, ui } from "../ui";
+import { Button, InfoRow, colors, ui } from "../ui";
 import type { IconName } from "../components/AppIcon";
 import { ReachablePage } from "../components/ReachablePage";
 import { FeedbackSheet } from "../components/BottomSheet";
@@ -37,8 +37,9 @@ export default function SettingsScreen() {
     [helper, setHelper] = useState("unpaired"),
     [control, setControl] = useState(false),
     [message, setMessage] = useState(""),
-    [busy, setBusy] = useState(false),
-    [open, setOpen] = useState("");
+    [busy, setBusy] = useState(false);
+  // Each group is its own page: /settings lists them, /settings?section=… shows one.
+  const { section } = useLocalSearchParams<{ section?: string }>();
   const refresh = useCallback(async () => {
     const results = await Promise.all(
       runtimePermissions.map(
@@ -144,12 +145,12 @@ export default function SettingsScreen() {
   ].join(" · ");
 
   return (
-    <ReachablePage title="Settings">
+    <ReachablePage title={section ? titles[section] || "Settings" : "Settings"}>
       {isDevicePreview && (
         <Text style={ui.note}>Preview · device controls disabled</Text>
       )}
 
-      <Group id="access" open={open} setOpen={setOpen} label={pending.length ? `Phone access · ${pending.length} needed` : "Phone access · all set"} icon="shield">
+      <Group id="access" section={section} label={pending.length ? `Phone access · ${pending.length} needed` : "Phone access · all set"} icon="shield">
         {items.map((item) =>
           item.ok ? (
             <View key={item.label} style={ui.infoRow}>
@@ -175,12 +176,12 @@ export default function SettingsScreen() {
         <Text style={ui.note}>On Samsung, also add DialSonic to Never sleeping apps.</Text>
       </Group>
 
-      <Group id="features" open={open} setOpen={setOpen} label="Call features" icon="phone">
+      <Group id="features" section={section} label="Call features" icon="phone">
         <FeatureSettings />
         <Text style={ui.note}>{pricingNote}. Your SIM plan covers airtime.</Text>
       </Group>
 
-      <Group id="ai" open={open} setOpen={setOpen} label="Knowledge & AI apps" icon="workspace">
+      <Group id="ai" section={section} label="Knowledge & AI apps" icon="workspace">
         <Link href="/knowledge" asChild>
           <Button label="Knowledge base" icon="workspace" leading />
         </Link>
@@ -203,13 +204,14 @@ export default function SettingsScreen() {
         </View>
       </Group>
 
-      <Group id="updates" open={open} setOpen={setOpen} label="Updates" icon="settings">
+      <Group id="updates" section={section} label="Updates" icon="settings">
         <UpdateCard version={version} />
         <InfoRow label="Update ID" value={(Updates.updateId || "Bundled").slice(0, 8)} />
         <InfoRow label="Channel" value={Updates.channel || "Preview"} />
         <InfoRow label="Runtime" value={(Updates.runtimeVersion || "dev").slice(0, 12)} />
       </Group>
 
+      {!section && (
       <View style={{ alignItems: "center", gap: 6, paddingTop: 12 }}>
         <Pressable
           accessibilityRole="link"
@@ -231,6 +233,7 @@ export default function SettingsScreen() {
           </Pressable>
         </Link>
       </View>
+      )}
       <FeedbackSheet message={message} onClose={() => setMessage("")} />
     </ReachablePage>
   );
@@ -245,14 +248,15 @@ function published(date: Date | null) {
   return `${date.getDate()} ${month} ${hour}:${minute} ${date.getHours() < 12 ? "am" : "pm"}`;
 }
 
-/** A folded settings category; opening one closes the others so the page stays short. */
-function Group({ id, open, setOpen, label, icon, children }: { id: string; open: string; setOpen: (id: string) => void; label: string; icon: IconName; children: React.ReactNode }) {
-  return (
-    <View style={{ gap: 4 }}>
-      <Disclosure label={label} icon={icon} expanded={open === id} onPress={() => setOpen(open === id ? "" : id)} />
-      <Collapse open={open === id}>
-        <View style={{ gap: 12, paddingTop: 8 }}>{children}</View>
-      </Collapse>
-    </View>
-  );
+const titles: Record<string, string> = { access: "Phone access", features: "Call features", ai: "Knowledge & AI apps", updates: "Updates" };
+
+/** On /settings a row that opens the section's own page; on that page, the section's controls. */
+function Group({ id, section, label, icon, children }: { id: string; section?: string; label: string; icon: IconName; children: React.ReactNode }) {
+  if (!section)
+    return (
+      <Link href={{ pathname: "/settings", params: { section: id } }} asChild>
+        <Button label={label} icon={icon} leading />
+      </Link>
+    );
+  return section === id ? <View style={{ gap: 12 }}>{children}</View> : null;
 }

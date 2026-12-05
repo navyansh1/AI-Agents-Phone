@@ -4,6 +4,8 @@ import { Pressable, Switch, Text, View } from "react-native";
 import { Agent } from "../agent";
 import { colors, ui, radius } from "../ui";
 import { useToast } from "./Toast";
+import { add, query, type Device } from "../workspace";
+import { isOnline, makeCommand } from "../../../../packages/core";
 
 // Call features, stored in users/{uid}/settings/features. The server applies them to every call
 // (via the knowledge base and skill list) and enforces the spend cap and follow-ups.
@@ -17,6 +19,7 @@ export type Features = {
   slotMinutes: number;
   spendCap: number;
   followUp: "off" | "digest" | "call";
+  skipSilence: boolean;
 };
 export const featureDefaults: Features = {
   filler: true,
@@ -28,6 +31,7 @@ export const featureDefaults: Features = {
   slotMinutes: 30,
   spendCap: 0,
   followUp: "digest",
+  skipSilence: true,
 };
 
 const stamp = () => Date.now();
@@ -51,7 +55,17 @@ export function FeatureSettings() {
       toast(e instanceof Error ? e.message : String(e));
     }
   };
-  const toggle = (label: string, note: string, key: keyof Features) => (
+  // The phone applies voice detection itself, so send the switch to it as a settings command.
+  const setSkipSilence = async (on: boolean) => {
+    await set({ skipSilence: on });
+    try {
+      const phone = (await query<Device>("devices", null, false, 20)).find(isOnline);
+      if (phone) await add("commands", { ...makeCommand(phone.id, "settings"), settings: { vad: on } });
+    } catch (e) {
+      toast(e instanceof Error ? e.message : String(e));
+    }
+  };
+  const toggle = (label: string, note: string, key: keyof Features, onChange?: (v: boolean) => void) => (
     <View style={ui.accessRow}>
       <View style={{ flex: 1, gap: 2 }}>
         <Text style={ui.label}>{label}</Text>
@@ -60,7 +74,7 @@ export function FeatureSettings() {
       <Switch
         accessibilityLabel={label}
         value={Boolean(f[key])}
-        onValueChange={(v) => void set({ [key]: v } as Partial<Features>)}
+        onValueChange={(v) => (onChange ? onChange(v) : void set({ [key]: v } as Partial<Features>))}
         trackColor={{ true: "#b9879f", false: "#4a3b48" }}
         thumbColor={f[key] ? colors.accent : "#d9cdd0"}
       />
@@ -95,6 +109,7 @@ export function FeatureSettings() {
     <View style={ui.section}>
       {toggle("Fill pauses", "Says “one moment” while it looks things up", "filler")}
       {toggle("Transfer on request", "“Human” or “owner” connects the caller to you", "humanOnRequest")}
+      {toggle("Skip silence", "Sends only speech to Gemini, so quiet moments cost nothing", "skipSilence", (v) => void setSkipSilence(v))}
       {toggle("Remember callers", "Keeps notes about callers for next time", "rememberCallers")}
       {toggle("Take bookings", `Books ${f.slotMinutes}-minute slots, ${f.bookingStart}:00–${f.bookingEnd}:00`, "bookings")}
       {f.bookings &&
