@@ -1504,3 +1504,59 @@ tbody tr:hover {
 .plum .setup summary, .plum .setup li { color: #faf5f0; }
 .in-app .metrics { grid-template-columns: repeat(2, 1fr); }
 .finops .metrics { padding: 0 23px; }
+
+/* Colour pass: remove the last greens from the old light theme. One palette with the app —
+   cream text, peach accent, bright green only for "good" states, rose for problems. */
+.plum { --ok: #4ade80; --bad: #efb4a9; --warn: #f6d5a3; --accent: #f3d6b0; }
+.plum td .number { color: #faf5f0; font-weight: 600; }
+.plum td small { color: #d9cdd0; }
+.plum nav button { color: #d9cdd0; }
+.plum nav button:hover, .plum nav button.active { color: #faf5f0; }
+.plum nav button svg { color: var(--accent); }
+.plum .search { color: #d9cdd0; background: #201e24e6; border: 1px solid #78657599; border-radius: 999px; padding: 0 14px; }
+.plum .search:focus-within { color: var(--accent); border-color: var(--accent); }
+.plum .search input { background: transparent; border: 0; }
+.plum .tabs button:hover { color: #faf5f0; }
+.plum .tabs button.selected { color: #faf5f0; border-bottom-color: var(--accent); }
+.plum input::placeholder, .plum textarea::placeholder { color: #a8949f; }
+.plum .direction, .plum .direction svg { color: #faf5f0; }
+.plum .badge { border-radius: 999px; padding: 4px 10px; font-weight: 600; background: #faf5f014; color: #faf5f0; }
+.plum .badge.completed, .plum .badge.active, .plum .badge.ready, .plum .badge.online { background: #4ade801f; color: var(--ok); }
+.plum .badge.failed, .plum .badge.rejected, .plum .badge.interrupted, .plum .badge.offline { background: #efb4a91f; color: var(--bad); }
+.plum .badge.not_connected, .plum .badge.missed, .plum .badge.busy { background: #f6d5a31f; color: var(--warn); }
+.plum .badge.pending, .plum .badge.claimed, .plum .badge.dialing { background: #d9a7c024; color: #e8c3d6; }
+.plum .danger { background: #efb4a91a; color: var(--bad); border: 1px solid #efb4a966; }
+.plum .danger:hover { background: #efb4a92e; }
+.plum .quiet { color: #d9cdd0; }
+.plum .quiet:hover { color: #faf5f0; }
+.plum .icon-btn { color: #faf5f0; }
+.plum .icon-btn:hover { background: #f3d6b01f; }
+.plum .text-btn { color: var(--accent); }
+.plum .device-facts svg, .plum .empty svg, .plum .panel svg { color: var(--accent); }
+.plum .connection i { background: #a8949f; }
+.plum .connection i.online { background: var(--ok); box-shadow: 0 0 8px #4ade8099; }
+.plum input[type="checkbox"], .plum input[type="radio"] { accent-color: var(--accent); }
+.plum .primary:disabled { opacity: 0.5; }
+.plum nav button b { background: #d9a7c0; color: #241e28; }
+.plum a { color: var(--accent); }
+.plum .error { color: var(--bad); }
+/* Sortable / filterable table headers (Excel-style). */
+.plum th.sortable { cursor: pointer; user-select: none; white-space: nowrap; }
+.plum th.sortable:hover { color: #faf5f0; }
+.plum th .th-inner { display: inline-flex; align-items: center; gap: 6px; }
+.plum th .sort { opacity: 0.5; font-size: 11px; }
+.plum th.sorted .sort { opacity: 1; color: var(--accent); }
+.plum th .filter-btn { background: none; padding: 2px 4px; color: #a8949f; border-radius: 4px; min-height: 0; }
+.plum th .filter-btn.on, .plum th .filter-btn:hover { color: var(--accent); background: #f3d6b01f; }
+.col-filter { position: absolute; z-index: 30; margin-top: 8px; min-width: 200px; max-height: 300px; overflow: auto;
+  background: #2c2330; border: 1px solid #78657599; border-radius: 12px; padding: 10px; box-shadow: 0 12px 32px #0007;
+  display: grid; gap: 6px; font-weight: 400; text-transform: none; }
+.col-filter label { display: flex; gap: 8px; align-items: center; font-size: 13px; color: #faf5f0; cursor: pointer; }
+.col-filter input[type="text"] { width: 100%; padding: 6px 10px; border-radius: 8px; font-size: 13px; }
+.col-filter .row { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; }
+.col-filter .row button { background: none; color: var(--accent); padding: 0; min-height: 0; font-size: 12px; }
+.col-filter label { display: flex !important; flex-direction: row !important; justify-content: flex-start !important; align-items: center;
+  gap: 10px; margin: 0 !important; padding: 5px 4px; font-weight: 500; text-transform: capitalize; border-radius: 6px; }
+.col-filter label:hover { background: #f3d6b012; }
+.col-filter input[type="checkbox"] { width: 15px; height: 15px; margin: 0; flex: 0 0 auto; }
+.col-filter { left: 0; text-align: left; }
