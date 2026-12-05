@@ -21,7 +21,9 @@ import java.util.concurrent.TimeUnit
  * evening digest). Talks to Firestore as the owner and to Gemini/Places with keys saved on the
  * phone. All calls block; run them off the main thread.
  */
-class OnPhone(private val base: DocumentReference, private val cfg: () -> JSONObject) {
+class OnPhone(private val base: DocumentReference, private val cfg: () -> JSONObject,
+              /** Sends an SMS from the phone's SIM (number in E.164, text). */
+              private val sms: ((String, String) -> Unit)? = null) {
     private val http = OkHttpClient.Builder().callTimeout(60, TimeUnit.SECONDS).build()
     private fun <T> await(t: com.google.android.gms.tasks.Task<T>): T = Tasks.await(t, 30, TimeUnit.SECONDS)
     private fun col(name: String) = base.collection(name)
@@ -110,7 +112,12 @@ class OnPhone(private val base: DocumentReference, private val cfg: () -> JSONOb
                 "mission" to prop("STRING", "Instructions for each call"), "goal" to prop("STRING", "The owner's request in their words, for the report")), listOf("numbers", "mission")),
         decl("call_results", "Get the status and summaries of calls in a batch queued earlier.", mapOf("batch_id" to prop("STRING", "Batch id from queue_calls")), listOf("batch_id")),
         decl("web_answer", "Answer a question with a live Google search (prices, facts, opening hours, news).", mapOf("question" to prop("STRING", "The question")), listOf("question")),
+        decl("send_sms", "Send a text message (SMS) from this phone to any number, e.g. the owner or a shop.",
+            mapOf("to" to prop("STRING", "Phone number"), "text" to prop("STRING", "The message")), listOf("to", "text")),
     )
+    /** Callers may only receive a text themselves (address, confirmation), never send to others. */
+    private val callerSms = decl("send_sms", "Send this caller a text message (SMS), e.g. an address, price list or booking confirmation.",
+        mapOf("text" to prop("STRING", "The message")), listOf("text"))
     private val bookingSkills = listOf(
         decl("check_availability", "List free appointment slots on a date (YYYY-MM-DD, India time).", mapOf("date" to prop("STRING", "Date as YYYY-MM-DD")), listOf("date")),
         decl("book_appointment", "Book a confirmed appointment slot for the caller.", mapOf("date" to prop("STRING", "YYYY-MM-DD"), "time" to prop("STRING", "HH:MM, 24-hour"),
@@ -122,11 +129,12 @@ class OnPhone(private val base: DocumentReference, private val cfg: () -> JSONOb
         val list = mutableListOf<JSONObject>()
         if (f.rememberCallers) list += remember
         list += recall
-        if (owner) list += ownerOnly
+        if (owner) list += ownerOnly else if (sms != null) list += callerSms
         if (f.bookings) list += bookingSkills
         return JSONArray(list)
     }
 
+    private val recentBatches = java.util.concurrent.ConcurrentHashMap<String, Pair<String, Long>>()
     data class Ctx(val deviceId: String, val callNumber: String, val owner: Boolean, val location: String, val source: String = "owner-call")
 
     private fun command(deviceId: String, to: String, mission: String, extra: Map<String, Any?>): String {
@@ -155,7 +163,12 @@ class OnPhone(private val base: DocumentReference, private val cfg: () -> JSONOb
                 val nums = args.optJSONArray("numbers") ?: JSONArray()
                 val numbers = (0 until nums.length()).mapNotNull { e164(nums.optString(it)) }.distinct().take(10)
                 if (numbers.isEmpty()) return JSONObject().put("error", "No valid phone numbers")
+                // Gemini can repeat a tool call after an interruption; don't queue the same batch twice.
+                val key = numbers.sorted().joinToString(",")
+                recentBatches.entries.removeIf { System.currentTimeMillis() - it.value.second > 3 * 60_000 }
+                recentBatches[key]?.let { return JSONObject().put("batch_id", it.first).put("queued", numbers.size).put("note", "Already queued; not queued again.") }
                 val batch = "b" + java.lang.Long.toString(System.currentTimeMillis(), 36)
+                recentBatches[key] = Pair(batch, System.currentTimeMillis())
                 numbers.forEachIndexed { i, to ->
                     command(ctx.deviceId, to, args.optString("mission"), mapOf("expiresAt" to System.currentTimeMillis() + (20 + i * 8) * 60_000L,
                         "batchId" to batch, "source" to ctx.source, "request" to args.optString("goal").ifBlank { args.optString("mission") }.take(1000)))
@@ -171,6 +184,17 @@ class OnPhone(private val base: DocumentReference, private val cfg: () -> JSONOb
                         .put("summary", call?.getString("summary") ?: if (call != null) "summary pending" else null).put("error", c.getString("error") ?: call?.getString("error")))
                 }
                 JSONObject().put("batch_id", args.optString("batch_id")).put("calls", out)
+            }
+            "send_sms" -> {
+                val send = sms ?: return JSONObject().put("error", "SMS is not available")
+                // Callers can only text themselves; the owner (and assistant) can text anyone.
+                val to = if (ctx.owner) e164(args.optString("to")) else e164(ctx.callNumber)
+                val text = args.optString("text").trim().take(1000)
+                if (to == null || text.isEmpty()) return JSONObject().put("error", "Need a valid number and a message")
+                send(to, text)
+                runCatching { await(col("calls").document("sms-" + System.currentTimeMillis()).set(mapOf("direction" to "sms", "to" to to, "status" to "completed",
+                    "summary" to text, "createdAt" to System.currentTimeMillis(), "durationSeconds" to 0))) }
+                JSONObject().put("sent", true).put("to", to)
             }
             "web_answer" -> JSONObject().put("answer", ask("Answer briefly for a phone conversation (2-4 sentences, include numbers/prices if relevant): " + args.optString("question").take(1000),
                 JSONObject().put("tools", JSONArray().put(JSONObject().put("google_search", JSONObject())))))

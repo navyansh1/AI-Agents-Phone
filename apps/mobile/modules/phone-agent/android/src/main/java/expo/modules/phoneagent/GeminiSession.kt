@@ -17,6 +17,7 @@ private const val DEFAULT_OWNER_SCRIPT = """You are the personal assistant of {o
 Do whatever they ask: answer questions, look things up, find businesses near them, call people on their behalf and report back. Use your tools proactively and be concise.
 For jobs that need calls (prices, availability, bookings), find the right businesses yourself (in the city they name, else near them), then queue_calls with a complete mission: what to ask, exact details (model, year, part, quantity), facts to collect, and to negotiate politely for the best final price; set goal to their request.
 Then tell them how many calls you started and that you will call back with a report when all are done; this happens automatically, so do not use schedule_callback for it. Use schedule_callback only when they ask you to call at a specific time.
+If they ask for a list, details, numbers or addresses, offer to text it to them with send_sms (their own number) so they have it written down, or call them back with schedule_callback if they prefer.
 Speak {language}. Knowledge base: {knowledge}
 Context: {task}"""
 
@@ -40,10 +41,25 @@ class GeminiSession(
     private var socket: WebSocket? = null
     @Volatile private var closed = false
     @Volatile private var setup = false
+    // Session resumption: Live connections end after ~10 minutes (goAway) or can drop (1011/1008).
+    // Keep the latest handle and reconnect into the same conversation instead of hanging up.
+    @Volatile private var handle: String? = null
+    @Volatile private var greeted = false
+    private var resumes = 0
     fun start() {
         socket = client.newWebSocket(Request.Builder()
             .url("wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent")
             .header("x-goog-api-key", config.getString("geminiKey")).build(), this)
+    }
+    /** Reconnects with the resume handle; gives up (and reports why) after three tries. */
+    private fun resume(why: String) {
+        if (closed) return
+        val h = handle
+        if (h == null || resumes >= 3 || why.contains("credit", true) || why.contains("API key", true) || why.contains("quota", true)) { failed(why); return }
+        resumes++; setup = false
+        val old = socket; socket = null; runCatching { old?.close(1000, "Resuming") }
+        // Resumes straight after a drop are often refused; wait a moment.
+        Thread { runCatching { Thread.sleep(1500) }; if (!closed) start() }.start()
     }
     override fun onOpen(ws: WebSocket, response: Response) {
         val owner = config.optString("businessName", "the owner")
@@ -77,16 +93,23 @@ class GeminiSession(
             // Live bills the whole context again on every turn; a sliding window caps that and lifts the 15-minute audio limit.
             .put("contextWindowCompression",JSONObject().put("triggerTokens",config.optInt("compressTrigger",24000))
                 .put("slidingWindow",JSONObject().put("targetTokens",config.optInt("compressTarget",12000))))
+            .put("sessionResumption",JSONObject().apply { handle?.let { put("handle", it) } })
             .put("tools",JSONArray().put(JSONObject().put("functionDeclarations",declarations)))).toString())
     }
     override fun onMessage(ws: WebSocket, text: String) = handle(ws, text)
     override fun onMessage(ws: WebSocket, bytes: okio.ByteString) = handle(ws, bytes.utf8())
     private fun handle(ws: WebSocket, text: String) {
+        if (ws !== socket) return // a connection we already replaced
         runCatching {
             val msg = JSONObject(text)
             if (msg.has("error")) error(msg.getJSONObject("error").optString("message", "Gemini API error"))
+            msg.optJSONObject("sessionResumptionUpdate")?.let { u ->
+                if (u.optBoolean("resumable") && u.optString("newHandle").isNotBlank()) handle = u.optString("newHandle")
+            }
             if (msg.has("setupComplete")) {
-                setup = true; ready()
+                setup = true
+                if (greeted) { resumes = 0; return@runCatching } // resumed: carry on silently
+                greeted = true; ready()
                 ws.send(JSONObject().put("clientContent",JSONObject().put("turns",JSONArray().put(JSONObject().put("role","user").put("parts",JSONArray().put(JSONObject().put("text","The call is connected. Introduce yourself and begin."))))).put("turnComplete",true)).toString())
             }
             msg.optJSONObject("serverContent")?.let { content ->
@@ -103,10 +126,10 @@ class GeminiSession(
             for (i in 0 until calls.length()) {
                 val c = calls.getJSONObject(i); val id = c.optString("id"); val name = c.getString("name")
                 tool(name, c.optJSONObject("args") ?: JSONObject()) { result ->
-                    if (!closed) ws.send(JSONObject().put("toolResponse",JSONObject().put("functionResponses",JSONArray().put(JSONObject().put("id",id).put("name",name).put("response",result)))).toString())
+                    if (!closed) socket?.send(JSONObject().put("toolResponse",JSONObject().put("functionResponses",JSONArray().put(JSONObject().put("id",id).put("name",name).put("response",result)))).toString())
                 }
             }
-            if (msg.has("goAway")) failed("Gemini session is ending; call stopped to avoid silence")
+            if (msg.has("goAway")) resume("Gemini session is ending and could not be resumed")
         }.onFailure { if (!closed) failed(it.message ?: "Invalid Gemini event") }
     }
     /** Injects a short system note, e.g. when a handoff fails and the caller returns to the AI. */
@@ -158,13 +181,19 @@ class GeminiSession(
             preRoll.addLast(base64); if (preRoll.size > 15) preRoll.removeFirst()
         }
     }
-    override fun onFailure(ws: WebSocket, t: Throwable, response: Response?) { if (!closed) failed("Gemini connection failed (HTTP ${response?.code ?: 0}); check key, model, quota and internet") }
+    override fun onFailure(ws: WebSocket, t: Throwable, response: Response?) {
+        if (closed || ws !== socket) return
+        val why = "Gemini connection failed (HTTP ${response?.code ?: 0}); check key, model, quota and internet"
+        if (greeted) resume(why) else failed(why)
+    }
     // Google closes with a reason (e.g. 1011 "prepayment credits are depleted"); onClosed only follows
     // if we answer the close, so report it here or the call sits in silence.
     override fun onClosing(ws: WebSocket, code: Int, reason: String) {
         ws.close(1000, null)
-        if (!closed) failed("Gemini closed the session ($code): ${reason.take(160)}")
+        if (closed || ws !== socket) return
+        val why = "Gemini closed the session ($code): ${reason.take(160)}"
+        if (greeted && code != 1000) resume(why) else failed(why)
     }
-    override fun onClosed(ws: WebSocket, code: Int, reason: String) { if (!closed) failed("Gemini session closed ($code): ${reason.take(160)}") }
+    override fun onClosed(ws: WebSocket, code: Int, reason: String) { if (!closed && ws === socket) failed("Gemini session closed ($code): ${reason.take(160)}") }
     fun close() { closed = true; socket?.close(1000,"Call ended"); socket = null; client.dispatcher.executorService.shutdown() }
 }

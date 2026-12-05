@@ -111,7 +111,7 @@ class AgentService : Service() {
                         pending = snapshot.documents.sortedBy { d -> d.getLong("createdAt") ?: 0L }; pump()
                     }
                 collection("knowledge")?.document("compiled")?.addSnapshotListener { snap, _ -> knowledgeText = snap?.getString("text") ?: "" }
-                brain = OnPhone(db!!.collection("users").document(uid!!)) { cfg }
+                brain = OnPhone(db!!.collection("users").document(uid!!), { cfg }) { to, text -> Sms.send(this, to, text) }
                 refreshTools()
                 heartbeat(); signInDelay=5000L
                 callId?.let { updateCall(mapOf("id" to it,"deviceId" to cfg.getString("deviceId"),"direction" to direction,"createdAt" to startedAt,"mission" to mission,
@@ -232,7 +232,9 @@ class AgentService : Service() {
         if (now-lastHeartbeat>60000) { lastHeartbeat=now; heartbeat() }
         bridge?.keepAlive()
         if (callId != null && call == null && dialDeadline>0 && now>dialDeadline) finish("failed", "No Telecom call appeared after dialing")
-        if (callId != null && now-startedAt > cfg.optInt("maxCallSeconds",300).coerceIn(30,900)*1000L) fail("Maximum call duration reached")
+        // The owner's own calls (owner mode) get the full 15 minutes; others the configured limit.
+        val limit = if (ownerCall) 900 else cfg.optInt("maxCallSeconds",300).coerceIn(30,900)
+        if (callId != null && now-startedAt > limit*1000L) fail("Maximum call duration reached")
         if (silenceDeadline>0 && now>silenceDeadline) fail("Gemini did not become ready within 20 seconds")
         if (handoffDeadline>0 && now>handoffDeadline) handoffFailed("Owner did not answer")
         pump()
@@ -382,8 +384,9 @@ class AgentService : Service() {
         val sessionCfg = JSONObject(cfg.toString()).put("knowledgeBase", knowledgeText).put("ownerMode", ownerCall)
             .put("remoteTools", if (ownerCall) ownerTools else callerTools)
         val native = setOf("hang_up","opt_out","send_dtmf","transfer_to_human","schedule_callback")
-        val session=GeminiSession(sessionCfg,mission,{ data -> runCatching { b.play(data) }.onFailure { handler.post { fail("Audio playback failed") } } },
-            { runCatching { b.clear() } },{ role,text -> handler.post { appendTranscript(role,text) } },
+        // Always play into the current bridge (it is replaced if the helper session reconnects).
+        val session=GeminiSession(sessionCfg,mission,{ data -> runCatching { bridge?.play(data) } },
+            { runCatching { bridge?.clear() } },{ role,text -> handler.post { appendTranscript(role,text) } },
             { handler.post { silenceDeadline=0; Store.status(this,"AI session connected") } },
             { error -> handler.post { fail(error) } },
             { name,args,respond ->
@@ -411,8 +414,19 @@ class AgentService : Service() {
             },
             { u -> handler.post { usageLast = u; usageMessages++ } })
         live=session
-        b.start({ session.input(it) },{ error -> handler.post { fail(error) } })
+        startBridge(b, session, 0)
         session.start()
+    }
+    /** Starts call audio; if the helper session drops mid-call, reconnect (up to 3 times) instead of hanging up. */
+    private fun startBridge(b: Bridge, session: GeminiSession, attempt: Int) {
+        b.start({ session.input(it) }, { error -> handler.post {
+            if (live !== session || call == null) return@post
+            if (attempt >= 3) { fail(error); return@post }
+            appendTranscript("system", "Audio reconnecting (${error.take(60)})")
+            runCatching { b.close() }
+            val next = Bridge(this); bridge = next
+            handler.postDelayed({ if (live === session) startBridge(next, session, attempt + 1) }, 300)
+        } })
     }
     private fun appendTranscript(role: String,text: String) {
         val id=callId ?: return

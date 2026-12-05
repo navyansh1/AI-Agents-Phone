@@ -26,6 +26,14 @@ class Bridge(private val context: Context) {
                 s.soTimeout = 15000
                 writer = s.getOutputStream().bufferedWriter()
                 send(JSONObject().put("token", Store.token(context)).put("op", "audio"))
+                // The helper drops a session after 15 s without writes. While the caller talks and the AI
+                // listens nothing is played, so keep the session alive from its own thread (not the main loop).
+                Thread {
+                    while (socket === s && !s.isClosed) {
+                        runCatching { Thread.sleep(3000) }
+                        if (socket === s) runCatching { send(JSONObject().put("keepalive", true)) }
+                    }
+                }.apply { isDaemon = true; name = "bridge-keepalive" }.start()
                 val reader = s.getInputStream().bufferedReader()
                 while (!s.isClosed) {
                     val line = reader.readLine() ?: error("Audio helper disconnected")
