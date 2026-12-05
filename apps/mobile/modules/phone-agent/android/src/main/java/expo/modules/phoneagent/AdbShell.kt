@@ -141,7 +141,11 @@ object AdbShell {
     @Synchronized fun ensure(c: Context): String {
         check(File(c.filesDir, "bridge-token").exists()) { "Save configuration in the app first" }
         try {
-            if (running(c)) return "Audio helper running"
+            if (running(c)) {
+                // A helper left over from a reinstall holds a stale token: replace it if it rejects ours.
+                if (runCatching { Bridge(c).probe() }.isSuccess) return "Audio helper running"
+                exec(c, "pkill -f '[l]inekeeper_audio'"); Thread.sleep(500)
+            }
             exec(c, "cp '${c.applicationInfo.sourceDir}' $TMP/linekeeper.apk && " +
                 "content read --uri content://${c.packageName}.bootstrap/token > $TMP/linekeeper-token && chmod 600 $TMP/linekeeper-token && " +
                 "(CLASSPATH=$TMP/linekeeper.apk setsid app_process /system/bin --nice-name=linekeeper_audio expo.modules.phoneagent.ShellAudio " +
