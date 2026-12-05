@@ -1203,3 +1203,9 @@ td {
 tbody tr:hover {
   background: #faf5f080;
 }
+.connectors h3 { margin: 0; }
+.connector-new, .connector-link, .connector-row { display: flex; gap: 10px; align-items: center; }
+.connector-new input { flex: 1; }
+.connector-link code { flex: 1; overflow-wrap: anywhere; font-size: 12px; padding: 10px; border-radius: 6px; background: #241e2814; }
+.connector-row { justify-content: space-between; padding-top: 10px; border-top: 1px solid var(--line); }
+.connector-row div { display: flex; flex-direction: column; gap: 2px; }

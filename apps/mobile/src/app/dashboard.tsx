@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { ActivityIndicator, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { WebView } from "react-native-webview";
@@ -10,6 +10,7 @@ import { BackArrow } from "../components/BackArrow";
 // The web dashboard, embedded so calls and tasks are reachable without leaving the app.
 export default function DashboardScreen() {
   const [loading, setLoading] = useState(true);
+  const { section } = useLocalSearchParams<{ section?: string }>();
   return (
     <SafeAreaView edges={["top", "bottom"]} style={{ flex: 1 }}>
       <View
@@ -21,7 +22,9 @@ export default function DashboardScreen() {
         </Text>
       </View>
       <WebView
-        source={{ uri: portal.url }}
+        source={{
+          uri: portal.url + (section === "settings" ? "/#settings" : ""),
+        }}
         style={{ flex: 1, backgroundColor: colors.background }}
         onLoadEnd={() => setLoading(false)}
         domStorageEnabled

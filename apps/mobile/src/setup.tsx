@@ -9,7 +9,7 @@ export const defaults = {
   password: "",
   geminiKey: "",
   businessName: "Linekeeper",
-  language: "English and Tamil",
+  language: "English, Hindi and Tamil",
   voice: "Zephyr",
   liveModel: "gemini-3.8-live",
   summaryModel: "gemini-3.8-flash",

@@ -137,7 +137,7 @@ export function Disclosure({
       }}
       style={({ pressed }) => [
         ui.button,
-        { borderRadius: 14, opacity: pressed ? 0.8 : 1 },
+        { borderRadius: 14, paddingHorizontal: 11, opacity: pressed ? 0.8 : 1 },
       ]}
     >
       {icon ? (
@@ -146,7 +146,11 @@ export function Disclosure({
           <Text style={[ui.buttonText, { textAlign: "left" }]}>{label}</Text>
         </View>
       ) : (
-        <Text style={ui.buttonText}>{label}</Text>
+        <Text
+          style={[ui.buttonText, { alignSelf: "stretch", textAlign: "left" }]}
+        >
+          {label}
+        </Text>
       )}
       <View style={{ position: "absolute", right: 16 }}>
         <Chevron expanded={expanded} />

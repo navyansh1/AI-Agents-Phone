@@ -46,9 +46,11 @@ export function FocusScrollView(props: ScrollViewProps) {
       setTyping(true);
       schedule();
     });
-    const hide = Keyboard.addListener("keyboardDidHide", () =>
-      setTyping(false),
-    );
+    // Return to the top so the page header is never left clipped after typing.
+    const hide = Keyboard.addListener("keyboardDidHide", () => {
+      setTyping(false);
+      scroll.current?.scrollTo({ y: 0, animated: true });
+    });
     return () => {
       show.remove();
       hide.remove();
