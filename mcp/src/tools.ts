@@ -2,6 +2,7 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { DocumentReference } from "firebase-admin/firestore";
 import { z } from "zod";
 import { makeCommand } from "../../packages/core.js";
+import { ask } from "./agent.js";
 
 const result = (value: unknown) => ({
   content: [{ type: "text" as const, text: JSON.stringify(value, null, 2) }],
@@ -69,6 +70,22 @@ export function registerTools(
         status: "pending",
         expiresInSeconds: 900,
       });
+    },
+  );
+  server.registerTool(
+    "give_task",
+    {
+      description:
+        "Hand DialSonic (the owner's phone agent) a job in plain words, with any context you have. It plans and acts by itself: finds businesses, calls them through the phone's SIM, negotiates, and calls the owner back with a report when done. Prefer this over the low-level call tools for multi-step requests.",
+      inputSchema: {
+        instructions: z.string().min(1).max(4000),
+        context: z.string().max(20000).optional(),
+      },
+    },
+    async ({ instructions, context }) => {
+      const text = context ? `${instructions}\n\nContext from the AI app:\n${context}` : instructions;
+      const out = await ask(base, text.slice(0, 24000), {});
+      return result({ reply: out.messages[out.messages.length - 1]?.text, actions: out.used });
     },
   );
   server.registerTool(

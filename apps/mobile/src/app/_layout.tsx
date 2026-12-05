@@ -60,6 +60,10 @@ export default function RootLayout() {
               <Stack.Screen name="dashboard" options={{ headerShown: false }} />
               <Stack.Screen name="call" options={{ headerShown: false }} />
               <Stack.Screen name="web" options={{ headerShown: false }} />
+              <Stack.Screen name="ask" options={{ headerShown: false }} />
+              <Stack.Screen name="knowledge" options={{ headerShown: false }} />
+              <Stack.Screen name="campaign" options={{ headerShown: false }} />
+              <Stack.Screen name="connect" options={{ headerShown: false }} />
             </Stack>
             <FirstLaunch />
           </ToastProvider>

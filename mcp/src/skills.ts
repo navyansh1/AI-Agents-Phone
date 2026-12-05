@@ -4,7 +4,7 @@ import { makeCommand } from "../../packages/core.js";
 
 // Skills the phone's AI can use during a live call. Declared here (Gemini function format)
 // and fetched by the APK, so new skills ship from the server without an app update.
-type Ctx = { deviceId: string; callNumber: string; owner: boolean; location: string };
+type Ctx = { deviceId: string; callNumber: string; owner: boolean; location: string; source?: string };
 const obj = (properties: Record<string, unknown>, required: string[] = []) => ({ type: "OBJECT", properties, required });
 const str = (description: string) => ({ type: "STRING", description });
 
@@ -15,7 +15,7 @@ const callerSkills = [
 const ownerSkills = [
   ...callerSkills,
   { name: "find_businesses", description: "Search Google Maps for businesses with phone numbers near the owner, e.g. 'car battery shop'.", parameters: obj({ query: str("What to look for"), near: str("Optional area; defaults to the phone's location"), limit: { type: "NUMBER", description: "1-10, default 5" } }, ["query"]) },
-  { name: "queue_calls", description: "Queue calls the phone will make after this call ends, one after another. Returns a batch id to fetch results later.", parameters: obj({ numbers: { type: "ARRAY", items: { type: "STRING" }, description: "Phone numbers (10-digit Indian or +country)" }, mission: str("What to ask or achieve on each call") }, ["numbers", "mission"]) },
+  { name: "queue_calls", description: "Queue calls the phone makes one after another. Write a complete mission for the voice AI: what to ask, details to quote (model, year, part), facts to collect (price, availability, delivery, location) and how to negotiate. When all calls finish, the owner automatically gets a report and a call back.", parameters: obj({ numbers: { type: "ARRAY", items: { type: "STRING" }, description: "Phone numbers (10-digit Indian or +country)" }, mission: str("Instructions for each call"), goal: str("The owner's original request in their words, used for the final report") }, ["numbers", "mission"]) },
   { name: "call_results", description: "Get the status and summaries of calls in a batch queued earlier.", parameters: obj({ batch_id: str("Batch id from queue_calls") }, ["batch_id"]) },
   { name: "web_answer", description: "Answer a question with a live Google search (prices, facts, opening hours, news).", parameters: obj({ question: str("The question") }, ["question"]) },
 ];
@@ -74,9 +74,11 @@ export async function runSkill(base: DocumentReference, name: string, args: any,
       const numbers = (args.numbers as string[] || []).map(e164).filter(Boolean).slice(0, 10) as string[];
       if (!numbers.length) return { error: "No valid phone numbers" };
       const batchId = `b${Date.now().toString(36)}`;
-      for (const to of numbers)
-        await base.collection("commands").add({ ...makeCommand(ctx.deviceId, "call", to, String(args.mission).slice(0, 2900)), addToAllowlist: true, batchId, source: "owner-call" });
-      return { batch_id: batchId, queued: numbers.length, note: "Calls start after this call ends, about a minute apart." };
+      // Calls run one after another (a few minutes each), so later ones get a later expiry.
+      for (const [i, to] of numbers.entries())
+        await base.collection("commands").add({ ...makeCommand(ctx.deviceId, "call", to, String(args.mission).slice(0, 2900)), expiresAt: Date.now() + (20 + i * 8) * 60_000,
+          addToAllowlist: true, batchId, source: ctx.source || "owner-call", request: String(args.goal || args.mission).slice(0, 1000) });
+      return { batch_id: batchId, queued: numbers.length, note: "Calls start one after another (after this call if you are on one). When all are done, DialSonic writes a report and calls the owner with it automatically, so do not schedule a separate callback." };
     }
     case "call_results": {
       const cmds = await base.collection("commands").where("batchId", "==", String(args.batch_id)).get();
@@ -115,3 +117,36 @@ export async function compileKnowledge(base: DocumentReference) {
   await kb.doc("compiled").set({ text: text.slice(0, 60000), chars: text.length, truncated: text.length > 60000, updatedAt: Date.now() });
   return { chars: text.length, truncated: text.length > 60000 };
 }
+
+// ---- Batch reports: when every call of a batch has ended and been summarised, write one report.
+const finished = ["completed", "failed", "not_connected", "busy", "missed", "rejected", "interrupted"];
+export async function batchReport(base: DocumentReference, batchId: string) {
+  const reportRef = base.collection("reports").doc(batchId.replace(/[^\w-]/g, "").slice(0, 80) || "none");
+  const existing = (await reportRef.get()).data();
+  if (existing) return { ready: true, firstTime: false, report: existing.text as string, source: existing.source as string };
+  const cmds = (await base.collection("commands").where("batchId", "==", batchId).get()).docs.map((d) => d.data());
+  if (!cmds.length) return { ready: false };
+  const rows = [];
+  for (const c of cmds) {
+    if (c.status === "pending" || c.status === "claimed") return { ready: false };
+    const call = c.callId ? (await base.collection("calls").doc(c.callId).get()).data() : undefined;
+    if (call && (!finished.includes(call.status) || call.summaryStatus === "pending")) return { ready: false };
+    rows.push(`- ${c.to}: ${call ? `${call.status}, ${call.durationSeconds || 0}s. ${call.summary || call.error || "No summary."}` : `not called (${c.error || c.status})`}`);
+  }
+  const request = cmds[0].request || cmds[0].mission || "";
+  const text = await gemini(`Write a short report for the owner about a batch of phone calls DialSonic made for them. Their request: "${String(request).slice(0, 1000)}".
+Compare what each number said (prices in ₹, availability, delivery, conditions, negotiated offers), name the best option and say what to do next. Plain text, at most 12 lines, easy to read aloud. Results:
+${rows.join("\n").slice(0, 30000)}`);
+  // create() makes the first writer win, so only one caller ever reports a batch as new.
+  try {
+    await reportRef.create({ text, batchId, source: cmds[0].source || "", request, createdAt: Date.now() });
+  } catch {
+    const again = (await reportRef.get()).data();
+    return { ready: true, firstTime: false, report: again?.text as string, source: again?.source as string };
+  }
+  const chat = base.collection("assistant").doc("chat");
+  const messages = ((await chat.get()).data()?.messages || []) as unknown[];
+  await chat.set({ messages: [...messages, { role: "model", text: `Report: ${String(request).slice(0, 120)}\n\n${text}`, at: Date.now() }].slice(-60), updatedAt: Date.now() });
+  return { ready: true, firstTime: true, report: text, source: cmds[0].source || "" };
+}
+

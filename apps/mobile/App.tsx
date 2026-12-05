@@ -14,6 +14,7 @@ import { Agent, isDevicePreview, runtimePermissions } from "./src/agent";
 import { Button, Disclosure, colors, InfoRow, Collapse, ui } from "./src/ui";
 import { Wordmark } from "./src/components/Wordmark";
 import { AgentOrb } from "./src/components/AgentOrb";
+import { serverReady } from "./src/server";
 import { FeedbackSheet } from "./src/components/BottomSheet";
 import { useToast } from "./src/components/Toast";
 import portal from "../../config/portal.json";
@@ -71,7 +72,10 @@ export default function App() {
   };
   return (
     <Screen>
-      <ScrollView contentContainerStyle={[ui.page, ui.centered]}>
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={[ui.page, ui.centered]}
+      >
         <View style={s.header}>
           <View style={s.brand}>
             <Wordmark />
@@ -156,6 +160,11 @@ export default function App() {
             </Collapse>
         </View>
         <View style={ui.section}>
+          {!!workspace && serverReady && (
+            <Link href="/ask" asChild>
+              <Button label="Ask DialSonic" icon="phone" leading />
+            </Link>
+          )}
           <Link href="/qualification" asChild>
             <Button label="Test call" icon="phone" leading />
           </Link>
