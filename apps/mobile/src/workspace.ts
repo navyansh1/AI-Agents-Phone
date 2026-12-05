@@ -13,6 +13,7 @@ export type Call = CallRecord & {
   endedAt?: number;
   handoff?: string;
   handoffReason?: string;
+  handledAt?: number;
 };
 export type Task = {
   id: string;
