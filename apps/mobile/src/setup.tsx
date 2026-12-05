@@ -8,7 +8,7 @@ export const defaults = {
   email: "navyvibrance@gmail.com",
   password: "",
   geminiKey: "",
-  businessName: "Linekeeper",
+  businessName: "DialSonic",
   language: "English, Hindi and Tamil",
   voice: "Zephyr",
   liveModel: "gemini-4-live",

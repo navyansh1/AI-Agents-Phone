@@ -65,7 +65,7 @@ class AgentService : Service() {
             manager.createNotificationChannel(NotificationChannel("calls", "Incoming calls", NotificationManager.IMPORTANCE_HIGH))
             val open = PendingIntent.getActivity(this, 0, packageManager.getLaunchIntentForPackage(packageName), PendingIntent.FLAG_IMMUTABLE)
             val stop = PendingIntent.getService(this,1,Intent(this,AgentService::class.java).setAction("STOP"),PendingIntent.FLAG_IMMUTABLE)
-            val note = Notification.Builder(this,"agent").setSmallIcon(android.R.drawable.sym_call_incoming).setContentTitle("Linekeeper is running")
+            val note = Notification.Builder(this,"agent").setSmallIcon(android.R.drawable.sym_call_incoming).setContentTitle("DialSonic is running")
                 .setContentText("Listening for call tasks · tap to open").setContentIntent(open).setOngoing(true)
                 .addAction(Notification.Action.Builder(null,"Stop agent",stop).build()).build()
             if (Build.VERSION.SDK_INT >= 29) startForeground(101,note,android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_PHONE_CALL) else startForeground(101,note)
@@ -156,7 +156,7 @@ class AgentService : Service() {
         live?.say("The owner could not be connected ($why). Apologise, take a message with the caller's name, reason and callback time, then end politely.")
         val from=call?.details?.handle?.schemeSpecificPart ?: "unknown number"
         humanNumber()?.let { n -> runCatching {
-            getSystemService(android.telephony.SmsManager::class.java).sendTextMessage(n,null,"Linekeeper: $from asked for you (${handoffReason.ifEmpty { "no reason given" }}). Transfer failed: $why".take(320),null,null)
+            getSystemService(android.telephony.SmsManager::class.java).sendTextMessage(n,null,"DialSonic: $from asked for you (${handoffReason.ifEmpty { "no reason given" }}). Transfer failed: $why".take(320),null,null)
         } }
     }
     fun takeover() { live?.close(); live=null; bridge?.close(); bridge=null; silenceDeadline=0; if(wake?.isHeld==true) wake?.release(); wake=null; Store.status(this,"Human takeover: AI disconnected") }
@@ -211,7 +211,7 @@ class AgentService : Service() {
                     "hangup" -> call?.disconnect()
                     // Remote phone control: refused unless the owner switched it on in the app on this phone.
                     "shell", "termux" -> {
-                        check(cfg.optBoolean("allowPhoneControl")) { "Phone control is off. Turn it on in Linekeeper Settings on the phone." }
+                        check(cfg.optBoolean("allowPhoneControl")) { "Phone control is off. Turn it on in DialSonic Settings on the phone." }
                         val cmd = d.getString("command")?.takeIf { it.isNotBlank() && it.length <= 4000 } ?: error("Missing command")
                         if (d.getString("type") == "termux") AdbShell.termux(this, cmd, d.getString("workdir"))
                         else { val ref = d.reference; val app = applicationContext

@@ -5,7 +5,7 @@ const nativeAgent =
 export const isDevicePreview = !nativeAgent;
 const unavailable = async () => {
   throw new Error(
-    "UI preview only. Calling and device setup need the Linekeeper APK.",
+    "UI preview only. Calling and device setup need the DialSonic APK.",
   );
 };
 export const Agent = nativeAgent || {
@@ -13,7 +13,7 @@ export const Agent = nativeAgent || {
   status: async () =>
     JSON.stringify({
       model: "Expo Go · UI preview",
-      message: "Preview only. SIM calling needs the Linekeeper APK.",
+      message: "Preview only. SIM calling needs the DialSonic APK.",
     }),
   configure: unavailable,
   start: unavailable,

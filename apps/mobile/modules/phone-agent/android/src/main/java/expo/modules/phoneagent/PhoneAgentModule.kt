@@ -73,7 +73,7 @@ class PhoneAgentModule : Module() {
             activity.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, activity.packageName))
         }
         AsyncFunction("start") {
-            check(context.getSystemService(TelecomManager::class.java).defaultDialerPackage == context.packageName) { "Set Linekeeper as default phone app first" }
+            check(context.getSystemService(TelecomManager::class.java).defaultDialerPackage == context.packageName) { "Set DialSonic as default phone app first" }
             check(context.checkSelfPermission(Manifest.permission.CALL_PHONE) == 0) { "Grant phone permissions first" }
             Store.enabled(context, true)
             context.startForegroundService(Intent(context, AgentService::class.java))

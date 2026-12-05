@@ -1210,7 +1210,7 @@ tbody tr:hover {
 .connector-row { justify-content: space-between; padding-top: 10px; border-top: 1px solid var(--line); }
 .connector-row div { display: flex; flex-direction: column; gap: 2px; }
 
-/* In-app mode: the dashboard becomes part of the Linekeeper app (plum, cream, no chrome). */
+/* In-app mode: the dashboard becomes part of the DialSonic app (plum, cream, no chrome). */
 .in-app {
   --line: #78657566;
   --muted: #d9cdd0;

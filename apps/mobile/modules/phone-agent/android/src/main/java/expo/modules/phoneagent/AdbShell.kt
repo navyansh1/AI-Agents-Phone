@@ -26,7 +26,7 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
 /**
- * Shell (uid 2000) access without a computer: Linekeeper pairs once with the phone's own
+ * Shell (uid 2000) access without a computer: DialSonic pairs once with the phone's own
  * Wireless debugging, then launches the audio helper over that session. Same commands as
  * scripts/start-audio-bridge.py sends from a computer.
  */
@@ -45,7 +45,7 @@ object AdbShell {
                 cert = CertificateFactory.getInstance("X.509").generateCertificate(certFile.inputStream())
             } else {
                 val pair = KeyPairGenerator.getInstance("RSA").apply { initialize(2048) }.generateKeyPair()
-                val name = X500Name("CN=Linekeeper")
+                val name = X500Name("CN=DialSonic")
                 val now = System.currentTimeMillis()
                 val holder = JcaX509v3CertificateBuilder(name, BigInteger.valueOf(now), Date(now - 86400000L),
                     Date(now + 20L * 365 * 86400000L), name, pair.public).build(JcaContentSignerBuilder("SHA256withRSA").build(pair.private))
@@ -56,7 +56,7 @@ object AdbShell {
         }
         override fun getPrivateKey() = key
         override fun getCertificate() = cert
-        override fun getDeviceName() = "Linekeeper"
+        override fun getDeviceName() = "DialSonic"
     }
 
     @Volatile private var manager: AbsAdbConnectionManager? = null
@@ -70,7 +70,7 @@ object AdbShell {
     private fun wirelessOn(c: Context) = Settings.Global.getInt(c.contentResolver, WIFI_ADB, 0) == 1
     private fun setWireless(c: Context, on: Boolean) { if (canToggle(c)) runCatching { Settings.Global.putInt(c.contentResolver, WIFI_ADB, if (on) 1 else 0) } }
 
-    /** unpaired: one-time pairing needed · ready: Linekeeper can start the helper by itself. */
+    /** unpaired: one-time pairing needed · ready: DialSonic can start the helper by itself. */
     fun state(c: Context): String = when {
         !paired(c) -> "unpaired"
         !canToggle(c) && !wirelessOn(c) -> "off"
@@ -90,9 +90,9 @@ object AdbShell {
         val (host, port) = discover(c, AdbMdns.SERVICE_TYPE_TLS_PAIRING, 20)
         check(manager(c).pair(host.hostAddress, port, code.trim())) { "Pairing failed. Check the code and try again." }
         prefs(c).edit().putBoolean("adbPaired", true).apply()
-        // Lets Linekeeper turn Wireless debugging back on after reboot without the owner.
+        // Lets DialSonic turn Wireless debugging back on after reboot without the owner.
         runCatching { exec(c, "pm grant ${c.packageName} android.permission.WRITE_SECURE_SETTINGS") }
-        return "Paired. Linekeeper can now start its audio helper by itself."
+        return "Paired. DialSonic can now start its audio helper by itself."
     }
 
     @Synchronized private fun connect(c: Context) {
@@ -187,7 +187,7 @@ class PairingReceiver : BroadcastReceiver() {
             val text = runCatching { AdbShell.pair(c, code) + " " + AdbShell.ensure(c) }.getOrElse { it.message ?: "Pairing failed" }
             Store.status(c, text)
             c.getSystemService(NotificationManager::class.java).notify(401, Notification.Builder(c, AdbShell.PAIR_CHANNEL)
-                .setSmallIcon(android.R.drawable.ic_lock_lock).setContentTitle("Linekeeper audio helper").setContentText(text).setAutoCancel(true).build())
+                .setSmallIcon(android.R.drawable.ic_lock_lock).setContentTitle("DialSonic audio helper").setContentText(text).setAutoCancel(true).build())
             pending.finish()
         }.start()
     }

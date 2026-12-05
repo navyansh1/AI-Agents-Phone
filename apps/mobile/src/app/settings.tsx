@@ -91,7 +91,7 @@ export default function SettingsScreen() {
     {
       label: "Default phone app",
       ok: !!status.defaultDialer,
-      value: status.defaultDialer ? "Linekeeper" : "Needed",
+      value: status.defaultDialer ? "DialSonic" : "Needed",
       action: "Choose",
       run: () => Agent.requestDialer(),
     },
@@ -126,7 +126,7 @@ export default function SettingsScreen() {
       action: "Pair",
       run: async () => {
         await Agent.startPairing();
-        return "Tap “Pair device with pairing code”, then type the code in the Linekeeper notification.";
+        return "Tap “Pair device with pairing code”, then type the code in the DialSonic notification.";
       },
     },
   ];
@@ -168,7 +168,7 @@ export default function SettingsScreen() {
                   />
                 ))}
                 <Text style={ui.note}>
-                  On Samsung, also add Linekeeper to Never sleeping apps.
+                  On Samsung, also add DialSonic to Never sleeping apps.
                 </Text>
               </Reveal>
             )}
@@ -244,7 +244,7 @@ export default function SettingsScreen() {
           onPress={() =>
             void run(async () => {
               if (!Updates.isEnabled)
-                throw new Error("Updates need the installed Linekeeper APK.");
+                throw new Error("Updates need the installed DialSonic APK.");
               if (isUpdatePending) {
                 const current = JSON.parse(await Agent.status());
                 if (current.callActive)

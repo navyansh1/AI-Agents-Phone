@@ -7,7 +7,7 @@ const result = (value: unknown) => ({
   content: [{ type: "text" as const, text: JSON.stringify(value, null, 2) }],
 });
 
-/** Every Linekeeper tool, shared by the desktop (stdio) and remote (HTTP) servers. */
+/** Every DialSonic tool, shared by the desktop (stdio) and remote (HTTP) servers. */
 export function registerTools(
   server: McpServer,
   base: DocumentReference,

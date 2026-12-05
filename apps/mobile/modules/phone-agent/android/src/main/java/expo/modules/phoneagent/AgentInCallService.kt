@@ -95,6 +95,6 @@ class BootReceiver : BroadcastReceiver() {
         manager.createNotificationChannel(NotificationChannel("agent","Phone agent",NotificationManager.IMPORTANCE_DEFAULT))
         val open=PendingIntent.getActivity(context,302,context.packageManager.getLaunchIntentForPackage(context.packageName),PendingIntent.FLAG_IMMUTABLE)
         manager.notify(302,Notification.Builder(context,"agent").setSmallIcon(android.R.drawable.sym_call_incoming)
-            .setContentTitle("Restart Linekeeper after reboot").setContentText("The ADB audio helper stopped. Reconnect it and open Linekeeper; incoming calls restart the agent.").setContentIntent(open).setAutoCancel(true).build())
+            .setContentTitle("Restart DialSonic after reboot").setContentText("The ADB audio helper stopped. Reconnect it and open DialSonic; incoming calls restart the agent.").setContentIntent(open).setAutoCancel(true).build())
     }
 }

@@ -376,7 +376,7 @@ function App() {
       <PortalHaze />
       <aside className="sidebar">
         <div className="brand">
-          <span className="wordmark">Linekeeper</span>
+          <span className="wordmark">DialSonic</span>
         </div>
         <nav>
           {[
@@ -674,7 +674,7 @@ function App() {
               <details className="panel setup">
                 <summary>Add phone</summary>
                 <ol>
-                  <li>Install and open the Linekeeper APK.</li>
+                  <li>Install and open the DialSonic APK.</li>
                   <li>
                     Complete setup using this workspace’s account and your
                     Gemini key.
@@ -1125,7 +1125,7 @@ function App() {
                 <div className={`turn ${t.role}`} key={i}>
                   <div>
                     <strong>
-                      {t.role === "agent" ? "Linekeeper" : "Caller"}
+                      {t.role === "agent" ? "DialSonic" : "Caller"}
                     </strong>
                     <small>{time(t.at)}</small>
                   </div>
@@ -1154,7 +1154,7 @@ function App() {
     </div>
   );
 }
-// Opened inside the Linekeeper app: borderless, dark and full screen (see .in-app in style.css).
+// Opened inside the DialSonic app: borderless, dark and full screen (see .in-app in style.css).
 if (new URLSearchParams(location.search).has("app"))
   document.documentElement.classList.add("in-app");
 createRoot(document.getElementById("root")!).render(<App />);

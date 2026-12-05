@@ -6,7 +6,7 @@ import { ReachablePage } from "../components/ReachablePage";
 const sections: [string, string][] = [
   [
     "Privacy policy",
-    "Linekeeper is a personal tool operated by its owner on their own phone. It processes call audio, transcripts, phone numbers, contacts you choose to use, and task details only to answer and place calls you configure.",
+    "DialSonic is a personal tool operated by its owner on their own phone. It processes call audio, transcripts, phone numbers, contacts you choose to use, and task details only to answer and place calls you configure.",
   ],
   [
     "What leaves the phone",
@@ -26,11 +26,11 @@ const sections: [string, string][] = [
   ],
   [
     "Terms of use",
-    "Linekeeper is provided as is, without warranty. You are responsible for complying with local telecom, recording-consent and telemarketing rules (including India's TRAI/DND regulations), for the numbers you call, and for carrier and API costs.",
+    "DialSonic is provided as is, without warranty. You are responsible for complying with local telecom, recording-consent and telemarketing rules (including India's TRAI/DND regulations), for the numbers you call, and for carrier and API costs.",
   ],
   [
     "Acceptable use",
-    "Do not use Linekeeper for spam, fraud, harassment, impersonation or emergency services. Calling limits, hours and an allowlist are enforced on the device.",
+    "Do not use DialSonic for spam, fraud, harassment, impersonation or emergency services. Calling limits, hours and an allowlist are enforced on the device.",
   ],
 ];
 

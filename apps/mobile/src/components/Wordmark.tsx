@@ -3,7 +3,7 @@ import { colors } from "../ui";
 export function Wordmark() {
   return (
     <Text
-      accessibilityLabel="Linekeeper"
+      accessibilityLabel="DialSonic"
       style={{
         color: colors.text,
         fontFamily: "Allo-Bold",
@@ -12,7 +12,7 @@ export function Wordmark() {
         lineHeight: 36,
       }}
     >
-      Linekeeper
+      DialSonic
     </Text>
   );
 }

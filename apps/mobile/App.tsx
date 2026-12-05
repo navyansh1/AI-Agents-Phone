@@ -139,7 +139,7 @@ export default function App() {
               />
               <InfoRow
                 label="Default phone app"
-                value={status.defaultDialer ? "Linekeeper" : "Setup needed"}
+                value={status.defaultDialer ? "DialSonic" : "Setup needed"}
               />
               <InfoRow
                 label="Battery access"
