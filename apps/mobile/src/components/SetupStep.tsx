@@ -256,6 +256,7 @@ export function SetupStep({ step }: { step: number }) {
                     "language",
                     "Languages",
                     choices([
+                      "English, Hindi and Tamil",
                       "English and Tamil",
                       "Tamil",
                       "English",

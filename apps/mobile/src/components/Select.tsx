@@ -29,9 +29,10 @@ export default function Select({
         style={[
           ui.input,
           {
+            // Same text inset as text fields so labels and values line up.
             justifyContent: "center",
-            alignItems: "center",
-            paddingHorizontal: 32,
+            paddingLeft: 11,
+            paddingRight: 40,
           },
         ]}
       >

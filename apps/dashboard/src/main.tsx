@@ -90,7 +90,7 @@ function App() {
     [deviceId, setDeviceId] = useState(""),
     [contacts, setContacts] = useState<Record<string, string>[]>([]),
     [consent, setConsent] = useState(false);
-  const [language, setLanguage] = useState("English and Tamil"),
+  const [language, setLanguage] = useState("English, Hindi and Tamil"),
     [knowledge, setKnowledge] = useState(""),
     [businessName, setBusinessName] = useState(""),
     [autoAnswer, setAutoAnswer] = useState(false),
@@ -799,6 +799,7 @@ function App() {
                   onChange={(e) => setLanguage(e.target.value)}
                 >
                   {[
+                    "English, Hindi and Tamil",
                     "English and Tamil",
                     "Tamil",
                     "English",
