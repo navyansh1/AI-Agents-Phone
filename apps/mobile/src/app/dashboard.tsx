@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { Link, router } from "expo-router";
+import { Link, router, useLocalSearchParams } from "expo-router";
 import {
   ActivityIndicator,
   Alert,
@@ -16,6 +16,7 @@ import { BackArrow } from "../components/BackArrow";
 import { PhoneInput } from "../components/PhoneInput";
 import { useToast } from "../components/Toast";
 import { Badge } from "../components/Badge";
+import { ForYou, needsYou } from "../components/ForYou";
 import { serverReady } from "../server";
 import { Button, colors, InfoRow, ui } from "../ui";
 import { callCost, rupees, rupeesPerMinute } from "../pricing";
@@ -33,13 +34,16 @@ import {
   type Task,
 } from "../workspace";
 
+const stamp = () => Date.now();
+
 // Native dashboard: reads the workspace through the APK's Workspace functions.
 // Knowledge base, sheet campaigns and AI-app links stay on the web dashboard (/web).
-const tabs = ["Calls", "Tasks", "Spend", "Phone"] as const;
+const tabs = ["For you", "Calls", "Tasks", "Spend", "Phone"] as const;
 type Tab = (typeof tabs)[number];
 
 export default function Dashboard() {
-  const [tab, setTab] = useState<Tab>("Calls");
+  const { tab: initial } = useLocalSearchParams<{ tab?: Tab }>();
+  const [tab, setTab] = useState<Tab>(initial && tabs.includes(initial) ? initial : "Calls");
   const calls = useLive(() => query<Call>("calls", "createdAt", true, 500), [] as Call[]);
   const devices = useLive(() => query<Device>("devices", null, false, 20), [] as Device[]);
   const tasks = useLive(() => query<Task>("commands", "createdAt", true, 100), [] as Task[]);
@@ -51,6 +55,7 @@ export default function Dashboard() {
   };
   const phone = devices.data.find(isOnline) || devices.data[0];
   const pending = tasks.data.filter((t) => t.status === "pending").length;
+  const waiting = useMemo(() => needsYou(calls.data, stamp()).length, [calls.data]);
   const error = calls.error || devices.error || tasks.error;
 
   return (
@@ -71,6 +76,12 @@ export default function Dashboard() {
               : `${isOnline(phone) ? "Online" : "Offline"} · ${phone.qualified ? "audio verified" : "audio test needed"}${phone.activeCallId ? " · on a call" : ""}`}
         </Text>
       </View>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={{ flexGrow: 0 }}
+        contentContainerStyle={{ flexGrow: 1, justifyContent: "center" }}
+      >
       <View style={s.tabs} accessibilityRole="tablist">
         {tabs.map((t) => (
           <Pressable
@@ -83,10 +94,12 @@ export default function Dashboard() {
             <Text style={[s.tabText, tab === t && s.tabTextOn]}>
               {t}
               {t === "Tasks" && pending ? ` ${pending}` : ""}
+              {t === "For you" && waiting ? ` ${waiting}` : ""}
             </Text>
           </Pressable>
         ))}
       </View>
+      </ScrollView>
       <ScrollView
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
@@ -106,6 +119,7 @@ export default function Dashboard() {
         {tab === "Tasks" && (
           <Tasks tasks={tasks.data} phone={phone} onQueued={tasks.reload} />
         )}
+        {tab === "For you" && <ForYou calls={calls.data} phone={phone} onChanged={calls.reload} />}
         {tab === "Spend" && <Spend calls={calls.data} />}
         {tab === "Phone" && (
           <Phones devices={devices.data} onChanged={() => (tasks.reload(), devices.reload())} />

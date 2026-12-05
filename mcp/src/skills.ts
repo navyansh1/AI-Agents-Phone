@@ -1,6 +1,7 @@
 import type { DocumentReference } from "firebase-admin/firestore";
 import * as XLSX from "xlsx";
 import { makeCommand } from "../../packages/core.js";
+import { behaviourRules, featuresOf, type Features } from "./features.js";
 
 // Skills the phone's AI can use during a live call. Declared here (Gemini function format)
 // and fetched by the APK, so new skills ship from the server without an app update.
@@ -19,7 +20,17 @@ const ownerSkills = [
   { name: "call_results", description: "Get the status and summaries of calls in a batch queued earlier.", parameters: obj({ batch_id: str("Batch id from queue_calls") }, ["batch_id"]) },
   { name: "web_answer", description: "Answer a question with a live Google search (prices, facts, opening hours, news).", parameters: obj({ question: str("The question") }, ["question"]) },
 ];
+const bookingSkills = [
+  { name: "check_availability", description: "List free appointment slots on a date (YYYY-MM-DD, India time).", parameters: obj({ date: str("Date as YYYY-MM-DD") }, ["date"]) },
+  { name: "book_appointment", description: "Book a confirmed appointment slot for the caller.", parameters: obj({ date: str("YYYY-MM-DD"), time: str("HH:MM, 24-hour"), name: str("Caller's name"), reason: str("What it is for") }, ["date", "time", "name"]) },
+];
 export const skillDeclarations = { owner: ownerSkills, caller: callerSkills };
+/** Skills offered on calls, following the owner's feature switches. */
+export function skillsFor(f: Features) {
+  const memory = (list: typeof ownerSkills) => (f.rememberCallers ? list : list.filter((s) => s.name !== "remember"));
+  const extra = f.bookings ? bookingSkills : [];
+  return { owner: [...memory(ownerSkills), ...extra], caller: [...memory(callerSkills), ...extra] };
+}
 
 export const e164 = (raw: string) => {
   const d = (raw || "").replace(/[^\d+]/g, "");
@@ -59,7 +70,8 @@ export async function placesSearch(query: string, limit: number, near?: string, 
 }
 
 export async function runSkill(base: DocumentReference, name: string, args: any, ctx: Ctx): Promise<unknown> {
-  const allowed = (ctx.owner ? ownerSkills : callerSkills).some((s) => s.name === name);
+  const f = await featuresOf(base);
+  const allowed = skillsFor(f)[ctx.owner ? "owner" : "caller"].some((s) => s.name === name);
   if (!allowed) return { error: `Skill ${name} is not available on this call` };
   const contact = base.collection("contacts").doc((e164(ctx.callNumber) || "unknown").replace("+", ""));
   switch (name) {
@@ -89,6 +101,23 @@ export async function runSkill(base: DocumentReference, name: string, args: any,
       }
       return { batch_id: args.batch_id, calls: out };
     }
+    case "check_availability":
+    case "book_appointment": {
+      const date = String(args.date || "").slice(0, 10);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return { error: "Use a date like 2026-12-06" };
+      const taken = (await base.collection("bookings").where("date", "==", date).get()).docs.map((d) => d.data()).filter((b) => b.status !== "cancelled").map((b) => b.time);
+      const slots: string[] = [];
+      for (let m = f.bookingStart * 60; m + f.slotMinutes <= f.bookingEnd * 60; m += f.slotMinutes) {
+        const t = `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+        if (!taken.includes(t)) slots.push(t);
+      }
+      if (name === "check_availability") return { date, free: slots };
+      const time = String(args.time || "").slice(0, 5);
+      if (!slots.includes(time)) return { error: "That slot is not free", free: slots };
+      await base.collection("bookings").add({ date, time, name: String(args.name).slice(0, 80), reason: String(args.reason || "").slice(0, 300),
+        phone: e164(ctx.callNumber) || "", status: "booked", createdAt: Date.now() });
+      return { booked: true, date, time };
+    }
     case "web_answer":
       return { answer: await gemini(`Answer briefly for a phone conversation (2-4 sentences, include numbers/prices if relevant): ${String(args.question).slice(0, 1000)}`, { tools: [{ google_search: {} }] }) };
   }
@@ -112,7 +141,7 @@ export async function compileKnowledge(base: DocumentReference) {
   const kb = base.collection("knowledge");
   const prompt = (await kb.doc("settings").get()).data()?.prompt || "";
   const files = await kb.doc("settings").collection("files").orderBy("createdAt").get();
-  let text = prompt ? `## Instructions and context\n${prompt}\n` : "";
+  let text = behaviourRules(await featuresOf(base)) + (prompt ? `## Instructions and context\n${prompt}\n` : "");
   for (const f of files.docs) text += `\n## File: ${f.data().name}\n${f.data().text}\n`;
   await kb.doc("compiled").set({ text: text.slice(0, 60000), chars: text.length, truncated: text.length > 60000, updatedAt: Date.now() });
   return { chars: text.length, truncated: text.length > 60000 };

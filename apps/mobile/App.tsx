@@ -1,9 +1,10 @@
 import React, { useCallback, useState } from "react";
-import { Link, useFocusEffect } from "expo-router";
+import { Link, router, useFocusEffect } from "expo-router";
 import {
   AppState,
   Linking,
   PermissionsAndroid,
+  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -15,6 +16,8 @@ import { Button, Disclosure, colors, InfoRow, Collapse, ui } from "./src/ui";
 import { Wordmark } from "./src/components/Wordmark";
 import { AgentOrb } from "./src/components/AgentOrb";
 import { serverReady } from "./src/server";
+import { needsYou } from "./src/components/ForYou";
+import { query, useLive, type Call } from "./src/workspace";
 import { FeedbackSheet } from "./src/components/BottomSheet";
 import { useToast } from "./src/components/Toast";
 import portal from "../../config/portal.json";
@@ -27,6 +30,9 @@ export default function App() {
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const [phoneDetails, setPhoneDetails] = useState(false);
+  const recent = useLive(() => query<Call>("calls", "createdAt", true, 100), [] as Call[], 30_000);
+  const [now] = useState(() => Date.now());
+  const waiting = workspace ? needsYou(recent.data, now).length : 0;
   const refresh = useCallback(async () => {
     const [native, settings, grants] = await Promise.all([
       Agent.status(),
@@ -125,6 +131,20 @@ export default function App() {
             </Link>
           )}
         </View>
+        {waiting > 0 && (
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => router.push({ pathname: "/dashboard", params: { tab: "For you" } })}
+            style={({ pressed }) => [ui.surface, s.needs, pressed && { opacity: 0.8 }]}
+          >
+            <Text style={s.needsCount}>{waiting}</Text>
+            <View style={{ flex: 1 }}>
+              <Text style={ui.label}>{waiting === 1 ? "person needs you" : "people need you"}</Text>
+              <Text style={ui.note}>Callers who asked for you, missed calls and call-backs</Text>
+            </View>
+            <Text style={{ color: colors.accent, fontSize: 20 }}>›</Text>
+          </Pressable>
+        )}
         <View style={ui.section}>
           <Disclosure
             label="Phone details"
@@ -208,4 +228,6 @@ const s = StyleSheet.create({
     gap: 9,
   },
   dot: { height: 8, width: 8, borderRadius: 4, backgroundColor: "#8a7a85" },
+  needs: { flexDirection: "row", alignItems: "center", gap: 14, borderWidth: 1, borderColor: colors.accent },
+  needsCount: { color: colors.accent, fontFamily: "Allo-Bold", fontSize: 30, minWidth: 28, textAlign: "center" },
 });

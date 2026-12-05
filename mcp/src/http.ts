@@ -6,7 +6,8 @@ import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/
 import { initializeApp, applicationDefault } from "firebase-admin/app";
 import { getFirestore } from "firebase-admin/firestore";
 import { getAuth } from "firebase-admin/auth";
-import { batchReport, compileKnowledge, extractText, runSkill, skillDeclarations } from "./skills.js";
+import { batchReport, compileKnowledge, extractText, runSkill, skillsFor } from "./skills.js";
+import { cronAll, featuresOf } from "./features.js";
 import { registerTools } from "./tools.js";
 import { ask, chatHistory } from "./agent.js";
 
@@ -59,7 +60,7 @@ async function appRoutes(req: any, res: any, url: URL) {
   if (!uid) return json(res, 401, { error: "Unauthorized" });
   const base = db.collection("users").doc(uid);
   try {
-    if (url.pathname === "/tools") return json(res, 200, skillDeclarations);
+    if (url.pathname === "/tools") return json(res, 200, skillsFor(await featuresOf(base)));
     if (url.pathname === "/tool" && req.method === "POST") {
       const b = await readBody(req, 100_000);
       return json(res, 200, await runSkill(base, String(b.name), b.args || {}, { deviceId: String(b.deviceId || ""), callNumber: String(b.callNumber || ""), owner: !!b.owner, location: String(b.location || "") }));
@@ -138,6 +139,13 @@ async function appRoutes(req: any, res: any, url: URL) {
 createServer(async (req, res) => {
   const url = new URL(req.url || "/", "http://local");
   if (url.pathname === "/healthz") return void res.end("ok");
+  // Cloud Scheduler, every 15 minutes: spend caps, digests, follow-ups, knowledge recompiles.
+  if (url.pathname === "/cron" && req.method === "POST") {
+    const secret = process.env.CRON_SECRET || "";
+    const given = String(req.headers["x-cron-secret"] || "");
+    if (secret.length < 32 || given.length !== secret.length || !timingSafeEqual(Buffer.from(given), Buffer.from(secret))) return void res.writeHead(401).end();
+    return json(res, 200, await cronAll(db, compileKnowledge));
+  }
   if (/^\/(tools?|kb|connectors|sheet|agent|batch-done)(\/|$)/.test(url.pathname)) return appRoutes(req, res, url);
   const bearer = (req.headers.authorization || "").replace(/^Bearer /, "");
   const pathToken = url.pathname.match(/^\/mcp\/([\w-]+)$/)?.[1] || "";

@@ -43,6 +43,7 @@ import { PortalHaze } from "./PortalHaze";
 import { Connectors } from "./Connectors";
 import { Campaign } from "./Campaign";
 import { Knowledge } from "./Knowledge";
+import { FeatureSettings } from "./Features";
 import { FinOps } from "./FinOps";
 import { callCost, rupees } from "../../../packages/pricing";
 import { MotionOverlay } from "./MotionOverlay";
@@ -850,6 +851,9 @@ function App() {
               deviceId={deviceId || devices[0]?.id || "samsung-desk"}
               notify={notify}
             />
+          )}
+          {tab === "Settings" && user && !demo && (
+            <FeatureSettings uid={user.uid} notify={notify} />
           )}
           {tab === "Settings" && user && <Knowledge notify={notify} />}
           {tab === "Settings" && user && (

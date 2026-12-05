@@ -18,6 +18,7 @@ import { FeedbackSheet } from "../components/BottomSheet";
 import { useToast } from "../components/Toast";
 import { pricingNote } from "../pricing";
 import { UpdateCard } from "../components/UpdateCard";
+import { FeatureSettings } from "../components/FeatureSettings";
 import { serverReady } from "../server";
 
 type Access = {
@@ -226,6 +227,10 @@ export default function SettingsScreen() {
           <Button label="Connect AI apps" icon="dashboard" leading />
         </Link>
       </View>
+
+      <View style={ui.divider} />
+
+      <FeatureSettings />
 
       <View style={ui.divider} />
 
