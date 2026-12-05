@@ -118,7 +118,8 @@ object AdbShell {
         }
     }
 
-    fun running(c: Context) = exec(c, "pgrep -x linekeeper_audio").trim().isNotEmpty()
+    // The process comm is "main"; match the --nice-name in its command line ([l] avoids matching this shell).
+    fun running(c: Context) = exec(c, "pgrep -f '[l]inekeeper_audio'").trim().isNotEmpty()
 
     /** Starts the helper unless running. Blocking; never call on the main thread. */
     @Synchronized fun ensure(c: Context): String {

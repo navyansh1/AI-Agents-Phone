@@ -20,7 +20,7 @@ try:
         adb('push',str(p),'/data/local/tmp/linekeeper-token',stderr=subprocess.DEVNULL)
     adb('shell','chmod','600','/data/local/tmp/linekeeper-token')
     # Replace only our helper, never another app process.
-    subprocess.run([*ADB,'shell','pkill','-x','linekeeper_audio'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+    subprocess.run([*ADB,'shell','pkill','-f','[l]inekeeper_audio'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
     cmd='CLASSPATH=/data/local/tmp/linekeeper.apk app_process /system/bin --nice-name=linekeeper_audio expo.modules.phoneagent.ShellAudio < /data/local/tmp/linekeeper-token > /data/local/tmp/linekeeper-audio.log 2>&1 &'
     adb('shell',cmd)
     time.sleep(1)
