@@ -4,6 +4,8 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { initializeApp, applicationDefault } from "firebase-admin/app";
 import { getFirestore } from "firebase-admin/firestore";
+import { getAuth } from "firebase-admin/auth";
+import { compileKnowledge, extractText, runSkill, skillDeclarations } from "./skills.js";
 import { registerTools } from "./tools.js";
 
 // Remote MCP endpoint for Claude (claude.ai connector or `claude mcp add --transport http`).
@@ -32,9 +34,66 @@ async function resolveUid(secret: string) {
   return data.uid as string;
 }
 
+const json = (res: any, code: number, body: unknown) =>
+  res.writeHead(code, { "Content-Type": "application/json" }).end(JSON.stringify(body));
+const readBody = (req: any, limit = 30_000_000) =>
+  new Promise<any>((resolve, reject) => {
+    let size = 0; const chunks: Buffer[] = [];
+    req.on("data", (c: Buffer) => { size += c.length; if (size > limit) reject(Error("Body too large")); else chunks.push(c); });
+    req.on("end", () => { try { resolve(JSON.parse(Buffer.concat(chunks).toString() || "{}")); } catch (e) { reject(e); } });
+  });
+
+// Phone and dashboard routes authenticate with the user's Firebase ID token.
+async function appRoutes(req: any, res: any, url: URL) {
+  const origin = req.headers.origin || "";
+  if (/^https:\/\/(dialsonic|linekeeper)\.web\.app$/.test(origin)) {
+    res.setHeader("Access-Control-Allow-Origin", origin);
+    res.setHeader("Access-Control-Allow-Headers", "Authorization, Content-Type");
+    res.setHeader("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS");
+  }
+  if (req.method === "OPTIONS") return void res.writeHead(204).end();
+  const idToken = (req.headers.authorization || "").replace(/^Bearer /, "");
+  const uid = await getAuth().verifyIdToken(idToken).then((t) => t.uid).catch(() => null);
+  if (!uid) return json(res, 401, { error: "Unauthorized" });
+  const base = db.collection("users").doc(uid);
+  try {
+    if (url.pathname === "/tools") return json(res, 200, skillDeclarations);
+    if (url.pathname === "/tool" && req.method === "POST") {
+      const b = await readBody(req, 100_000);
+      return json(res, 200, await runSkill(base, String(b.name), b.args || {}, { deviceId: String(b.deviceId || ""), callNumber: String(b.callNumber || ""), owner: !!b.owner, location: String(b.location || "") }));
+    }
+    const kb = base.collection("knowledge").doc("settings");
+    if (url.pathname === "/kb" && req.method === "GET") {
+      const files = await kb.collection("files").orderBy("createdAt").get();
+      const compiled = (await base.collection("knowledge").doc("compiled").get()).data();
+      return json(res, 200, { prompt: (await kb.get()).data()?.prompt || "", files: files.docs.map((f) => ({ id: f.id, name: f.data().name, chars: f.data().text.length, createdAt: f.data().createdAt })), chars: compiled?.chars || 0, truncated: !!compiled?.truncated });
+    }
+    if (url.pathname === "/kb/prompt" && req.method === "POST") {
+      const b = await readBody(req, 500_000);
+      await kb.set({ prompt: String(b.prompt || "").slice(0, 200_000), updatedAt: Date.now() }, { merge: true });
+      return json(res, 200, await compileKnowledge(base));
+    }
+    if (url.pathname === "/kb/files" && req.method === "POST") {
+      const b = await readBody(req);
+      const text = (await extractText(String(b.name), String(b.mimeType || ""), Buffer.from(String(b.data), "base64"))).slice(0, 200_000);
+      const ref = await kb.collection("files").add({ name: String(b.name).slice(0, 200), mimeType: String(b.mimeType || ""), text, createdAt: Date.now() });
+      return json(res, 200, { id: ref.id, fileChars: text.length, ...(await compileKnowledge(base)) });
+    }
+    const del = url.pathname.match(/^\/kb\/files\/([\w-]+)$/);
+    if (del && req.method === "DELETE") {
+      await kb.collection("files").doc(del[1]).delete();
+      return json(res, 200, await compileKnowledge(base));
+    }
+    return json(res, 404, { error: "Not found" });
+  } catch (e: any) {
+    return json(res, 500, { error: e?.message || "Server error" });
+  }
+}
+
 createServer(async (req, res) => {
   const url = new URL(req.url || "/", "http://local");
   if (url.pathname === "/healthz") return void res.end("ok");
+  if (/^\/(tools?|kb)(\/|$)/.test(url.pathname)) return appRoutes(req, res, url);
   const bearer = (req.headers.authorization || "").replace(/^Bearer /, "");
   const pathToken = url.pathname.match(/^\/mcp\/([\w-]+)$/)?.[1] || "";
   const uid =
