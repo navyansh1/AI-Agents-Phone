@@ -418,7 +418,32 @@ Never make calls the owner didn't ask for. Confirm before more than 10 calls. Ke
     private fun rupees(seconds: Long) = seconds / 60.0 * cfg().optDouble("rupeesPerMinute", 1.31)
 
     /** One pass; returns true when the spend cap says the agent should pause now. */
+    private fun syncPersonalReplies(deviceId: String) {
+        val prefs = context.getSharedPreferences("sms-replies", android.content.Context.MODE_PRIVATE)
+        val key = base.path + "/" + deviceId
+        if (!prefs.contains(key)) { prefs.edit().putLong(key,System.currentTimeMillis()).apply(); return }
+        val after = prefs.getLong(key,System.currentTimeMillis())
+        val inbox = android.provider.Telephony.Sms.Inbox.CONTENT_URI
+        context.contentResolver.query(inbox,arrayOf("_id","address","body","date"),"date >= ?",arrayOf(after.toString()),"date ASC")?.use { rows ->
+            var newest = after - 1
+            while (rows.moveToNext()) {
+                newest = maxOf(newest,rows.getLong(3))
+                val address = rows.getString(1) ?: continue
+                if (!address.matches(Regex("[+0-9 ()-]+"))) continue
+                val number = e164(address) ?: continue
+                val body = rows.getString(2)?.trim().orEmpty()
+                if (body.isEmpty() || Regex("(?i)otp|one.time|passcode|verification|security code|do not share|do not disclose|unsubscribe|promotional|^[0-9 -]{4,10}$").containsMatchIn(body)) continue
+                val lookup = android.net.Uri.withAppendedPath(android.provider.ContactsContract.PhoneLookup.CONTENT_FILTER_URI, android.net.Uri.encode(number))
+                val known = context.contentResolver.query(lookup,arrayOf("_id"),null,null,null)?.use { it.moveToFirst() } == true
+                if (!known && await(col("calls").whereEqualTo("to",number).whereEqualTo("direction","sms").limit(1).get()).isEmpty) continue
+                await(col("smsReplies").document(deviceId + "-" + rows.getLong(0)).set(mapOf("sender" to number,"body" to body,"createdAt" to rows.getLong(3))))
+            }
+            prefs.edit().putLong(key,newest + 1).apply()
+        }
+    }
+
     fun chores(deviceId: String): Boolean {
+        runCatching { syncPersonalReplies(deviceId) }
         val f = features()
         val calls = await(col("calls").whereGreaterThanOrEqualTo("createdAt", startOfDay()).get()).documents
         val compiled = await(kb.document("compiled").get()).getLong("updatedAt") ?: 0
