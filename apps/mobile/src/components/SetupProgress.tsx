@@ -23,18 +23,18 @@ export function SetupProgress({ step }: { step: number }) {
       accessibilityLabel="Phone setup"
       accessibilityValue={{
         min: 1,
-        max: 4,
+        max: 3,
         now: step + 1,
-        text: `Step ${step + 1} of 4`,
+        text: `Step ${step + 1} of 3`,
       }}
       style={{
-        width: 84,
+        width: 62,
         height: 6,
         flexDirection: "row",
         alignItems: "center",
       }}
     >
-      {[0, 1, 2, 3].map((index) => (
+      {[0, 1, 2].map((index) => (
         <View
           key={index}
           style={{

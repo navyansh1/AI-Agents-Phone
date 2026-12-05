@@ -20,6 +20,7 @@ import { FeedbackSheet } from "../components/BottomSheet";
 import { useToast } from "../components/Toast";
 import { pricingNote } from "../pricing";
 import { UpdateCard } from "../components/UpdateCard";
+import { AdvancedSettings } from "../components/AdvancedSettings";
 import { FeatureSettings } from "../components/FeatureSettings";
 
 type Access = {
@@ -204,6 +205,10 @@ export default function SettingsScreen() {
         </View>
       </Group>
 
+      <Group id="advanced" section={section} label="Advanced" icon="tasks">
+        <AdvancedSettings />
+      </Group>
+
       <Group id="updates" section={section} label="Updates" icon="device">
         <UpdateCard version={version} />
         <InfoRow label="Update ID" value={(Updates.updateId || "Bundled").slice(0, 8)} />
@@ -248,7 +253,7 @@ function published(date: Date | null) {
   return `${date.getDate()} ${month} ${hour}:${minute} ${date.getHours() < 12 ? "am" : "pm"}`;
 }
 
-const titles: Record<string, string> = { access: "Phone access", features: "Call features", ai: "Knowledge & AI apps", updates: "Updates" };
+const titles: Record<string, string> = { advanced: "Advanced", access: "Phone access", features: "Call features", ai: "Knowledge & AI apps", updates: "Updates" };
 
 /** On /settings a row that opens the section's own page; on that page, the section's controls. */
 function Group({ id, section, label, icon, children }: { id: string; section?: string; label: string; icon: IconName; children: React.ReactNode }) {

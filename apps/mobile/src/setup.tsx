@@ -9,7 +9,7 @@ export const defaults = {
   email: "navyvibrance@gmail.com",
   password: "",
   geminiKey: "",
-  businessName: "DialSonic",
+  businessName: "",
   language: "English, Hindi and Tamil",
   voice: "Zephyr",
   liveModel: "gemini-4-live",
@@ -81,7 +81,7 @@ export function SetupProvider({ children }: { children: React.ReactNode }) {
       JSON.stringify({
         ...form,
         email: form.email.trim(),
-        allowlist: normaliseList(form.allowlist),
+        allowlist: normaliseList([form.allowlist, form.humanNumber].filter(Boolean).join(",")),
         answerOnly: normaliseList(form.answerOnly),
         dailyLimit: Number(form.dailyLimit),
         maxCallSeconds: Number(form.maxCallSeconds),

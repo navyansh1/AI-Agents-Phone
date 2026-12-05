@@ -6,32 +6,28 @@ import {
   Keyboard,
   Linking,
   PermissionsAndroid,
+  Switch,
   Text,
   TextInput,
   View,
 } from "react-native";
 import { Agent, isDevicePreview, runtimePermissions } from "../agent";
 import { defaults, useSetup } from "../setup";
-import { Button, Disclosure, ui } from "../ui";
-import Select from "./Select";
+import { Button, colors, ui } from "../ui";
+import { Chip } from "../motion";
 import { AppIcon, type IconName } from "./AppIcon";
 import { useReducedMotion } from "../useReducedMotion";
-import { BottomSheet, FeedbackSheet } from "./BottomSheet";
+import { FeedbackSheet } from "./BottomSheet";
 import { FocusScrollView } from "./FocusScrollView";
-import { PhoneInput, normaliseList } from "./PhoneInput";
+import { PhoneInput } from "./PhoneInput";
 import { SETUP_HEADER_HEIGHT, useSetupScroll } from "./SetupScroll";
-import { pricingNote } from "../pricing";
-const routes = [
-  "/setup",
-  "/setup/receptionist",
-  "/setup/calling",
-  "/setup/access",
-] as const;
-const titles = ["Workspace", "Receptionist", "Calling", "Phone access"];
-const choices = (values: string[]) =>
-  values.map((value) => ({ label: value, value }));
-const hourLabel = (hour: number) =>
-  `${hour % 12 || 12}:00 ${hour % 24 < 12 ? "AM" : "PM"}${hour === 24 ? " · next day" : ""}`;
+const routes = ["/setup", "/setup/receptionist", "/setup/access"] as const;
+const titles = ["Account", "About you", "Phone access"];
+const languages = ["English", "Hindi", "Tamil", "Malayalam", "Telugu", "Kannada", "Bengali", "Marathi"];
+/** "English, Hindi and Tamil" ⇄ ["English", "Hindi", "Tamil"] */
+const parseLanguages = (text: string) => languages.filter((l) => text.includes(l));
+const joinLanguages = (list: string[]) =>
+  list.length < 2 ? list[0] || "English" : `${list.slice(0, -1).join(", ")} and ${list[list.length - 1]}`;
 export function SetupStep({ step }: { step: number }) {
   const {
     form,
@@ -60,9 +56,7 @@ export function SetupStep({ step }: { step: number }) {
     }, [opacity, reduced, scrollY]),
   );
   const [message, setMessage] = useState(""),
-    [busy, setBusy] = useState(false),
-    [advanced, setAdvanced] = useState(false),
-    [reference, setReference] = useState(false);
+    [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<any>({}),
     [granted, setGranted] = useState(false),
     [helper, setHelper] = useState("unpaired");
@@ -114,14 +108,9 @@ export function SetupStep({ step }: { step: number }) {
           if (!savedEmail && !form.geminiKey.trim())
             throw new Error("Enter a Gemini API key.");
         }
-        if (step === 1 && !form.businessName.trim())
-          throw new Error("Enter a business or owner name.");
-        if (step === 2) {
-          if (Number(form.startHour) >= Number(form.endHour))
-            throw new Error("End time must be after start time.");
-          // Validates now (friendly error); save() stores the +91-normalised lists.
-          normaliseList(form.allowlist);
-          normaliseList(form.answerOnly);
+        if (step === 1) {
+          if (!form.businessName.trim()) throw new Error("Enter your name.");
+          if (!form.humanNumber) throw new Error("Enter your number.");
           await save();
         }
       }
@@ -134,7 +123,7 @@ export function SetupStep({ step }: { step: number }) {
             useNativeDriver: true,
           }).start(() => resolve()),
         );
-      if (step < 3) router.push(routes[step + 1]);
+      if (step < 2) router.push(routes[step + 1]);
       else router.dismissTo("/");
     });
   const field = (
@@ -180,18 +169,6 @@ export function SetupStep({ step }: { step: number }) {
       />
     </View>
   );
-  const select = (
-    key: keyof typeof defaults,
-    label: string,
-    options: { label: string; value: string }[],
-  ) => (
-    <Select
-      label={label}
-      value={form[key]}
-      options={options}
-      onChange={(value) => set(key, value)}
-    />
-  );
   return (
     <View style={{ flex: 1 }}>
       <Animated.View style={{ flex: 1, opacity }}>
@@ -211,7 +188,7 @@ export function SetupStep({ step }: { step: number }) {
             <View style={{ alignItems: "center", gap: 8 }}>
               <AppIcon
                 name={
-                  (["workspace", "phone", "shield", "device"] as IconName[])[
+                  (["workspace", "phone", "shield"] as IconName[])[
                     step
                   ]
                 }
@@ -248,175 +225,50 @@ export function SetupStep({ step }: { step: number }) {
                       ? "•••••••• · saved"
                       : "Paste your key",
                   })}
-                  <Button
-                    label="Create workspace ↗"
-                    onPress={() =>
-                      void Linking.openURL("https://dialsonic.web.app")
-                    }
-                  />
+                  <Text
+                    accessibilityRole="link"
+                    onPress={() => void Linking.openURL("https://dialsonic.web.app")}
+                    style={[ui.note, { textAlign: "center", textDecorationLine: "underline" }]}
+                  >
+                    New here? Create an account
+                  </Text>
                 </>
               )}
               {step === 1 && (
                 <>
-                  {field("businessName", "Business name")}
-                  {select(
-                    "language",
-                    "Languages",
-                    choices([
-                      "English, Hindi and Tamil",
-                      "English and Tamil",
-                      "Tamil",
-                      "English",
-                      "Hindi",
-                      "English and Hindi",
-                      "Malayalam",
-                      "Telugu",
-                      "Kannada",
-                    ]),
-                  )}
-                  <Select
-                    label="Incoming calls"
-                    value={autoAnswer ? "on" : "off"}
-                    onChange={(value) => setAutoAnswer(value === "on")}
-                    options={[
-                      { value: "off", label: "Answer manually" },
-                      { value: "on", label: "Auto-answer after audio test" },
-                    ]}
-                  />
-                  <Disclosure
-                    label="Instructions"
-                    expanded={reference}
-                    onPress={() => setReference(!reference)}
-                  />
-                  <BottomSheet
-                    visible={reference}
-                    title="Instructions"
-                    onClose={() => setReference(false)}
-                  >
-                    <>
-                      {field("receptionistPrompt", "Instructions", {
-                        multiline: true,
-                      })}
-                      {field("knowledge", "Hours, services & FAQs", {
-                        multiline: true,
-                      })}
-                    </>
-                  </BottomSheet>
+                  {field("businessName", "Your name")}
+                  <PhoneInput label="Your number" value={form.humanNumber} onChange={(v) => set("humanNumber", v)} />
+                  <Text style={ui.label}>Languages</Text>
+                  <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+                    {languages.map((l) => {
+                      const picked = parseLanguages(form.language);
+                      const on = picked.includes(l);
+                      return (
+                        <Chip
+                          key={l}
+                          label={on ? `✓ ${l}` : l}
+                          on={on}
+                          onPress={() => {
+                            const next = on ? picked.filter((x) => x !== l) : [...picked, l];
+                            set("language", joinLanguages(languages.filter((x) => next.includes(x))));
+                          }}
+                        />
+                      );
+                    })}
+                  </View>
+                  <View style={ui.accessRow}>
+                    <Text style={[ui.label, { flex: 1 }]}>DialSonic answers my calls</Text>
+                    <Switch
+                      accessibilityLabel="DialSonic answers my calls"
+                      value={autoAnswer}
+                      onValueChange={setAutoAnswer}
+                      trackColor={{ true: "#b9879f", false: "#4a3b48" }}
+                      thumbColor={autoAnswer ? colors.accent : "#d9cdd0"}
+                    />
+                  </View>
                 </>
               )}
               {step === 2 && (
-                <>
-                  {field("allowlist", "Allowed numbers", {
-                    multiline: true,
-                    placeholder: "9884116525, 9876543210",
-                  })}
-                  <Text style={ui.note}>
-                    10-digit numbers get +91 · comma-separated · blank blocks
-                    outgoing calls
-                  </Text>
-                  <PhoneInput
-                    label="Your number for handoffs"
-                    value={form.humanNumber}
-                    onChange={(v) => set("humanNumber", v)}
-                  />
-                  {select(
-                    "dailyLimit",
-                    "Daily limit",
-                    [5, 10, 25, 50, 100].map((value) => ({
-                      value: String(value),
-                      label: `${value} calls`,
-                    })),
-                  )}
-                  <View style={{ flexDirection: "row", gap: 14 }}>
-                    <View style={{ flex: 1 }}>
-                      {select(
-                        "startHour",
-                        "Call from",
-                        Array.from({ length: 24 }, (_, hour) => ({
-                          value: String(hour),
-                          label: hourLabel(hour),
-                        })),
-                      )}
-                    </View>
-                    <View style={{ flex: 1 }}>
-                      {select(
-                        "endHour",
-                        "Call until",
-                        Array.from({ length: 24 }, (_, hour) => ({
-                          value: String(hour + 1),
-                          label: hourLabel(hour + 1),
-                        })),
-                      )}
-                    </View>
-                  </View>
-                  <Disclosure
-                    label="Advanced"
-                    expanded={advanced}
-                    onPress={() => setAdvanced(!advanced)}
-                  />
-                  <BottomSheet
-                    visible={advanced}
-                    title="Advanced"
-                    onClose={() => setAdvanced(false)}
-                  >
-                    <>
-                      {select(
-                        "maxCallSeconds",
-                        "Maximum call length",
-                        [1, 3, 5, 10].map((value) => ({
-                          value: String(value * 60),
-                          label: `${value} minutes`,
-                        })),
-                      )}
-                      {select("simAccount", "SIM", [
-                        { value: "0", label: "First SIM" },
-                        { value: "1", label: "Second SIM" },
-                      ])}
-                      {select(
-                        "voice",
-                        "Voice",
-                        choices([
-                          "Zephyr",
-                          "Puck",
-                          "Kore",
-                          "Charon",
-                          "Fenrir",
-                          "Aoede",
-                        ]),
-                      )}
-                      {select(
-                        "liveModel",
-                        "Live model",
-                        choices([
-                          "gemini-4-live",
-                          "gemini-3.8-live",
-                          "gemini-3.8-live-extended-thinking",
-                          "gemini-3.1-flash-live-preview",
-                          "gemini-2.5-flash-native-audio-latest",
-                        ]),
-                      )}
-                      <Text style={ui.note}>{pricingNote}</Text>
-                      {select(
-                        "summaryModel",
-                        "Summary model",
-                        choices([
-                          "gemini-3.8-flash",
-                          "gemini-3.5-flash",
-                          "gemini-3.1-pro-preview",
-                          "gemini-2.5-flash",
-                          "gemini-2.5-pro",
-                        ]),
-                      )}
-                      {field("answerOnly", "Only auto-answer these numbers", {
-                        multiline: true,
-                        placeholder: "Blank answers everyone",
-                      })}
-                      {field("deviceId", "Device ID")}
-                    </>
-                  </BottomSheet>
-                </>
-              )}
-              {step === 3 && (
                 <>
                   <View style={ui.accessRow}>
                     <Text style={[ui.label, { flex: 1 }]}>Permissions</Text>
@@ -469,10 +321,7 @@ export function SetupStep({ step }: { step: number }) {
                     <View style={{ flex: 1, gap: 4 }}>
                       <Text style={ui.label}>Call audio</Text>
                       {helper !== "ready" && (
-                        <Text style={ui.note}>
-                          Developer options → Wireless debugging → Pair with
-                          code, then type it in the notification
-                        </Text>
+                        <Text style={ui.note}>Pair once in Wireless debugging</Text>
                       )}
                     </View>
                     <Button
@@ -505,20 +354,17 @@ export function SetupStep({ step }: { step: number }) {
       >
         <View style={{ flex: 1 }}>
           <Button
-            label={
-              busy
-                ? "Please wait…"
-                : step === 2
-                  ? "Save & continue"
-                  : step === 3
-                    ? "Done"
-                    : "Continue"
-            }
+            label={busy ? "Please wait…" : step === 2 ? "Done" : "Continue"}
             primary
             disabled={!ready || busy}
             onPress={next}
           />
         </View>
+        {step === 2 && (
+          <View style={{ flex: 1 }}>
+            <Button label="Do this later" disabled={busy} onPress={() => router.dismissTo("/")} />
+          </View>
+        )}
       </View>
       <FeedbackSheet message={message} onClose={() => setMessage("")} />
     </View>
