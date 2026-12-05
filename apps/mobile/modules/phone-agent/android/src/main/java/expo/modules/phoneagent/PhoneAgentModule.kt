@@ -79,6 +79,14 @@ class PhoneAgentModule : Module() {
             context.startForegroundService(Intent(context, AgentService::class.java))
             Unit // ComponentName cannot cross the JS bridge
         }
+        // Generic owner-scoped data access: new screens ship by OTA without native changes.
+        AsyncFunction("workspaceQuery") { path: String, orderBy: String?, descending: Boolean, limit: Int, field: String?, value: String? ->
+            Workspace.query(context, path, orderBy, descending, limit, field, value)
+        }
+        AsyncFunction("workspaceGet") { path: String -> Workspace.get(context, path) }
+        AsyncFunction("workspaceAdd") { path: String, json: String -> Workspace.add(context, path, json) }
+        AsyncFunction("workspaceUpdate") { path: String, json: String -> Workspace.update(context, path, json) }
+        AsyncFunction("workspaceDelete") { path: String -> Workspace.delete(context, path) }
         AsyncFunction("helperState") { AdbShell.state(context) }
         AsyncFunction("startPairing") { AdbShell.startPairing(context) }
         AsyncFunction("startHelper") { AdbShell.ensure(context) }

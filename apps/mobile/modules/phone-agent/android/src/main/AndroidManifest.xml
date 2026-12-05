@@ -18,6 +18,9 @@
  <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" tools:ignore="ProtectedPermissions"/>
  <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
  <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
+ <!-- Lets a later OTA hand work to Termux (Python, PDF/Excel tools) without a new APK. -->
+ <uses-permission android:name="com.termux.permission.RUN_COMMAND"/>
+ <queries><package android:name="com.termux"/></queries>
  <application>
   <receiver android:name="expo.modules.phoneagent.PairingReceiver" android:exported="false"/>
   <service android:name="expo.modules.phoneagent.HelperJob" android:exported="false" android:permission="android.permission.BIND_JOB_SERVICE"/>
