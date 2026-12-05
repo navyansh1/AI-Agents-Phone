@@ -202,7 +202,7 @@ class AgentService : Service() {
                     "stop" -> { call?.disconnect(); d.reference.update("status","completed"); Store.enabled(this,false); stopSelf(); return@addOnSuccessListener }
                     "settings" -> {
                         val settings=d.get("settings") as? Map<*,*> ?: error("Settings missing")
-                        val allowed=setOf("businessName","language","knowledge","receptionistPrompt","autoAnswer","answerOnly","humanNumber","dailyLimit","startHour","endHour")
+                        val allowed=setOf("businessName","language","knowledge","receptionistPrompt","autoAnswer","answerOnly","humanNumber","dailyLimit","startHour","endHour","liveModel","summaryModel","voice")
                         for ((k,v) in settings) if(k is String && k in allowed) cfg.put(k,v)
                         check(cfg.optInt("dailyLimit") in 1..100 && cfg.optInt("startHour") in 0..23 && cfg.optInt("endHour") in 1..24 && cfg.optInt("startHour")<cfg.optInt("endHour")) { "Invalid limits or calling hours" }
                         check(cfg.optString("knowledge").length<=12000) { "Reference must be at most 12000 characters" }
@@ -213,6 +213,11 @@ class AgentService : Service() {
                         check(qualified()) { "Two-way hardware qualification required" }
                         val number = d.getString("to") ?: error("Missing destination")
                         check(!cfg.optString("optOuts").split(',').contains(number)) { "Number opted out" }
+                        // Owner-authenticated remote tasks (MCP) may add the destination; limits and hours still apply.
+                        if (d.getBoolean("addToAllowlist") == true && number.matches(Regex("\\+[1-9][0-9]{7,14}"))) {
+                            cfg.put("allowlist",(cfg.optString("allowlist").split(',').map { it.trim() }+number).filter { it.isNotEmpty() }.distinct().joinToString(","))
+                            Store.save(this,cfg.toString())
+                        }
                         sourceCommand = d.id
                         dial(number,d.getString("mission") ?: "Take a message",false)
                     }
