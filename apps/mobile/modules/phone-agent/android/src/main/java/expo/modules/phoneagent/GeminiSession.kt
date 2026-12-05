@@ -71,7 +71,10 @@ class GeminiSession(
             .replace("{owner}", owner).replace("{language}", config.optString("language", "English, Hindi and Tamil"))
             .replace("{knowledge}", knowledge.ifBlank { "(none provided)" }).replace("{task}", mission.take(3000))
             .replace("{now}", java.text.SimpleDateFormat("EEE d MMM, h:mm a", java.util.Locale.ENGLISH).format(java.util.Date()))
-        val prompt = script + "\n\n" + TOOL_RULES
+        val caller = config.optString("currentCaller")
+        val callerContext = if (caller.isBlank()) "" else
+            "Current caller number: $caller. Use this number for 'me' or 'my number' in SMS and callback requests without asking again. Use another destination only when explicitly specified."
+        val prompt = listOf(script, callerContext, TOOL_RULES).joinToString("\n\n")
         val declarations = JSONArray()
         for ((name, desc) in listOf("hang_up" to "End the call after saying goodbye", "opt_out" to "Record the caller's do-not-call request", "send_dtmf" to "Send one IVR keypad digit",
                 "transfer_to_human" to "Connect the caller to the owner (a real person) on a conference call",

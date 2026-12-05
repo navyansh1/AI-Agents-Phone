@@ -382,6 +382,7 @@ class AgentService : Service() {
         ownerCall = e164(call?.details?.handle?.schemeSpecificPart) in ownerNumbers()
         usageLast = null; usageMessages = 0
         val sessionCfg = JSONObject(cfg.toString()).put("knowledgeBase", knowledgeText).put("ownerMode", ownerCall)
+            .put("currentCaller", if (direction == "inbound") e164(call?.details?.handle?.schemeSpecificPart).orEmpty() else "")
             .put("remoteTools", if (ownerCall) ownerTools else callerTools)
         val native = setOf("hang_up","opt_out","send_dtmf","transfer_to_human","schedule_callback")
         // Always play into the current bridge (it is replaced if the helper session reconnects).
