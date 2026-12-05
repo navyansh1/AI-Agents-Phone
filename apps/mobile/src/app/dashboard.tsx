@@ -1,36 +1,55 @@
 import React, { useState } from "react";
 import { router, useLocalSearchParams } from "expo-router";
-import { ActivityIndicator, Text, View } from "react-native";
-import { Screen } from "../components/Screen";
+import { ActivityIndicator, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { WebView } from "react-native-webview";
 import portal from "../../../../config/portal.json";
-import { colors, ui } from "../ui";
+import { colors } from "../ui";
 import { BackArrow } from "../components/BackArrow";
 
-// The web dashboard, embedded so calls and tasks are reachable without leaving the app.
+// The web dashboard in its in-app mode (?app=1): full screen, plum, no web chrome.
 export default function DashboardScreen() {
   const [loading, setLoading] = useState(true);
   const { section } = useLocalSearchParams<{ section?: string }>();
+  const insets = useSafeAreaInsets();
   return (
-    <Screen>
-      <View
-        style={{ height: 64, justifyContent: "center", alignItems: "center" }}
-      >
-        <BackArrow onPress={() => router.dismissTo("/")} />
-        <Text accessibilityRole="header" style={ui.title}>
-          Dashboard
-        </Text>
-      </View>
+    <View style={{ flex: 1, backgroundColor: colors.background }}>
       <WebView
         source={{
-          uri: portal.url + (section === "settings" ? "/#settings" : ""),
+          uri: `${portal.url}/?app=1${section === "settings" ? "#settings" : ""}`,
         }}
+        injectedJavaScriptBeforeContentLoaded={`document.documentElement.style.setProperty("--app-top","${insets.top}px");true;`}
         style={{ flex: 1, backgroundColor: colors.background }}
+        containerStyle={{ backgroundColor: colors.background }}
         onLoadEnd={() => setLoading(false)}
         domStorageEnabled
         sharedCookiesEnabled
         setSupportMultipleWindows={false}
+        overScrollMode="never"
       />
+      <View
+        style={{
+          position: "absolute",
+          top: insets.top + 6,
+          left: 0,
+          width: 72,
+          height: 44,
+          justifyContent: "center",
+        }}
+      >
+        <View
+          pointerEvents="none"
+          style={{
+            position: "absolute",
+            left: 12,
+            width: 44,
+            height: 44,
+            borderRadius: 22,
+            backgroundColor: "#241e2899",
+          }}
+        />
+        <BackArrow onPress={() => router.dismissTo("/")} />
+      </View>
       {loading && (
         <View
           pointerEvents="none"
@@ -44,6 +63,6 @@ export default function DashboardScreen() {
           <ActivityIndicator color={colors.accent} />
         </View>
       )}
-    </Screen>
+    </View>
   );
 }

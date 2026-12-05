@@ -1154,4 +1154,7 @@ function App() {
     </div>
   );
 }
+// Opened inside the Linekeeper app: borderless, dark and full screen (see .in-app in style.css).
+if (new URLSearchParams(location.search).has("app"))
+  document.documentElement.classList.add("in-app");
 createRoot(document.getElementById("root")!).render(<App />);
