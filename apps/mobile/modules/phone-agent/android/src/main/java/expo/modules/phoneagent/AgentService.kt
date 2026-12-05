@@ -268,7 +268,7 @@ class AgentService : Service() {
                     "stop" -> { call?.disconnect(); d.reference.update("status","completed"); Store.enabled(this,false); stopSelf(); return@addOnSuccessListener }
                     "settings" -> {
                         val settings=d.get("settings") as? Map<*,*> ?: error("Settings missing")
-                        val allowed=setOf("businessName","language","knowledge","receptionistPrompt","callPrompt","ownerPrompt","ownerNumbers","autoAnswer","answerOnly","humanNumber","dailyLimit","startHour","endHour","liveModel","summaryModel","voice")
+                        val allowed=setOf("businessName","language","knowledge","receptionistPrompt","callPrompt","ownerPrompt","ownerNumbers","autoAnswer","answerOnly","humanNumber","dailyLimit","startHour","endHour","liveModel","summaryModel","voice","vad","vadHangMs","compressTrigger","compressTarget")
                         for ((k,v) in settings) if(k is String && k in allowed) cfg.put(k,v)
                         check(cfg.optInt("dailyLimit") in 1..100 && cfg.optInt("startHour") in 0..23 && cfg.optInt("endHour") in 1..24 && cfg.optInt("startHour")<cfg.optInt("endHour")) { "Invalid limits or calling hours" }
                         check(cfg.optString("knowledge").length<=12000) { "Reference must be at most 12000 characters" }
@@ -431,12 +431,14 @@ class AgentService : Service() {
     private fun updateCall(fields: Map<String,Any>) { callId?.let { collection("calls")?.document(it)?.set(fields,SetOptions.merge()) } }
     private fun finish(status: String,error: String) {
         val id=callId ?: return
+        // How much caller audio was actually streamed after on-phone voice detection.
+        val audio=live?.let { mapOf("audioMs" to it.audioMs, "audioSentMs" to it.sentMs) } ?: emptyMap()
         live?.close(); live=null; bridge?.close(); bridge=null; silenceDeadline=0
         if(wake?.isHeld==true) wake?.release(); wake=null
         val transcript=turns.toList()
         updateCall(mapOf("status" to status,"endedAt" to System.currentTimeMillis(),"durationSeconds" to (if(connectedAt>0) (System.currentTimeMillis()-connectedAt)/1000 else 0),
             "error" to error,"summaryStatus" to if(transcript.isEmpty()) "no_transcript" else "pending",
-            "usage" to (usageLast?.toString() ?: ""),"usageMessages" to usageMessages,"ownerCall" to ownerCall,"liveModel" to cfg.optString("liveModel","gemini-3.8-live")))
+            "usage" to (usageLast?.toString() ?: ""),"usageMessages" to usageMessages,"ownerCall" to ownerCall,"liveModel" to cfg.optString("liveModel","gemini-3.8-live"))+audio)
         val batch=sourceBatch
         callId=null; dialDeadline=0; sourceCommand=null; sourceBatch=null
         if(transcript.isNotEmpty()) summarize(id,transcript) { batch?.let { reportIfDone(it) } }

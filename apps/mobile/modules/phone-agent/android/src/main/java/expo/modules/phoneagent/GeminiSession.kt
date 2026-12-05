@@ -114,10 +114,49 @@ class GeminiSession(
         if (!setup || closed) return
         socket?.send(JSONObject().put("clientContent",JSONObject().put("turns",JSONArray().put(JSONObject().put("role","user").put("parts",JSONArray().put(JSONObject().put("text",text))))).put("turnComplete",true)).toString())
     }
+    // On-phone voice activity detection. Live bills silence like speech, so audio is only streamed
+    // while someone talks, plus a hangover so Gemini's own VAD still sees the end of the turn.
+    // Paused streams are closed with audioStreamEnd; speech resumes with a short pre-roll.
+    private val vad = config.optBoolean("vad", true)
+    private val hangMs = config.optInt("vadHangMs", 900).toLong()
+    private var noiseFloor = 300.0
+    private var lastVoiceAt = 0L
+    private var streaming = true
+    private val preRoll = ArrayDeque<String>()
+    @Volatile var audioMs = 0L; private set
+    @Volatile var sentMs = 0L; private set
+    private fun level(base64: String): Pair<Double, Long> {
+        val pcm = android.util.Base64.decode(base64, android.util.Base64.NO_WRAP)
+        var sum = 0.0; var n = 0
+        var i = 0
+        while (i + 1 < pcm.size) { val s = ((pcm[i + 1].toInt() shl 8) or (pcm[i].toInt() and 0xff)).toShort().toDouble(); sum += s * s; n++; i += 2 }
+        return Pair(if (n > 0) kotlin.math.sqrt(sum / n) else 0.0, (pcm.size / 32).toLong())
+    }
+    private fun send(base64: String, ms: Long) {
+        sentMs += ms
+        socket?.send(JSONObject().put("realtimeInput",JSONObject().put("audio",JSONObject().put("mimeType","audio/pcm;rate=16000").put("data",base64))).toString())
+    }
     fun input(base64: String) {
         if (!setup || closed) return
         if ((socket?.queueSize() ?: 0) > 256000) { failed("Model upload is too slow; call stopped"); return }
-        socket?.send(JSONObject().put("realtimeInput",JSONObject().put("audio",JSONObject().put("mimeType","audio/pcm;rate=16000").put("data",base64))).toString())
+        val (rms, ms) = level(base64)
+        audioMs += ms
+        if (!vad) { send(base64, ms); return }
+        val now = System.currentTimeMillis()
+        // Noise floor follows quiet frames quickly and loud ones slowly, so line hiss is not "speech".
+        noiseFloor = if (rms < noiseFloor) noiseFloor * 0.9 + rms * 0.1 else noiseFloor * 0.995 + rms * 0.005
+        val voice = rms > maxOf(noiseFloor * 2.5, 350.0)
+        if (voice) lastVoiceAt = now
+        if (voice || now - lastVoiceAt < hangMs) {
+            if (!streaming) { streaming = true; while (preRoll.isNotEmpty()) send(preRoll.removeFirst(), 20) }
+            send(base64, ms)
+        } else {
+            if (streaming) {
+                streaming = false
+                socket?.send(JSONObject().put("realtimeInput", JSONObject().put("audioStreamEnd", true)).toString())
+            }
+            preRoll.addLast(base64); if (preRoll.size > 15) preRoll.removeFirst()
+        }
     }
     override fun onFailure(ws: WebSocket, t: Throwable, response: Response?) { if (!closed) failed("Gemini connection failed (HTTP ${response?.code ?: 0}); check key, model, quota and internet") }
     // Google closes with a reason (e.g. 1011 "prepayment credits are depleted"); onClosed only follows
