@@ -6,9 +6,12 @@ import { colors } from "../ui";
 export function BackArrow({
   onPress,
   label = "Back",
+  inline = false,
 }: {
   onPress: () => void;
   label?: string;
+  /** In the page flow (above the title) instead of pinned to the top-left corner. */
+  inline?: boolean;
 }) {
   return (
     <Pressable
@@ -17,8 +20,9 @@ export function BackArrow({
       hitSlop={12}
       onPress={onPress}
       style={({ pressed }) => ({
-        position: "absolute",
-        left: 12,
+        position: inline ? "relative" : "absolute",
+        left: inline ? -10 : 12,
+        alignSelf: inline ? "flex-start" : undefined,
         width: 44,
         height: 44,
         borderRadius: 22,

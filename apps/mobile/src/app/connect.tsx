@@ -1,38 +1,63 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useState } from "react";
+import { useFocusEffect } from "expo-router";
 import { Pressable, Text, View } from "react-native";
 import * as Clipboard from "expo-clipboard";
 import { ReachablePage } from "../components/ReachablePage";
 import { useToast } from "../components/Toast";
-import { colors, ui, radius } from "../ui";
-import { api, needsUpdate, serverReady } from "../server";
-import { when } from "../workspace";
+import { colors, radius, ui } from "../ui";
+import { Agent } from "../agent";
+import { relay } from "../server";
+import { sha256 } from "../sha256";
+import { add, query, when } from "../workspace";
 
-// Connect AI apps: one tap makes a private MCP link and copies it; paste it into the app as a
-// custom connector. Only a hash of each link is stored, so it is shown once.
-type Link = { id: string; name: string; createdAt: number; lastUsedAt: number };
+// Connect AI apps: one tap makes a private MCP link and copies it. The secret comes from two
+// Firestore auto-IDs (SecureRandom on Android); only its SHA-256 is stored, under
+// users/{uid}/connectors/{hash}, so it works on every app version.
+type Link = { id: string; name: string; createdAt: number; lastUsedAt?: number; tmp?: boolean };
 const apps = [
   { name: "Claude", how: "Claude → Settings → Connectors → Add custom connector → paste" },
-  { name: "ChatGPT", how: "ChatGPT → Settings → Connectors → Create → paste as the MCP server URL" },
-  { name: "Other app", how: "Any MCP client: add a remote (HTTP) server and paste" },
+  { name: "ChatGPT", how: "ChatGPT → Settings → Connectors → Create → paste as the server URL" },
+  { name: "Other app", how: "Any MCP app: add a remote (HTTP) server and paste" },
 ];
+const stamp = () => Date.now();
+
+async function secret() {
+  const ids: string[] = [];
+  for (let i = 0; i < 2; i++) {
+    const id: string = await add("connectors", { tmp: true, createdAt: stamp() });
+    ids.push(id);
+    await Agent.workspaceDelete(`connectors/${id}`).catch(() => {});
+  }
+  return ids.join("");
+}
 
 export default function Connect() {
   const toast = useToast();
   const [links, setLinks] = useState<Link[]>([]);
   const [fresh, setFresh] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState("");
-  const [error, setError] = useState(serverReady ? "" : needsUpdate);
-  const load = () => api<Link[]>("/connectors").then(setLinks).catch((e) => setError(e.message));
-  useEffect(() => {
-    if (serverReady) void load();
-  }, []);
+  const load = useCallback(
+    () =>
+      query<Link>("connectors", null, false, 100)
+        .then((all) => setLinks(all.filter((l) => !l.tmp && l.name).sort((a, b) => b.createdAt - a.createdAt)))
+        .catch((e: Error) => toast(e.message)),
+    [toast],
+  );
+  useFocusEffect(
+    useCallback(() => {
+      void load();
+    }, [load]),
+  );
   const connect = async (name: string) => {
     setBusy(name);
     try {
-      const { link } = await api<{ link: string }>("/connectors", { body: { name } });
+      const key = await secret();
+      const hash = sha256(key);
+      await Agent.workspaceUpdate(`connectors/${hash}`, JSON.stringify({ name, hash, createdAt: stamp() }));
+      const link = `${relay}/mcp/${key}`;
       await Clipboard.setStringAsync(link);
       setFresh((f) => ({ ...f, [name]: link }));
-      toast("Link copied. Paste it in " + name);
+      toast(`Link copied. Paste it in ${name}`);
       await load();
     } catch (e) {
       toast(e instanceof Error ? e.message : String(e));
@@ -41,21 +66,17 @@ export default function Connect() {
     }
   };
   const revoke = async (l: Link) => {
-    try {
-      await api(`/connectors/${l.id}`, { method: "DELETE" });
-      toast(`${l.name} disconnected`);
-      await load();
-    } catch (e) {
-      toast(e instanceof Error ? e.message : String(e));
-    }
+    await Agent.workspaceDelete(`connectors/${l.id}`).catch((e: Error) => toast(e.message));
+    toast(`${l.name} disconnected`);
+    setFresh(({ [l.name]: _, ...rest }) => rest);
+    await load();
   };
 
   return (
     <ReachablePage title="Connect AI apps">
       <Text style={[ui.body, { textAlign: "center" }]}>
-        Let Claude or ChatGPT use your phone: find shops, make calls, read results. Treat a link like a password.
+        Let Claude or ChatGPT use your phone: find shops, make calls, read results. Keep links private.
       </Text>
-      {!!error && <Text style={[ui.note, { color: colors.danger, textAlign: "center" }]}>{error}</Text>}
       {apps.map((a) => {
         const live = links.filter((l) => l.name === a.name);
         const connected = live.length > 0;
@@ -65,16 +86,12 @@ export default function Connect() {
               <View style={{ flex: 1, gap: 2 }}>
                 <Text style={ui.title}>{a.name}</Text>
                 <Text style={ui.note}>
-                  {connected
-                    ? live[0].lastUsedAt
-                      ? `Connected · used ${when(live[0].lastUsedAt)}`
-                      : "Connected · waiting for first use"
-                    : "Not connected"}
+                  {connected ? (live[0].lastUsedAt ? `Connected · used ${when(live[0].lastUsedAt)}` : "Connected · not used yet") : "Not connected"}
                 </Text>
               </View>
               <Pressable
                 accessibilityRole="button"
-                disabled={!!busy || !serverReady}
+                disabled={!!busy}
                 onPress={() => void connect(a.name)}
                 style={({ pressed }) => ({
                   paddingHorizontal: 18,

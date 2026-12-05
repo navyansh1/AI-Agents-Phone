@@ -10,7 +10,7 @@ export function Badge({ status }: { status: string }) {
   return (
     <View style={[s.badge, good && s.good, bad && s.bad]}>
       <Text style={[s.text, good && { color: colors.background }, bad && { color: colors.danger }]}>
-        {status.replaceAll("_", " ")}
+        {status.replaceAll("_", " ").replace(/^./, (c) => c.toUpperCase())}
       </Text>
     </View>
   );

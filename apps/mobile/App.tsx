@@ -17,7 +17,7 @@ import { Wordmark } from "./src/components/Wordmark";
 import { AgentOrb } from "./src/components/AgentOrb";
 import { serverReady } from "./src/server";
 import { needsYou } from "./src/components/ForYou";
-import { query, useLive, type Call } from "./src/workspace";
+import { query, useLive, type Call, type Device } from "./src/workspace";
 import { FeedbackSheet } from "./src/components/BottomSheet";
 import { useToast } from "./src/components/Toast";
 import portal from "../../config/portal.json";
@@ -29,10 +29,12 @@ export default function App() {
   const [permissions, setPermissions] = useState(false);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
-  const [phoneDetails, setPhoneDetails] = useState(false);
   const recent = useLive(() => query<Call>("calls", "createdAt", true, 100), [] as Call[], 30_000);
   const [now] = useState(() => Date.now());
   const waiting = workspace ? needsYou(recent.data, now).length : 0;
+  // Test call lives in Settings once call audio is verified.
+  const phones = useLive(() => query<Device>("devices", null, false, 20), [] as Device[], 60_000);
+  const verified = phones.data.some((d) => d.qualified);
   const refresh = useCallback(async () => {
     const [native, settings, grants] = await Promise.all([
       Agent.status(),
@@ -92,7 +94,7 @@ export default function App() {
         )}
         <View style={[ui.section, { alignItems: "stretch" }]}>
           <AgentOrb state={status.callActive ? "call" : status.service ? "on" : "off"} />
-          <Text style={[ui.title, { textAlign: "center", fontSize: 22 }]}>
+          <Text style={ui.display}>
             {status.callActive
               ? "On a call"
               : status.service
@@ -138,56 +140,21 @@ export default function App() {
             style={({ pressed }) => [ui.surface, s.needs, pressed && { opacity: 0.8 }]}
           >
             <Text style={s.needsCount}>{waiting}</Text>
-            <View style={{ flex: 1 }}>
-              <Text style={ui.label}>{waiting === 1 ? "person needs you" : "people need you"}</Text>
-              <Text style={ui.note}>Callers who asked for you, missed calls and call-backs</Text>
-            </View>
+            <Text style={[ui.label, { flex: 1 }]}>{waiting === 1 ? "person needs you" : "people need you"}</Text>
             <Text style={{ color: colors.accent, fontSize: 20 }}>›</Text>
           </Pressable>
         )}
-        <View style={ui.section}>
-          <Disclosure
-            label="Phone details"
-            icon="device"
-            expanded={phoneDetails}
-            onPress={() => setPhoneDetails(!phoneDetails)}
-          />
-          <Collapse open={phoneDetails}>
-              <InfoRow label="Device" value={status.model || "Checking…"} />
-              {!!status.message && status.message !== "Not started" && (
-                <InfoRow label="Agent" value={status.message} />
-              )}
-              <InfoRow
-                label="Workspace"
-                value={workspace ? "Saved on phone" : "Not configured"}
-              />
-              <InfoRow
-                label="Permissions"
-                value={permissions ? "Granted" : "Setup needed"}
-              />
-              <InfoRow
-                label="Default phone app"
-                value={status.defaultDialer ? "DialSonic" : "Setup needed"}
-              />
-              <InfoRow
-                label="Battery access"
-                value={
-                  status.batteryUnrestricted
-                    ? "Unrestricted"
-                    : "Review settings"
-                }
-              />
-            </Collapse>
-        </View>
         <View style={ui.section}>
           {!!workspace && serverReady && (
             <Link href="/ask" asChild>
               <Button label="Ask DialSonic" icon="phone" leading />
             </Link>
           )}
-          <Link href="/qualification" asChild>
-            <Button label="Test call" icon="phone" leading />
-          </Link>
+          {!verified && (
+            <Link href="/qualification" asChild>
+              <Button label="Test call" icon="phone" leading />
+            </Link>
+          )}
           <Link href="/dashboard" asChild>
             <Button label="Dashboard" icon="dashboard" leading />
           </Link>
@@ -228,6 +195,6 @@ const s = StyleSheet.create({
     gap: 9,
   },
   dot: { height: 8, width: 8, borderRadius: 4, backgroundColor: "#8a7a85" },
-  needs: { flexDirection: "row", alignItems: "center", gap: 14, borderWidth: 1, borderColor: colors.accent },
-  needsCount: { color: colors.accent, fontFamily: "Allo-Bold", fontSize: 30, minWidth: 28, textAlign: "center" },
+  needs: { flexDirection: "row", alignItems: "center", gap: 14, paddingVertical: 12, borderWidth: 1, borderColor: colors.accent },
+  needsCount: { color: colors.accent, fontFamily: "Display", fontSize: 34, minWidth: 24, textAlign: "center" },
 });

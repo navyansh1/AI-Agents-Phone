@@ -3,7 +3,7 @@ import { Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } fro
 import { Agent } from "../agent";
 import { colors, ui, radius } from "../ui";
 import { useToast } from "./Toast";
-import { add, query, useLive, when, type Call, type Device } from "../workspace";
+import { add, plain, pretty, query, useLive, when, type Call, type Device } from "../workspace";
 import { isOnline, makeCommand } from "../../../../packages/core";
 
 // "For you": everything that needs the owner — callers who asked for a human, missed calls,
@@ -31,8 +31,8 @@ export function needsYou(calls: Call[], now: number): Need[] {
       out.push({ call: c, kind: "asked", reason: c.handoffReason || (c.handoff === "failed" ? "Transfer did not connect" : "Wanted to talk to you") });
     else if (["missed", "rejected", "not_connected"].includes(c.status)) out.push({ call: c, kind: "missed", reason: "Nobody answered" });
     else if (c.status === "completed" && (c.durationSeconds || 0) < 15) out.push({ call: c, kind: "dropped", reason: "Hung up within a few seconds" });
-    else if (/call (me |them )?back|callback|wants? to (speak|talk) (to|with)/i.test(c.summary || ""))
-      out.push({ call: c, kind: "asked", reason: (c.summary || "").split("\n")[0].slice(0, 140) });
+    else if (/(asked|wants?|wanted|requested|would like)( for)?( the owner)? to (be )?call(ed)? back|requested a call ?back|asked (to|for) (speak|talk)(ing)? (to|with) (the owner|a (real )?person|a human|someone)/i.test(plain(c.summary)))
+      out.push({ call: c, kind: "asked", reason: plain(c.summary).split("\n")[0].slice(0, 140) });
   }
   return out;
 }
@@ -94,7 +94,7 @@ export function ForYou({ calls, phone, onChanged }: { calls: Call[]; phone?: Dev
             <Text style={[s.kind, { color: kinds[kind].tone }]}>{kinds[kind].label}</Text>
             <Text style={ui.note}>{when(c.createdAt)}</Text>
           </View>
-          <Text style={s.number}>{c.to}</Text>
+          <Text style={s.number}>{pretty(c.to)}</Text>
           <Text style={ui.note} numberOfLines={3}>
             {reason}
           </Text>
@@ -184,7 +184,7 @@ function Action({ label, onPress, primary = false }: { label: string; onPress: (
 
 const s = StyleSheet.create({
   hero: { alignItems: "center", paddingVertical: 6 },
-  heroCount: { color: colors.accent, fontFamily: "Allo-Bold", fontSize: 44, lineHeight: 50 },
+  heroCount: { color: colors.accent, fontFamily: "Display", fontSize: 64, lineHeight: 70 },
   card: { ...StyleSheet.flatten(ui.surface), borderLeftWidth: 3, gap: 6 },
   kind: { fontFamily: "Allo-SemiBold", fontSize: 12, letterSpacing: 0.6, textTransform: "uppercase" },
   number: { color: colors.text, fontFamily: "Allo-SemiBold", fontSize: 18 },

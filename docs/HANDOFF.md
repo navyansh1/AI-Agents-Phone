@@ -43,3 +43,24 @@ Repo: `/Users/navy/Desktop/AI-Phone-Agent` (GitHub `navyansh1/AI-Agents-Phone`, 
 - Helper process `comm` is `main`; detect with `pgrep -f '[l]inekeeper_audio'`; helper listens on 127.0.0.1:18765 and closes a session after 15 s without client writes.
 - Gemini billing is **AI Studio prepaid credits**, separate from Firebase pay-as-you-go.
 - Owner wants: minimal APK rebuilds, everything else OTA/server; plum `#241e28` / cream `#faf5f0` / peach `#f3d6b0` palette; +91 defaults; Hindi/Tamil/English.
+
+---
+
+# Update, 5 Dec 2026 evening (second session)
+
+## Done since (all on `main` and OTA'd to build 6 unless marked APK 7)
+- **Native app screens:** dashboard (For you · Calls · Tasks · Spend · Phone), call detail with merged transcript, Knowledge base (reads/edits `knowledge/settings` + files via Workspace; works on build 6), Connect AI apps (native on build 6, see below), Calling campaign (Excel/CSV via server `/sheet`, APK 7), Ask DialSonic chat (server `/agent`, APK 7), folded Settings, Call features switches, one-tap updates, test call in 3 steps.
+- **Server (`mcp/src`):** `agent.ts` (Gemini tool loop: find_businesses, queue_calls, schedule_call, call_results, web_answer, recent_calls, notes, run_on_phone), `features.ts` (switches in `users/{uid}/settings/features`, behaviour rules appended to the compiled knowledge base, `/cron` for spend cap, evening digest, follow-ups, recompiles), bookings skills, `/batch-done` reports, `/connectors`, `/sheet`, MCP `give_task`. Batch calls get staggered `expiresAt`.
+- **Cloud Scheduler for `/cron` is NOT set up** (needs owner approval; command in the chat history / below). `CRON_SECRET` is set on Cloud Run and stored in `config/mcp.local.json` (`cronSecret`).
+- **APK 7 (`next-apk`, compiles, not built):** redesigned plum call screen; app-managed ringing (`IN_CALL_SERVICE_RINGING=true`, rings only when a call needs the owner); screen stays dark for AI-handled calls; batch report call-back to owner; redial-guard fix in `pump()`; Live context-window compression (24k→12k); Wireless debugging left as the owner had it.
+
+## Learnings and quirks (read before changing things)
+- **Two branches:** JS/server work goes on `main` and OTAs to build 6; native goes on `next-apk`. Check `git branch --show-current` before editing — working on `next-apk` by accident changes the fingerprint. Always run `npx expo-updates runtimeversion:resolve --platform android` (must be `c6f5918a…` for build 6) before `eas update`.
+- **Build 6 has no ID token for JS.** Anything needing the Cloud Run server from the app only works on APK 7; for build 6 use the Workspace functions (`workspaceGet/Query/Add/Update/Delete`, paths relative to `users/{uid}`) plus Firestore rules. Workspace can't reach top-level collections or the user doc itself.
+- **Connector links without a token:** secret = two Firestore auto-IDs (Android SecureRandom), SHA-256 in JS (`src/sha256.ts`, Hermes has no crypto), doc `users/{uid}/connectors/{hash}`; server finds it with a collection-group query on `hash` (field override in `firebase/firestore.indexes.json`, deployed by `scripts/deploy-firebase.py`).
+- **ADB walkthroughs:** `uiautomator dump` fails ("could not get idle state") because the haze background animates forever, and a stale `/sdcard/ui.xml` gets read back — drive by screenshot coordinates instead. Don't force-stop the app (stops the agent service and, on build 6, the helper check turns Wireless debugging off). Load OTAs with Settings → Updates → Check for updates (JS reload only). `adb mdns services`: the phone is the `_adb-tls-connect` entry; `192.168.1.5:5555` is the owner's **TV** — never connect to it. Secure lock screen screenshots come back black.
+- **`<Link asChild>` around a `Pressable` with a style function drops the style** (rows collapsed to a column). Use `router.push` in `onPress`.
+- **React Compiler lint** flags `Date.now()` in render/handlers defined in render; use a module-level `stamp()` helper.
+- **Gemini Live billing** re-bills the whole context every turn and has no caching; keep the knowledge base short, use compression, cap call length.
+- **Firestore rules for subcollections** need explicit `match` blocks; `match /users/{uid}` covers only the user doc.
+- **Owner preferences:** no green except the ready tick (#4ade80); plum/cream/peach; one radius for boxes (16) and pills (999); short wording; settings folded; everything inside the app (it's for a YouTube video); search online for quirks before shipping.

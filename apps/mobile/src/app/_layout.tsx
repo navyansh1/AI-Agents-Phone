@@ -13,6 +13,8 @@ export default function RootLayout() {
     Allo: require("../../assets/fonts/Allo-Rounded-Regular.ttf"),
     "Allo-SemiBold": require("../../assets/fonts/Allo-Rounded-SemiBold.ttf"),
     "Allo-Bold": require("../../assets/fonts/Allo-Rounded-Bold.ttf"),
+    // Impact-style condensed display face for titles, status and numbers (Anton, SIL OFL).
+    Display: require("../../assets/fonts/Anton-Regular.ttf"),
   });
   const reduced = useReducedMotion();
   return (

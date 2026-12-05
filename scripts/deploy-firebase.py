@@ -30,6 +30,10 @@ for index in json.loads(Path('firebase/firestore.indexes.json').read_text())['in
  try:api('POST',f'https://firestore.googleapis.com/v1/projects/{PROJECT}/databases/(default)/collectionGroups/{index["collectionGroup"]}/indexes',{'queryScope':index['queryScope'],'fields':index['fields']})
  except RuntimeError as e:
   if '409' not in str(e):raise
+for o in json.loads(Path('firebase/firestore.indexes.json').read_text()).get('fieldOverrides',[]):
+ try:api('PATCH',f'https://firestore.googleapis.com/v1/projects/{PROJECT}/databases/(default)/collectionGroups/{o["collectionGroup"]}/fields/{o["fieldPath"]}?updateMask=indexConfig',{'indexConfig':{'indexes':[{'queryScope':i['queryScope'],'fields':[{'fieldPath':o['fieldPath'],'order':i['order']}]} for i in o['indexes']]}})
+ except RuntimeError as e:
+  if '409' not in str(e):raise
 print('Command index requested',flush=True)
 root=Path('apps/dashboard/dist');files={};uploads={}
 for path in root.rglob('*'):

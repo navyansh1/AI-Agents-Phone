@@ -104,7 +104,7 @@ export function FeatureSettings() {
         })}
       {f.bookings && choice("Slot length", f.slotMinutes, [[15, "15 min"], [30, "30 min"], [60, "1 hour"]], (v) => void set({ slotMinutes: v }))}
       {choice("Daily AI spend cap", f.spendCap, [[0, "Off"], [50, "₹50"], [100, "₹100"], [250, "₹250"], [500, "₹500"]], (v) => void set({ spendCap: v }))}
-      {choice("Missed callers", f.followUp, [["off", "Off"], ["digest", "Evening digest"], ["call", "Digest + call back"]], (v) => void set({ followUp: v }))}
+      {choice("Missed callers", f.followUp, [["off", "Off"], ["digest", "Digest"], ["call", "Call back"]], (v) => void set({ followUp: v }))}
     </View>
   );
 }

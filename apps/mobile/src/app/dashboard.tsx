@@ -25,6 +25,8 @@ import {
   add,
   day,
   duration,
+  plain,
+  pretty,
   query,
   unconnected,
   useLive,
@@ -62,7 +64,7 @@ export default function Dashboard() {
     <Screen>
       <View style={s.header}>
         <BackArrow onPress={() => router.dismissTo("/")} />
-        <Text accessibilityRole="header" style={ui.title}>
+        <Text accessibilityRole="header" style={[ui.title, { fontSize: 34, lineHeight: 42 }]}>
           Dashboard
         </Text>
       </View>
@@ -76,12 +78,6 @@ export default function Dashboard() {
               : `${isOnline(phone) ? "Online" : "Offline"} · ${phone.qualified ? "audio verified" : "audio test needed"}${phone.activeCallId ? " · on a call" : ""}`}
         </Text>
       </View>
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        style={{ flexGrow: 0 }}
-        contentContainerStyle={{ flexGrow: 1, justifyContent: "center" }}
-      >
       <View style={s.tabs} accessibilityRole="tablist">
         {tabs.map((t) => (
           <Pressable
@@ -91,7 +87,7 @@ export default function Dashboard() {
             onPress={() => setTab(t)}
             style={[s.tab, tab === t && s.tabOn]}
           >
-            <Text style={[s.tabText, tab === t && s.tabTextOn]}>
+            <Text numberOfLines={1} adjustsFontSizeToFit style={[s.tabText, tab === t && s.tabTextOn]}>
               {t}
               {t === "Tasks" && pending ? ` ${pending}` : ""}
               {t === "For you" && waiting ? ` ${waiting}` : ""}
@@ -99,7 +95,6 @@ export default function Dashboard() {
           </Pressable>
         ))}
       </View>
-      </ScrollView>
       <ScrollView
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
@@ -155,11 +150,11 @@ function Calls({ calls, loading }: { calls: Call[]; loading: boolean }) {
   );
   return (
     <>
-      <View style={s.grid}>
-        <Metric label="Outgoing" value={stats.outbound} />
-        <Metric label="Incoming" value={stats.inbound} />
-        <Metric label="Completed" value={stats.completed} />
-        <Metric label="Didn’t connect" value={stats.failed} />
+      <View style={s.strip}>
+        <Stat label="Out" value={stats.outbound} />
+        <Stat label="In" value={stats.inbound} />
+        <Stat label="Done" value={stats.completed} />
+        <Stat label="Missed" value={stats.failed} />
       </View>
       <TextInput
         style={ui.input}
@@ -179,18 +174,19 @@ function Calls({ calls, loading }: { calls: Call[]; loading: boolean }) {
       ) : shown.length ? (
         <View style={ui.surface}>
           {shown.slice(0, limit).map((c, i) => (
-            <Link key={c.id} href={{ pathname: "/call", params: { id: c.id } }} asChild>
-              <Pressable
+            <Pressable
+                key={c.id}
                 accessibilityRole="button"
+                onPress={() => router.push({ pathname: "/call", params: { id: c.id } })}
                 style={({ pressed }) => [s.row, i > 0 && s.rowRule, pressed && { opacity: 0.7 }]}
               >
                 <View style={{ flex: 1, gap: 2 }}>
                   <Text style={s.number}>
                     {c.direction === "inbound" ? "↙ " : "↗ "}
-                    {c.to}
+                    {pretty(c.to)}
                   </Text>
                   <Text numberOfLines={1} style={ui.note}>
-                    {c.summary?.split("\n")[0] || c.mission || "Receptionist enquiry"}
+                    {c.summary ? plain(c.summary.split("\n")[0]) : c.direction === "outbound" && !c.probe ? plain(c.mission) : "No summary"}
                   </Text>
                 </View>
                 <View style={{ alignItems: "flex-end", gap: 4 }}>
@@ -200,7 +196,6 @@ function Calls({ calls, loading }: { calls: Call[]; loading: boolean }) {
                   </Text>
                 </View>
               </Pressable>
-            </Link>
           ))}
         </View>
       ) : (
@@ -413,12 +408,6 @@ function Phones({ devices, onChanged }: { devices: Device[]; onChanged: () => vo
         </View>
       ))}
       {!devices.length && <Text style={[ui.body, { textAlign: "center" }]}>No phone in this workspace yet</Text>}
-      <Link href="/knowledge" asChild>
-        <Button label="Knowledge base" icon="workspace" leading />
-      </Link>
-      <Link href={serverReady ? "/connect" : "/web?section=settings"} asChild>
-        <Button label="Connect AI apps" icon="dashboard" leading />
-      </Link>
       <Link href="/web" asChild>
         <Button label="Open the web dashboard" icon="dashboard" leading />
       </Link>
@@ -426,6 +415,14 @@ function Phones({ devices, onChanged }: { devices: Device[]; onChanged: () => vo
   );
 }
 
+function Stat({ label, value }: { label: string; value: number }) {
+  return (
+    <View style={{ alignItems: "center", gap: 2 }}>
+      <Text style={s.statValue}>{value.toLocaleString("en-IN")}</Text>
+      <Text style={ui.note}>{label}</Text>
+    </View>
+  );
+}
 function Metric({ label, value }: { label: string; value: string | number }) {
   return (
     <View style={s.metric}>
@@ -447,14 +444,16 @@ function Pill({ label, on, onPress }: { label: string; on: boolean; onPress: () 
   );
 }
 const s = StyleSheet.create({
-  header: { height: 64, justifyContent: "center", alignItems: "center" },
+  header: { height: 64, marginTop: "14%", justifyContent: "center", alignItems: "center" },
   status: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, marginTop: -8 },
   dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.border },
+  strip: { ...StyleSheet.flatten(ui.surface), flexDirection: "row", justifyContent: "space-around", paddingVertical: 12 },
+  statValue: { color: colors.text, fontFamily: "Display", fontSize: 30, textAlign: "center" },
   dotOn: { backgroundColor: colors.accent },
   tabs: {
     flexDirection: "row",
-    alignSelf: "center",
-    margin: 12,
+    marginHorizontal: 16,
+    marginVertical: 12,
     padding: 4,
     gap: 4,
     borderRadius: radius.pill,
@@ -462,13 +461,13 @@ const s = StyleSheet.create({
     borderWidth: 0.75,
     borderColor: "#bdaab9",
   },
-  tab: { paddingHorizontal: 16, paddingVertical: 8, borderRadius: radius.pill },
+  tab: { flex: 1, alignItems: "center", paddingHorizontal: 4, paddingVertical: 8, borderRadius: radius.pill },
   tabOn: { backgroundColor: colors.accent },
-  tabText: { color: colors.text, fontFamily: "Allo-SemiBold", fontSize: 14 },
+  tabText: { color: colors.text, fontFamily: "Allo-SemiBold", fontSize: 13 },
   tabTextOn: { color: colors.background },
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
   metric: { ...StyleSheet.flatten(ui.surface), flexBasis: "47%", flexGrow: 1, gap: 4 },
-  metricValue: { color: colors.text, fontFamily: "Allo-Bold", fontSize: 22 },
+  metricValue: { color: colors.text, fontFamily: "Display", fontSize: 32 },
   row: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 10 },
   rowRule: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
   number: { color: colors.text, fontFamily: "Allo-SemiBold", fontSize: 15 },
