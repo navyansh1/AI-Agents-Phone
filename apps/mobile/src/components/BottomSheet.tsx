@@ -114,6 +114,8 @@ export function BottomSheet({
               {title}
             </Text>
             <FocusScrollView
+            showsVerticalScrollIndicator
+            persistentScrollbar
               keyboardShouldPersistTaps="handled"
               contentContainerStyle={{ gap: 16, paddingBottom: 4 }}
               style={{ flexGrow: 0 }}

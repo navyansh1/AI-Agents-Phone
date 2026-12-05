@@ -20,6 +20,8 @@ export function ReachablePage({
         {/* One-handed layout (as in Refero): the back arrow and title sit with the content,
             which starts well below the top and centres vertically when it is short. */}
         <FocusScrollView
+            showsVerticalScrollIndicator
+            persistentScrollbar
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={[ui.page, { flexGrow: 1, justifyContent: "center", paddingTop: "8%", gap: 28 }]}
         >

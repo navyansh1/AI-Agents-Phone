@@ -235,6 +235,14 @@ function App() {
       (e) => notify(e.message),
     );
   }, [selected?.id, demo, user]);
+  const conversation = turns.reduce<Turn[]>((lines, turn) => {
+    const last = lines.at(-1);
+    if (last && last.role === turn.role && turn.role !== "system") {
+      const separator = /^[\s.,!?]/.test(turn.text) || /\s$/.test(last.text) ? "" : " ";
+      last.text += separator + turn.text;
+    } else lines.push({ ...turn });
+    return lines;
+  }, []);
   const queue = async (
     type: "call" | "stop" | "hangup",
     to?: string,
@@ -1069,16 +1077,16 @@ function App() {
                       : "No conversation summary is available for this attempt.")}
               </p>
             </div>
-            {selected.error && <p className="error">{selected.error}</p>}
+            {selected.error && !(selected.status === "completed" && ["LOCAL", "REMOTE"].includes(selected.error)) && <p className="error">{selected.error}</p>}
             <h3>
-              Transcript <span className="count">{turns.length}</span>
+              Transcript <span className="count">{conversation.length}</span>
             </h3>
             {turns.length ? (
-              turns.map((t, i) => (
+              conversation.map((t, i) => (
                 <div className={`turn ${t.role}`} key={i}>
                   <div>
                     <strong>
-                      {t.role === "agent" ? "DialSonic" : "Caller"}
+                      {t.role === "agent" ? "DialSonic" : t.role === "system" ? "Activity" : "Caller"}
                     </strong>
                     <small>{time(t.at)}</small>
                   </div>

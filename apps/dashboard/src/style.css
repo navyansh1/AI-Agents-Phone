@@ -1564,3 +1564,9 @@ tbody tr:hover {
 .plum .turn, .plum .summary { background: #332734; color: #faf5f0; }
 .plum .primary svg { color: #241e28; }
 .plum select { color-scheme: dark; }
+.drawer .call-meta, .drawer .turn small { color: #d9cdd0; }
+.drawer .summary { background: #382d3b; border: 1px solid #665466; }
+.drawer .summary .eyebrow, .drawer .turn strong, .drawer .turn.agent strong { color: #f3d6b0; }
+.drawer .summary p, .drawer .turn p { color: #faf5f0; }
+.drawer .count { background: #493a4b; color: #f4e8ef; }
+.drawer .turn { padding: 14px 0; background: transparent; }
