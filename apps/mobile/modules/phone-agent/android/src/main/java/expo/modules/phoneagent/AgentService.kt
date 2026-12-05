@@ -346,6 +346,9 @@ class AgentService : Service() {
         }
         changed(c)
     }
+    /** For the call screen: whether the AI is speaking on the call, and whether it is the owner calling. */
+    fun aiLive() = live != null
+    fun ownerOnCall() = ownerCall || (call?.let { e164(it.details.handle?.schemeSpecificPart) in ownerNumbers() } == true)
     /** True while the AI is taking this call on its own: the phone stays dark and only posts a quiet notification. */
     fun handlesItself(c: Call) = call===c && callId!=null && !humanTookOver && (if(direction=="outbound") true else autoAnswering)
     fun changed(c: Call) {
