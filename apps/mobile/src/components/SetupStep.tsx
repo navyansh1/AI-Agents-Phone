@@ -47,7 +47,7 @@ export function SetupStep({ step }: { step: number }) {
       opacity.setValue(reduced ? 1 : 0);
       const entry = Animated.timing(opacity, {
         toValue: 1,
-        duration: reduced ? 0 : 180,
+        duration: reduced ? 0 : 360,
         useNativeDriver: true,
       });
       entry.start();
@@ -129,7 +129,7 @@ export function SetupStep({ step }: { step: number }) {
         await new Promise<void>((resolve) =>
           Animated.timing(opacity, {
             toValue: 0,
-            duration: 90,
+            duration: 200,
             useNativeDriver: true,
           }).start(() => resolve()),
         );

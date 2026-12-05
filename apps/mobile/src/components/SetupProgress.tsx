@@ -10,7 +10,7 @@ export function SetupProgress({ step }: { step: number }) {
   useEffect(() => {
     const animation = Animated.timing(position, {
       toValue: step * 22,
-      duration: reduced ? 0 : 180,
+      duration: reduced ? 0 : 300,
       easing: Easing.out(Easing.cubic),
       useNativeDriver: true,
     });

@@ -11,7 +11,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Agent, isDevicePreview, runtimePermissions } from "./src/agent";
-import { Button, Disclosure, colors, InfoRow, ui } from "./src/ui";
+import { Button, Disclosure, colors, InfoRow, Reveal, ui } from "./src/ui";
 import { Wordmark } from "./src/components/Wordmark";
 import { FeedbackSheet } from "./src/components/BottomSheet";
 import { useToast } from "./src/components/Toast";
@@ -126,7 +126,7 @@ export default function App() {
             onPress={() => setPhoneDetails(!phoneDetails)}
           />
           {phoneDetails && (
-            <View>
+            <Reveal>
               <InfoRow label="Device" value={status.model || "Checking…"} />
               <InfoRow
                 label="Workspace"
@@ -148,7 +148,7 @@ export default function App() {
                     : "Review settings"
                 }
               />
-            </View>
+            </Reveal>
           )}
         </View>
         <View style={ui.section}>

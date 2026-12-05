@@ -40,7 +40,7 @@ export function BottomSheet({
     entry.setValue(reduced ? 1 : 0);
     const animation = Animated.timing(entry, {
       toValue: 1,
-      duration: reduced ? 0 : 220,
+      duration: reduced ? 0 : 320,
       useNativeDriver: true,
     });
     animation.start();

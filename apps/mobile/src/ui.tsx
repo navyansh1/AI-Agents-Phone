@@ -1,6 +1,15 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { AppIcon, type IconName } from "./components/AppIcon";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import {
+  Animated,
+  Easing,
+  LayoutAnimation,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
+import { useReducedMotion } from "./useReducedMotion";
 
 export const colors = {
   background: "#241e28",
@@ -62,8 +71,20 @@ export function Button({
   );
 }
 export function Chevron({ expanded = false }: { expanded?: boolean }) {
+  const [turn] = useState(() => new Animated.Value(expanded ? 1 : 0));
+  const reduced = useReducedMotion();
+  useEffect(() => {
+    const animation = Animated.timing(turn, {
+      toValue: expanded ? 1 : 0,
+      duration: reduced ? 0 : 320,
+      easing: Easing.inOut(Easing.cubic),
+      useNativeDriver: true,
+    });
+    animation.start();
+    return () => animation.stop();
+  }, [expanded, reduced, turn]);
   return (
-    <View
+    <Animated.View
       accessible={false}
       style={{
         width: 7,
@@ -71,7 +92,14 @@ export function Chevron({ expanded = false }: { expanded?: boolean }) {
         borderRightWidth: 1.5,
         borderBottomWidth: 1.5,
         borderColor: colors.text,
-        transform: [{ rotate: expanded ? "225deg" : "45deg" }],
+        transform: [
+          {
+            rotate: turn.interpolate({
+              inputRange: [0, 1],
+              outputRange: ["45deg", "225deg"],
+            }),
+          },
+        ],
         margin: 4,
       }}
     />
@@ -86,11 +114,19 @@ export function Disclosure({
   expanded: boolean;
   onPress: () => void;
 }) {
+  const reduced = useReducedMotion();
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ expanded }}
-      onPress={onPress}
+      onPress={() => {
+        // Lets the sections below glide to their new positions.
+        if (!reduced)
+          LayoutAnimation.configureNext(
+            LayoutAnimation.create(320, "easeInEaseOut", "opacity"),
+          );
+        onPress();
+      }}
       style={({ pressed }) => [
         ui.button,
         { borderRadius: 14, opacity: pressed ? 0.8 : 1 },
@@ -102,6 +138,21 @@ export function Disclosure({
       </View>
     </Pressable>
   );
+}
+export function Reveal({ children }: { children: React.ReactNode }) {
+  const reduced = useReducedMotion();
+  const [opacity] = useState(() => new Animated.Value(reduced ? 1 : 0));
+  useEffect(() => {
+    const animation = Animated.timing(opacity, {
+      toValue: 1,
+      duration: reduced ? 0 : 420,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: true,
+    });
+    animation.start();
+    return () => animation.stop();
+  }, [opacity, reduced]);
+  return <Animated.View style={{ opacity }}>{children}</Animated.View>;
 }
 export function InfoRow({ label, value }: { label: string; value: string }) {
   return (

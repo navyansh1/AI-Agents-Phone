@@ -29,7 +29,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
     entry.setValue(reduced ? 1 : 0);
     const animation = Animated.timing(entry, {
       toValue: 1,
-      duration: reduced ? 0 : 180,
+      duration: reduced ? 0 : 300,
       useNativeDriver: true,
     });
     animation.start();
