@@ -28,7 +28,10 @@ class AgentInCallService : InCallService() {
         if(AgentService.instance==null && Store.enabled(this)) runCatching { startForegroundService(Intent(this,AgentService::class.java)) }
             .onFailure { Store.status(this,"Could not start agent for incoming call: ${it.message}") }
         val callback=object: Call.Callback() {
-            override fun onStateChanged(c: Call,state: Int) { AgentService.instance?.changed(c); CallActivity.refresh?.invoke() }
+            override fun onStateChanged(c: Call,state: Int) {
+                AgentService.instance?.changed(c); CallActivity.refresh?.invoke()
+                if(c===current && state==Call.STATE_ACTIVE) showCall(c)
+            }
         }
         callbacks[call]=callback; call.registerCallback(callback)
         AgentService.instance?.added(call)
@@ -41,19 +44,23 @@ class AgentInCallService : InCallService() {
         getSystemService(NotificationManager::class.java).cancel(201)
         CallActivity.refresh?.invoke(); super.onCallRemoved(call)
     }
-    override fun onBringToForeground(showDialpad: Boolean) { current?.let { showCall(it) } }
-    private fun showCall(call: Call) {
+    override fun onBringToForeground(showDialpad: Boolean) { current?.let { showCall(it,true) } }
+    /** Lights the screen only when a call needs the owner; calls the AI handles itself get a quiet notification. */
+    private fun showCall(call: Call, force: Boolean = false) {
+        val quiet=!force && AgentService.instance?.handlesItself(call)==true
         val intent=Intent(this,CallActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
         val manager=getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(NotificationChannel("calls","Phone calls",NotificationManager.IMPORTANCE_HIGH))
+        manager.createNotificationChannel(NotificationChannel("handled","Calls DialSonic is handling",NotificationManager.IMPORTANCE_LOW))
         val pending=PendingIntent.getActivity(this,201,intent,PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-        val builder=Notification.Builder(this,"calls").setSmallIcon(android.R.drawable.sym_call_incoming)
-            .setContentTitle(if(call.state==Call.STATE_RINGING) "Incoming call" else "Ongoing call")
-            .setContentText(call.details.handle?.schemeSpecificPart ?: "Unknown number")
+        val ringing=call.state==Call.STATE_RINGING
+        val builder=Notification.Builder(this,if(quiet) "handled" else "calls").setSmallIcon(android.R.drawable.sym_call_incoming)
+            .setContentTitle(if(quiet) "DialSonic is on a call" else if(ringing) "Incoming call" else "Ongoing call")
+            .setContentText((call.details.handle?.schemeSpecificPart ?: "Unknown number")+if(quiet) " · tap to listen in" else "")
             .setCategory(Notification.CATEGORY_CALL).setOngoing(true).setContentIntent(pending)
-        if(call.state==Call.STATE_RINGING) builder.setFullScreenIntent(pending,true)
+        if(ringing && !quiet) builder.setFullScreenIntent(pending,true)
         manager.notify(201,builder.build())
-        if(call.state!=Call.STATE_RINGING) runCatching { startActivity(intent) }
+        if(!ringing && !quiet && (force || CallActivity.refresh==null)) runCatching { startActivity(intent) }
     }
 }
 
@@ -63,21 +70,23 @@ class CallActivity : Activity() {
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
         if(Build.VERSION.SDK_INT>=27) { setShowWhenLocked(true); setTurnScreenOn(true) }
-        root=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; setPadding(40,90,40,40); setBackgroundColor(0xff101c18.toInt()) }
+        root=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; setPadding(40,90,40,40); setBackgroundColor(0xff241e28.toInt()) }
         setContentView(root); refresh={runOnUiThread { render() }}; render()
     }
     private fun render() {
         root.removeAllViews()
         val call=AgentInCallService.current
         if(call==null || call.state==Call.STATE_DISCONNECTED) { finish(); return }
-        fun text(value: String,size: Float) = root.addView(TextView(this).apply { text=value; textSize=size; setTextColor(0xfff2f5f0.toInt()); setPadding(0,20,0,20) })
-        fun button(label: String, action: () -> Unit) = root.addView(Button(this).apply { text=label; setOnClickListener { action() } })
+        fun text(value: String,size: Float) = root.addView(TextView(this).apply { text=value; textSize=size; setTextColor(0xfffaf5f0.toInt()); setPadding(0,20,0,20) })
+        fun button(label: String, action: () -> Unit) = root.addView(Button(this).apply { text=label; setTextColor(0xfff3d6b0.toInt()); isAllCaps=false
+            background=android.graphics.drawable.GradientDrawable().apply { setColor(0xff332734.toInt()); setStroke(2,0xffbdaab9.toInt()); cornerRadius=60f }
+            layoutParams=LinearLayout.LayoutParams(-1,-2).apply { topMargin=18 }; setOnClickListener { action() } })
         text("DIALSONIC",18f); text(call.details.handle?.schemeSpecificPart ?: "Unknown caller",30f)
         text(if(call.state==Call.STATE_RINGING) "Incoming call" else "Call in progress",18f)
         if(call.state==Call.STATE_RINGING) button("Answer") { call.answer(VideoProfile.STATE_AUDIO_ONLY); render() }
         button("End call") { if(call.state==Call.STATE_RINGING) call.reject(false,null) else call.disconnect() }
         button("Human takeover — stop AI") { AgentService.instance?.takeover(); text("AI disconnected. You can speak on this call.",16f) }
-        val digits=EditText(this).apply { hint="IVR digit"; inputType=android.text.InputType.TYPE_CLASS_PHONE; setTextColor(-1); setHintTextColor(0xffaab9b2.toInt()) }
+        val digits=EditText(this).apply { hint="IVR digit"; inputType=android.text.InputType.TYPE_CLASS_PHONE; setTextColor(0xfffaf5f0.toInt()); setHintTextColor(0xffeee6df.toInt()) }
         root.addView(digits)
         button("Send keypad digit") { digits.text.toString().lastOrNull()?.takeIf { it in "0123456789*#" }?.let { call.playDtmfTone(it); Handler(Looper.getMainLooper()).postDelayed({call.stopDtmfTone()},180) } }
     }

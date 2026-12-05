@@ -53,6 +53,8 @@ class AgentService : Service() {
     private var ownerTools = org.json.JSONArray(); private var callerTools = org.json.JSONArray(); private var toolsFetchedAt = 0L
     private var usageLast: JSONObject? = null; private var usageMessages = 0
     private var ownerCall = false
+    private var autoAnswering = false
+    private var humanTookOver = false
     private val http = OkHttpClient.Builder().callTimeout(25, TimeUnit.SECONDS).build()
     // Human handoff: a second outgoing call to the owner, merged into a conference with the caller.
     @Volatile var expectingHandoff = false
@@ -217,7 +219,7 @@ class AgentService : Service() {
             getSystemService(android.telephony.SmsManager::class.java).sendTextMessage(n,null,"DialSonic: $from asked for you (${handoffReason.ifEmpty { "no reason given" }}). Transfer failed: $why".take(320),null,null)
         } }
     }
-    fun takeover() { live?.close(); live=null; bridge?.close(); bridge=null; silenceDeadline=0; if(wake?.isHeld==true) wake?.release(); wake=null; Store.status(this,"Human takeover: AI disconnected") }
+    fun takeover() { humanTookOver=true; live?.close(); live=null; bridge?.close(); bridge=null; silenceDeadline=0; if(wake?.isHeld==true) wake?.release(); wake=null; Store.status(this,"Human takeover: AI disconnected") }
     private fun qualified() = cfg.optString("qualifiedBuild") == Build.FINGERPRINT
     private fun heartbeat() {
         val battery = registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
@@ -320,7 +322,7 @@ class AgentService : Service() {
         val slot=cfg.optInt("simAccount",0)
         check(slot in accounts.indices) { "Configured SIM account is unavailable" }
         check(prefs.edit().putString("day",day).putInt("count",count+1).commit())
-        lastDial=System.currentTimeMillis(); probeCall=probe; direction="outbound"; mission=task
+        lastDial=System.currentTimeMillis(); probeCall=probe; direction="outbound"; humanTookOver=false; mission=task
         callId=UUID.randomUUID().toString(); startedAt=lastDial; connectedAt=0; turns.clear(); lastError=""
         dialDeadline=startedAt+45000
         updateCall(mapOf("id" to callId!!,"deviceId" to cfg.getString("deviceId"),"to" to number,"direction" to direction,
@@ -332,17 +334,20 @@ class AgentService : Service() {
         if (call != null && call !== c) return // never merge calls or bridge a second call
         call=c
         if (callId==null) {
-            callId=UUID.randomUUID().toString(); direction="inbound"; probeCall=false; startedAt=System.currentTimeMillis(); connectedAt=0; turns.clear(); lastError=""
+            callId=UUID.randomUUID().toString(); direction="inbound"; probeCall=false; autoAnswering=false; humanTookOver=false; startedAt=System.currentTimeMillis(); connectedAt=0; turns.clear(); lastError=""
             mission=if (e164(c.details.handle?.schemeSpecificPart) in ownerNumbers()) "The owner is calling. Help with whatever they ask."
                 else cfg.optString("receptionistPrompt","Greet the caller, answer from the business reference, and take a message with callback details.")
             updateCall(mapOf("id" to callId!!,"deviceId" to cfg.getString("deviceId"),"to" to (c.details.handle?.schemeSpecificPart ?: "Unknown"),
                 "direction" to direction,"status" to "ringing","createdAt" to startedAt,"mission" to mission))
             val from=c.details.handle?.schemeSpecificPart ?: ""
             val only=cfg.optString("answerOnly").split(',').map { it.trim() }.filter { it.isNotEmpty() }
-            if (cfg.optBoolean("autoAnswer") && qualified() && (only.isEmpty() || from in only)) handler.postDelayed({ if(call===c && c.state==Call.STATE_RINGING) c.answer(VideoProfile.STATE_AUDIO_ONLY) },2000)
+            autoAnswering=cfg.optBoolean("autoAnswer") && qualified() && (only.isEmpty() || from in only)
+            if (autoAnswering) handler.postDelayed({ if(call===c && c.state==Call.STATE_RINGING) c.answer(VideoProfile.STATE_AUDIO_ONLY) },2000)
         }
         changed(c)
     }
+    /** True while the AI is taking this call on its own: the phone stays dark and only posts a quiet notification. */
+    fun handlesItself(c: Call) = call===c && callId!=null && !humanTookOver && (if(direction=="outbound") true else autoAnswering)
     fun changed(c: Call) {
         if (call !== c) return
         when(c.state) {
