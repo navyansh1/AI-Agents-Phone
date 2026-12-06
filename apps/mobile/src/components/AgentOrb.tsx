@@ -3,6 +3,7 @@ import { Animated, Easing, StyleSheet, View } from "react-native";
 import { AppIcon } from "./AppIcon";
 import { colors } from "../ui";
 import { useReducedMotion } from "../useReducedMotion";
+import { useAwake } from "../idle";
 
 // Home status. Ready: a slow, soft glow (standing by, not on a call). On a call: rings ripple
 // outward and the phone icon shows. Paused: dim and still.
@@ -13,9 +14,16 @@ export function AgentOrb({ state }: { state: "off" | "on" | "call" }) {
   const reduced = useReducedMotion();
   const [rings] = useState(() => [0, 1, 2].map(() => new Animated.Value(0)));
   const [breath] = useState(() => new Animated.Value(0));
+  const awake = useAwake();
   useEffect(() => {
     rings.forEach((r) => r.setValue(0));
     if (state === "off" || reduced) return;
+    if (state === "on" && !awake) {
+      // Idle: ease to full brightness and stop; the loop picks up from there on the next touch.
+      const rest = Animated.timing(breath, { toValue: 1, duration: 1400, easing: Easing.inOut(Easing.sin), useNativeDriver: true });
+      rest.start();
+      return () => rest.stop();
+    }
     const period = state === "call" ? 1600 : 5000;
     const loops = (state === "call" ? rings : []).map((r, i) =>
       Animated.loop(
@@ -38,7 +46,7 @@ export function AgentOrb({ state }: { state: "off" | "on" | "call" }) {
       loops.forEach((l) => l.stop());
       breathe.stop();
     };
-  }, [state, reduced, rings, breath]);
+  }, [state, reduced, awake, rings, breath]);
   const on = state !== "off";
   // Standing by: green phone. Paused or offline: red phone. No orb, so nothing looks like a call in progress.
   if (state !== "call")

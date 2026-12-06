@@ -10,6 +10,7 @@ import Animated, {
   interpolateColor,
   LinearTransition,
   useAnimatedStyle,
+  useFrameCallback,
   useSharedValue,
   withRepeat,
   withSequence,
@@ -127,5 +128,29 @@ export function GrowBar({ fraction, color = colors.accent }: { fraction: number;
   }, [fraction, w]);
   const anim = useAnimatedStyle(() => ({ width: `${w.value * 100}%` }));
   return <Animated.View style={[{ height: 10, borderRadius: 5, backgroundColor: color }, anim]} />;
+}
+
+/**
+ * Motion time in ms for endless decorative loops. Runs while `moving`; when it stops, the speed eases down to 0
+ * (and back up on restart) so the motion glides to rest instead of freezing, then the frame callback switches
+ * off so nothing runs per frame. Pair with useAwake() from src/idle.ts.
+ */
+export function useDriftClock(moving: boolean, rampMs = 1400) {
+  const clock = useSharedValue(0);
+  const speed = useSharedValue(0);
+  const frame = useFrameCallback((f) => {
+    clock.set(clock.get() + (f.timeSincePreviousFrame ?? 0) * speed.get());
+  }, false);
+  useEffect(() => {
+    if (moving) {
+      frame.setActive(true);
+      speed.set(withTiming(1, { duration: rampMs, easing: Easing.inOut(Easing.sin) }));
+      return;
+    }
+    speed.set(withTiming(0, { duration: rampMs, easing: Easing.inOut(Easing.sin) }));
+    const off = setTimeout(() => frame.setActive(false), rampMs + 50);
+    return () => clearTimeout(off);
+  }, [moving, rampMs, frame, speed]);
+  return clock;
 }
 

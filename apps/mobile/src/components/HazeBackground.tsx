@@ -9,11 +9,11 @@ import {
 } from "react-native";
 import { useVideoPlayer, VideoView, type VideoPlayer } from "expo-video";
 import { useReducedMotion } from "../useReducedMotion";
+import { useAwake } from "../idle";
 
 // The live background is the website's FeralUI flow pre-rendered to a 24 s, 20 fps, 720x1560 MP4 that plays forward
 // then backward (assets/flow.mp4, docs/PERFORMANCE.md). ExoPlayer decodes it in hardware onto a SurfaceView, so no JS
-// or WebView work happens per frame. It still rests after IDLE_MS without a touch and wakes on the next one.
-const IDLE_MS = 30_000;
+// or WebView work happens per frame. It still rests when idle (src/idle.ts) and wakes on the next touch.
 // Going idle eases the speed down to a stop and a touch eases it back up, so the motion never freezes or jumps.
 const RAMP_MS = 1400;
 const MIN_RATE = 0.08; // ExoPlayer needs a speed above 0
@@ -38,33 +38,6 @@ function easeIn(player: VideoPlayer) {
   }
   return rampRate(player, 1);
 }
-const touchListeners = new Set<() => void>();
-/** Root layout calls this for every touch start (responder capture, never claims the touch). */
-export function noteTouch() {
-  touchListeners.forEach((fn) => fn());
-  return false;
-}
-function useAwake() {
-  const [awake, setAwake] = useState(true);
-  useEffect(() => {
-    let timer = setTimeout(() => setAwake(false), IDLE_MS);
-    const wake = () => {
-      clearTimeout(timer);
-      timer = setTimeout(() => setAwake(false), IDLE_MS);
-      setAwake(true);
-    };
-    touchListeners.add(wake);
-    // Coming back to the app counts as activity too (the idle timer may have run out while it was away).
-    const sub = AppState.addEventListener("change", (s) => s === "active" && wake());
-    return () => {
-      clearTimeout(timer);
-      touchListeners.delete(wake);
-      sub.remove();
-    };
-  }, []);
-  return awake;
-}
-
 // Owner's FeralUI "Peach glow" (Sakura mist, Coral glaze, Ibis haze, Bellflower purple), tuned to the plum.
 // `live` (root layout only) plays the flow video, dimmed for readability, paused in the background, under Reduce
 // Motion and when idle. Sheets and the first frames use the native gradients.
@@ -75,7 +48,7 @@ export function HazeBackground({ live = false }: { live?: boolean }) {
   const [active, setActive] = useState(AppState.currentState === "active");
   const reduced = useReducedMotion();
   const awake = useAwake();
-  const still = reduced || !active || (live && !awake);
+  const still = reduced || !active || !awake;
   // Muted, no audio track and mixWithOthers: the player never takes audio focus from calls or music.
   const player = useVideoPlayer(live ? require("../../assets/flow.mp4") : null, (p) => {
     p.loop = true;

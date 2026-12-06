@@ -1,7 +1,10 @@
-import React, { useEffect } from "react";
+import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import * as Haptics from "expo-haptics";
-import Animated, { Easing, useAnimatedStyle, useSharedValue, withRepeat, withSpring, withTiming } from "react-native-reanimated";
+import Animated, { useAnimatedStyle, useSharedValue, withSpring } from "react-native-reanimated";
+import { useAwake } from "../idle";
+import { useDriftClock } from "../motion";
+import { useReducedMotion } from "../useReducedMotion";
 import { colors } from "../ui";
 import { Shine } from "./Shine";
 
@@ -11,12 +14,15 @@ const GREEN = "#4ade80";
 
 export function AgentToggle({ running, disabled, onPress }: { running: boolean; disabled?: boolean; onPress: () => void }) {
   const scale = useSharedValue(1);
-  const glow = useSharedValue(0);
-  useEffect(() => {
-    glow.set(running ? withRepeat(withTiming(1, { duration: 1600, easing: Easing.inOut(Easing.sin) }), -1, true) : withTiming(0));
-  }, [running, glow]);
+  // Breathing ring while running; glides to rest when the app is idle.
+  const awake = useAwake();
+  const reduced = useReducedMotion();
+  const clock = useDriftClock(running && awake && !reduced);
   const press = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
-  const ring = useAnimatedStyle(() => ({ opacity: 0.35 + glow.value * 0.5, transform: [{ scale: 1 + glow.value * 0.12 }] }));
+  const ring = useAnimatedStyle(() => {
+    const glow = 0.5 - Math.cos((Math.PI * clock.get()) / 1600) / 2;
+    return { opacity: 0.35 + glow * 0.5, transform: [{ scale: 1 + glow * 0.12 }] };
+  });
   return (
     <Animated.View style={[press, disabled && { opacity: 0.45 }]}>
       <Pressable
