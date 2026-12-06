@@ -3,7 +3,7 @@ import { auth } from "./firebase";
 
 // Knowledge base: one big prompt plus files (PDF, Excel, CSV, images…). The DialSonic server
 // turns files into text and compiles everything the phone adds to every call.
-const relay = "https://linekeeper-mcp-504093129095.asia-south1.run.app";
+const relay = "https://dialsonic-mcp-504093129095.asia-south1.run.app";
 type Kb = {
   prompt: string;
   files: { id: string; name: string; chars: number }[];

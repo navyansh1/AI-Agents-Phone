@@ -26,6 +26,7 @@ import { Illustration, type IllustrationKind } from "./Illustration";
 import { PhoneInput } from "./PhoneInput";
 import { SETUP_HEADER_HEIGHT, useSetupScroll } from "./SetupScroll";
 import { useToast } from "./Toast";
+import { syncPrompts } from "../prompts";
 
 const routes = ["/setup", "/setup/key", "/setup/receptionist", "/setup/access"] as const;
 const icons: IconName[] = ["workspace", "settings", "phone", "shield"];
@@ -162,9 +163,11 @@ export function SetupStep({ step }: { step: number }) {
   const submitAbout = () =>
     void run(async () => {
       if (!isDevicePreview) {
-        if (!form.businessName.trim()) throw new Error("Enter your name.");
+        if (!form.businessName.trim()) throw new Error(form.ownerType === "business" ? "Enter your business name." : "Enter your name.");
         if (!form.humanNumber) throw new Error("Enter your number.");
         await save();
+        // Individual vs business changes how calls open; a running agent gets the new scripts now.
+        void syncPrompts();
       }
       await leave(routes[3]);
     });
@@ -321,7 +324,20 @@ export function SetupStep({ step }: { step: number }) {
               )}
               {step === 2 && (
                 <>
-                  {field("businessName", "Your name")}
+                  <Segment
+                    value={form.ownerType === "business" ? "business" : "person"}
+                    options={[
+                      ["person", "Individual"],
+                      ["business", "Business"],
+                    ]}
+                    onChange={(v) => set("ownerType", v)}
+                  />
+                  {field("businessName", form.ownerType === "business" ? "Business name" : "Your name")}
+                  <Text style={[ui.note, { marginTop: -4 }]}>
+                    {form.ownerType === "business"
+                      ? `Callers hear "Hi, this is ${form.businessName.trim() || "your business"}."`
+                      : `Callers hear "Hi, this is ${form.businessName.trim() || "your name"}'s assistant."`}
+                  </Text>
                   <PhoneInput label="Your number" value={form.humanNumber} onChange={(v) => set("humanNumber", v)} />
                   <Text style={ui.label}>Languages</Text>
                   <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>

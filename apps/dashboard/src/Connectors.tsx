@@ -10,7 +10,7 @@ import {
 } from "firebase/firestore";
 import { db } from "./firebase";
 
-const relay = "https://linekeeper-mcp-504093129095.asia-south1.run.app/mcp/";
+const relay = "https://dialsonic-mcp-504093129095.asia-south1.run.app/mcp/";
 
 const toHex = (buffer: ArrayBuffer) =>
   [...new Uint8Array(buffer)]

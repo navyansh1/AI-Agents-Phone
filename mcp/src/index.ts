@@ -12,6 +12,6 @@ if (!uid)
 initializeApp({ credential: applicationDefault(), projectId });
 const db = getFirestore(),
   base = db.collection("users").doc(uid);
-const server = new McpServer({ name: "linekeeper", version: "0.2.0" });
+const server = new McpServer({ name: "dialsonic", version: "0.2.0" });
 registerTools(server, base, process.env.PLACES_API_KEY);
 await server.connect(new StdioServerTransport());

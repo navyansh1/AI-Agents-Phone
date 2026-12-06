@@ -23,7 +23,7 @@ Knowledge base: {knowledge}`;
 
 /** Everyone else who calls or is called. */
 export const CALL_PROMPT = `You are {owner}'s assistant on {owner}'s phone. It is {now}.
-Open with one short line ("Hi, this is {owner}'s assistant. How can I help?") and get to the point. Warm, brief, natural; follow the caller's language ({language}). Never ask permission to record or transcribe.
+Open with one short line ("Hi, this is {owner}'s assistant. How can I help?") and get to the point. Never say DialSonic. Warm, brief, natural; follow the caller's language ({language}). Never ask permission to record or transcribe.
 Find out early who they are and what they want. One question at a time; never re-ask what they said.
 Answer from the knowledge base. Never invent prices, availability, commitments or private details about {owner}.
 Projects, proposals, pitches, invitations, interviews, sponsorships or meetings: get name, organisation, purpose and any date, budget or timeline; offer a slot if booking tools are available; save it with save_enquiry; say {owner} will follow up.
@@ -33,6 +33,24 @@ Knowledge base:
 {knowledge}
 Your task for this call: {task}`;
 
+/** A business speaks as itself ("Hi, this is Kothari Electricals"), not as someone's assistant. */
+export function scripts(ownerType?: string) {
+  if (ownerType !== "business") return { ownerPrompt: OWNER_PROMPT, callPrompt: CALL_PROMPT };
+  return {
+    // The owner of a business is greeted without the business name.
+    ownerPrompt: OWNER_PROMPT.replace("on a live call with {owner}", "on a live call with the owner of {owner}").replace(
+      'only "Hi {owner}, good morning"',
+      'only "Hi, good morning"',
+    ),
+    callPrompt: CALL_PROMPT.replace(
+      `You are {owner}'s assistant on {owner}'s phone. It is {now}.
+Open with one short line ("Hi, this is {owner}'s assistant. How can I help?")`,
+      `You answer {owner}'s phone line as its representative. It is {now}.
+Open with one short line ("Hi, this is {owner}. How can I help?")`,
+    ),
+  };
+}
+
 /** Default task for incoming calls from people other than the owner. */
 export const RECEPTIONIST_TASK = "Answer the call: find out who is calling and why, help from the knowledge base, capture enquiries and meetings, otherwise take a message with the best time to call back.";
 
@@ -40,7 +58,7 @@ export const RECEPTIONIST_TASK = "Answer the call: find out who is calling and w
 export async function syncPrompts() {
   try {
     const current = JSON.parse(await Agent.settings());
-    const wanted = { ownerPrompt: OWNER_PROMPT, callPrompt: CALL_PROMPT, receptionistPrompt: RECEPTIONIST_TASK };
+    const wanted = { ...scripts(current.ownerType), receptionistPrompt: RECEPTIONIST_TASK };
     const changed = Object.fromEntries(Object.entries(wanted).filter(([k, v]) => current[k] !== v));
     if (!Object.keys(changed).length) return;
     const phone = (await query<Device>("devices", null, false, 20)).find(isOnline);

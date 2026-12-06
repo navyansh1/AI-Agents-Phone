@@ -10,6 +10,8 @@ export const defaults = {
   password: "",
   geminiKey: "",
   businessName: "",
+  /** "person" (Navyansh's assistant) or "business" (speaks as the business). */
+  ownerType: "person",
   language: "English, Hindi and Tamil",
   voice: "Zephyr",
   liveModel: "gemini-4-live",

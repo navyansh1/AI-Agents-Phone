@@ -3,7 +3,7 @@
 import * as XLSX from "xlsx";
 import { Agent } from "./agent";
 
-export const relay = "https://linekeeper-mcp-504093129095.asia-south1.run.app";
+export const relay = "https://dialsonic-mcp-504093129095.asia-south1.run.app";
 export const serverReady = typeof Agent.assistantAsk === "function";
 export const needsUpdate = "Install the latest DialSonic app to use this.";
 

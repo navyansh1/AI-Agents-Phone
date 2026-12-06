@@ -313,7 +313,7 @@ function App() {
     );
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = "linekeeper-calls.csv";
+    a.download = "dialsonic-calls.csv";
     a.click();
     URL.revokeObjectURL(a.href);
   };
