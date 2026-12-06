@@ -80,9 +80,18 @@ Measured cost with the video playing: see the build 11 table above (≈ 36% of o
 
 ### Resume after a long time away (fixed 6 Dec, OTA)
 
-Reopening the app after about 40 minutes in the background left the video still. The log showed the player going to `ERROR` on the first play after resume (20:59:51), then "MediaCodec … sending message to a Handler on a dead thread". Android can take the hardware decoder back from a backgrounded app, and a failed player ignores `play()`. Clearing the app worked because it created a new player.
+**What went wrong**
+- Reopening the app after about 40 minutes in the background left the video still. The player had gone to `ERROR` ("Unexpected runtime error") on the first play after resume, likely because Android took back the hardware decoder.
+- The first fix reloaded the same player in place. A second failure showed that calls into a broken player made it re-send its state to Android thousands of times. Android logged "Too many transaction errors", and the app ran at about 137% CPU with no video, which is what made it feel laggy.
 
-`HazeBackground` now listens for `statusChange`. On `error` it reloads the clip (`replace`), keeps the position and eases back in, with at most one retry every 5 s. Coming back to the app also checks `player.status` before playing.
+**Design now**, following ExoPlayer's own advice to release in the background and recreate on resume:
+- `FlowVideo` holds one player for one stay on screen. It's mounted only while the app is in front, so going to the background releases the player along with its decoder and memory.
+- Coming back creates a fresh player at the saved position (`timeUpdate` every second keeps `resumeAt` current), then eases in.
+- A player that reports `error` is never touched again. The parent drops it, shows the gradient, and tries a new one after 4 s, up to 3 times; a good first frame resets the count.
+
+**Checked on the phone (21:30)**
+- App CPU went from about 137% to 5%, and 0% on the home screen.
+- Home and back created a new player, the video played (frames changing), and it rested again 30 s later at 3.5%.
 
 Side note: expo-video always registers a basic `MediaSession` for the player, so Android may route headset play/pause buttons to it while it's the latest session. It's harmless while paused in the background; removing it would need a patched expo-video in a future APK.
 
