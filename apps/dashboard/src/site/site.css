@@ -50,8 +50,9 @@ p { margin: 0; }
 /* Background: the app's slow warm haze. */
 .haze { position: fixed; inset: 0; z-index: -1; overflow: hidden; background: linear-gradient(155deg, #573b40 0%, #683e32 42%, #33243f 100%); }
 .haze::after { content: ""; position: absolute; inset: 0; z-index: 2; background: linear-gradient(180deg, #241e28a6 0%, #241e2880 40%, #241e28b3 100%); }
-#flow { position: absolute; inset: 0; z-index: 1; opacity: 0; transition: opacity 1.6s ease; }
-#flow.ready { opacity: 1; }
+/* The video's first frame as an instant poster; the video plays on top from that same frame. */
+#flow { position: absolute; inset: 0; z-index: 1; background: #3a2a35 url("/site/flow-tall.jpg") center / cover no-repeat; }
+@media (orientation: landscape) { #flow { background-image: url("/site/flow-wide.jpg"); } }
 #flow > * { position: absolute !important; inset: 0; width: 100% !important; height: 100% !important; }
 .haze i { position: absolute; width: 70vmax; height: 70vmax; border-radius: 50%; filter: blur(60px); opacity: 0.75; animation: drift 22s ease-in-out infinite alternate; }
 .haze i:nth-child(1) { left: -20vmax; top: -25vmax; background: radial-gradient(circle, #ffc24b80 0%, #f4664d78 38%, transparent 70%); }
@@ -387,7 +388,8 @@ input[type="range"]::-moz-range-thumb { width: 22px; height: 22px; border-radius
 /* Idle (no input for 30 s, set by src/flow/video.ts): every looping animation holds still until the next input. */
 html.idle *, html.idle *::before, html.idle *::after { animation-play-state: paused !important; }
 /* Once the video shows, the CSS blobs underneath are hidden instead of drifting unseen. */
-.haze:has(#flow.ready) i { display: none; }
+/* The poster covers the old CSS blobs, so they don't animate unseen underneath. */
+.haze i { display: none; }
 /* Sections below the first screen skip style, layout and paint until they come near the viewport. */
 main > section:not(.hero) { content-visibility: auto; contain-intrinsic-size: auto 900px; }
 /* Set for a moment when a menu link is clicked, so the jump lands on real heights (site.ts). */

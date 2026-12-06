@@ -2,13 +2,10 @@ import "./site.css";
 import { mountFlowVideo } from "../flow/video";
 
 // Background: the Peach glow loop as a video on every screen (src/flow/video.ts), eased to rest when idle.
-// It starts after first paint so the page itself opens fast; the CSS haze shows until the first frame.
+// The first frame is already on screen as a CSS background (poster), so the video starts downloading right away
+// (about 0.6 MB) and simply takes over from that same frame.
 const flow = document.getElementById("flow");
-if (flow) {
-  const start = () => mountFlowVideo(flow, () => flow.classList.add("ready"));
-  if ("requestIdleCallback" in window) requestIdleCallback(start, { timeout: 1200 });
-  else setTimeout(start, 300);
-}
+if (flow) mountFlowVideo(flow, () => flow.classList.add("ready"));
 
 // Everything below runs after the first screen is drawn: none of it is above the fold.
 const later = (fn: () => void) => ("requestIdleCallback" in window ? requestIdleCallback(fn, { timeout: 1500 }) : setTimeout(fn, 200));
@@ -36,6 +33,12 @@ if (vad) later(() => {
   }
 });
 
+// Once the first screen is up, fetch the app screenshots too (about 200 KB on phones), so the gallery is ready
+// before anyone scrolls to it instead of loading as it arrives.
+addEventListener("load", () =>
+  later(() => document.querySelectorAll<HTMLImageElement>('img[loading="lazy"]').forEach((img) => (img.loading = "eager"))),
+);
+
 // Menu links: draw every section once before the jump, so sections that were skipped (content-visibility)
 // have their real heights and the smooth scroll lands on the right spot. The heights are remembered afterwards.
 document.querySelectorAll<HTMLAnchorElement>('a[href^="#"]').forEach((a) =>
@@ -56,7 +59,8 @@ else {
         e.target.classList.add("in");
         seen.unobserve(e.target);
       }),
-    { rootMargin: "0px 0px -8% 0px", threshold: 0.12 },
+    // Start just before a section scrolls in, so it's already there when it arrives.
+    { rootMargin: "0px 0px 12% 0px", threshold: 0 },
   );
   items.forEach((el) => seen.observe(el));
 }
