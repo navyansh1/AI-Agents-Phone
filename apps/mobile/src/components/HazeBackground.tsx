@@ -7,13 +7,37 @@ import {
   useWindowDimensions,
   View,
 } from "react-native";
-import { useVideoPlayer, VideoView } from "expo-video";
+import { useVideoPlayer, VideoView, type VideoPlayer } from "expo-video";
 import { useReducedMotion } from "../useReducedMotion";
 
 // The live background is the website's FeralUI flow pre-rendered to a 24 s, 20 fps, 720x1560 MP4 that plays forward
 // then backward (assets/flow.mp4, docs/PERFORMANCE.md). ExoPlayer decodes it in hardware onto a SurfaceView, so no JS
 // or WebView work happens per frame. It still rests after IDLE_MS without a touch and wakes on the next one.
 const IDLE_MS = 30_000;
+// Going idle eases the speed down to a stop and a touch eases it back up, so the motion never freezes or jumps.
+const RAMP_MS = 1400;
+const MIN_RATE = 0.08; // ExoPlayer needs a speed above 0
+function rampRate(player: VideoPlayer, to: number, done?: () => void) {
+  const from = player.playbackRate;
+  const start = Date.now();
+  const timer = setInterval(() => {
+    const t = Math.min(1, (Date.now() - start) / RAMP_MS);
+    player.playbackRate = from + (to - from) * (0.5 - Math.cos(Math.PI * t) / 2);
+    if (t === 1) {
+      clearInterval(timer);
+      done?.();
+    }
+  }, 40);
+  return () => clearInterval(timer);
+}
+/** Start a paused player at a crawl and ease it up to normal speed. */
+function easeIn(player: VideoPlayer) {
+  if (!player.playing) {
+    player.playbackRate = MIN_RATE;
+    player.play();
+  }
+  return rampRate(player, 1);
+}
 const touchListeners = new Set<() => void>();
 /** Root layout calls this for every touch start (responder capture, never claims the touch). */
 export function noteTouch() {
@@ -30,9 +54,12 @@ function useAwake() {
       setAwake(true);
     };
     touchListeners.add(wake);
+    // Coming back to the app counts as activity too (the idle timer may have run out while it was away).
+    const sub = AppState.addEventListener("change", (s) => s === "active" && wake());
     return () => {
       clearTimeout(timer);
       touchListeners.delete(wake);
+      sub.remove();
     };
   }, []);
   return awake;
@@ -64,9 +91,14 @@ export function HazeBackground({ live = false }: { live?: boolean }) {
   }, []);
   useEffect(() => {
     if (!live) return;
-    if (still) player.pause();
-    else player.play();
-  }, [live, still, player]);
+    if (reduced || !active) {
+      // Not visible (or no motion wanted): stop at once.
+      player.pause();
+      return;
+    }
+    if (!awake) return rampRate(player, MIN_RATE, () => player.pause());
+    return easeIn(player);
+  }, [live, reduced, active, awake, player]);
   useEffect(() => {
     // The native blobs rest once the video is showing.
     if (still || (live && ready)) {

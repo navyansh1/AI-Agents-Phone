@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Link, router, useFocusEffect } from "expo-router";
 import {
   AppState,
@@ -41,6 +41,12 @@ export default function App() {
   // Test call lives in Settings once call audio is verified.
   const phones = useLive(() => query<Device>("devices", null, false, 20), [] as Device[], 60_000);
   const verified = phones.data.some((d) => d.qualified);
+  const [deviceId, setDeviceId] = useState("");
+  // A clean stop marks this phone "stopped". If its record still says "running" while the service is gone, Android
+  // killed the agent (for example Samsung's Phone app took the default role), so it comes back once the role does.
+  const wasOn = useRef(false);
+  wasOn.current = phones.data.some((d) => d.id === deviceId && d.status === "running");
+  const askedForRole = useRef(false);
   const refresh = useCallback(async () => {
     const [native, settings, grants] = await Promise.all([
       Agent.status(),
@@ -51,12 +57,32 @@ export default function App() {
         ),
       ),
     ]);
-    setStatus(JSON.parse(native));
+    const next = JSON.parse(native);
+    setStatus(next);
     const saved = JSON.parse(settings);
     // Guests (no account) are set up too; they just have no email.
     setWorkspace(saved.email || (saved.anonymous ? "guest" : ""));
+    setDeviceId(saved.deviceId || "");
     setPermissions(grants.every(Boolean));
-  }, []);
+    if (askedForRole.current && next.defaultDialer) {
+      askedForRole.current = false;
+      if (!next.service && wasOn.current && grants.every(Boolean)) {
+        await Agent.start();
+        toast("DialSonic is your phone app again · agent on");
+        setStatus(JSON.parse(await Agent.status()));
+      } else toast("DialSonic is your phone app again");
+    }
+  }, [toast]);
+  // Only the default phone app is missing (another dialer took it): ask Android directly, no setup screens.
+  const restorePhoneApp = async () => {
+    askedForRole.current = true;
+    try {
+      await Agent.requestDialer();
+    } catch (error) {
+      askedForRole.current = false;
+      setMessage(error instanceof Error ? error.message : String(error));
+    }
+  };
   useFocusEffect(
     useCallback(() => {
       const check = () => {
@@ -130,8 +156,11 @@ export default function App() {
               <Button label="Set up phone" icon="workspace" primary />
             </Link>
           )}
-          {!!workspace && (!permissions || !status.defaultDialer) && (
-            <Link href="/setup" asChild>
+          {!!workspace && permissions && !status.defaultDialer && (
+            <Button label="Make DialSonic your phone app" icon="workspace" leading onPress={() => void restorePhoneApp()} />
+          )}
+          {!!workspace && !permissions && (
+            <Link href="/setup/access" asChild>
               <Button label="Finish phone access" icon="workspace" leading />
             </Link>
           )}
