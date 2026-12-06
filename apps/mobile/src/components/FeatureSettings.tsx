@@ -51,7 +51,9 @@ export function FeatureSettings() {
     if (presets.includes(n)) return toast(`₹${n} is already an option. Pick it above.`);
     Keyboard.dismiss();
     setCapText("");
+    setCustomCap(false);
     void set({ spendCap: n });
+    toast(`Daily cap set to ₹${n}`);
   };
   useFocusEffect(
     useCallback(() => {
@@ -162,18 +164,19 @@ export function FeatureSettings() {
           void set({ bookingStart: a, bookingEnd: b });
         })}
       {f.bookings && choice("Slot length", f.slotMinutes, [[15, "15 min"], [30, "30 min"], [60, "1 hour"]], (v) => void set({ slotMinutes: v }))}
-      {choice("Daily AI spend cap", presets.includes(f.spendCap) && !customCap ? f.spendCap : -1, [[0, "Off"], [50, "₹50"], [100, "₹100"], [250, "₹250"], [500, "₹500"], [-1, "Custom"]], (v) => {
+      {choice("Daily AI spend cap", presets.includes(f.spendCap) && !customCap ? f.spendCap : -1, [[0, "Off"], [50, "₹50"], [100, "₹100"], [250, "₹250"], [500, "₹500"], [-1, presets.includes(f.spendCap) ? "Custom" : `₹${f.spendCap}`]], (v) => {
         if (v === -1) return setCustomCap(true);
         setCustomCap(false);
         void set({ spendCap: v });
       })}
-      {(customCap || !presets.includes(f.spendCap)) && (
+      {customCap && (
         <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
           <Text style={ui.label}>₹</Text>
           <TextInput
             style={[ui.input, { flex: 1 }]}
             keyboardType="number-pad"
-            value={capText || (presets.includes(f.spendCap) ? "" : String(f.spendCap))}
+            value={capText}
+            autoFocus
             onChangeText={(t) => setCapText(t.replace(/[^\d]/g, ""))}
             placeholder="Daily limit in rupees"
             placeholderTextColor="#a8949f"
