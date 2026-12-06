@@ -55,12 +55,13 @@ There are no fake ratings. Google's app rich result needs real `aggregateRating`
 - The background video loads after first paint.
 - The hero screenshot has a 540 px `srcset` version.
 
+## Search Console
+
+- URL-prefix property `https://dialsonic.web.app/`, verified with the HTML file `apps/dashboard/public/google0f67289658b6e2f1.html` (added 6 Dec 2026). **Never delete that file**, or the property loses verification.
+
 ## What only the owner can do
 
-1. **Google Search Console:**
-   - Add a URL-prefix property for `https://dialsonic.web.app/` and choose the HTML tag method.
-   - Send the `<meta name="google-site-verification" …>` tag. It goes in `index.html`'s `<head>`, then redeploy and click Verify.
-   - Then submit `https://dialsonic.web.app/sitemap.xml` and use URL Inspection → Request indexing.
+1. **Google Search Console:** submit `https://dialsonic.web.app/sitemap.xml` and use URL Inspection → Request indexing.
 2. **Bing Webmaster Tools:** it can import the site from Search Console in one step.
 3. **Links:** the biggest ranking factor a new site can still move. Link to the site from:
    - the YouTube video description
