@@ -2,13 +2,13 @@
   "expo": {
     "name": "DialSonic",
     "slug": "linekeeper",
-    "version": "0.3.0",
+    "version": "0.3.1",
     "scheme": "linekeeper",
     "orientation": "portrait",
     "userInterfaceStyle": "dark",
     "android": {
       "package": "com.navy.phoneagent",
-      "versionCode": 11,
+      "versionCode": 12,
       "allowBackup": false,
       "permissions": [
         "CALL_PHONE",
