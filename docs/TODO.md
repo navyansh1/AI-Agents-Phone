@@ -5,6 +5,7 @@ Updated 6 December 2026 (late morning). Checked = done and observed; unchecked =
 ## Next (final APK, build 10)
 
 - [ ] Onboarding redesign: fewer words, illustrations or screenshots per Android step, in-app account creation, Gemini key helper. Walk every screen over ADB.
+- [ ] Accounts: in-app sign-up (email/password enabled in Firebase), plus "Continue without an account" via Firebase Anonymous Auth (native `signInAnonymously`) with a warning pop-up (no multi-device dashboard, no AI-app connectors). Settings → Create account later links the same uid (`linkWithCredential`) so nothing is lost.
 - [ ] Merge `main` into `next-apk`, build 10, install, start the agent, update `prompts.ts` for `{place}`, `recent_calls` and `list_bookings`, merge `next-apk` → `main`.
 - [ ] Live-test on device: airport distance, "call me back in a minute" (opens with the reason), after-hours call-back to the master number, recent calls, bookings, incoming SMS sync.
 
