@@ -1,8 +1,54 @@
 # DialSonic handoff
 
-## Start here — 6 December 2026, ~12:00 IST
+## Start here — 6 December 2026, evening
 
 ### Installed right now
+INSTALL_PLACEHOLDER
+
+### Build 11 (EAS `0b7ba896-4d9c-47bc-b5b3-150b174d79ea`, versionCode 11, version 0.3.0)
+Built in the **Expo cloud** from commit `3cee1b1` (`main` == `next-apk`). The owner wants APKs built only on EAS, never locally (local Gradle is only for a quick Kotlin compile check).
+
+What's in it:
+- **Background video:** `HazeBackground.tsx` plays `assets/flow.mp4` with `expo-video` (SurfaceView, muted, mixWithOthers, no background playback or PiP). It pauses in the background, after 30 s without a touch (`noteTouch()` on the root view in `_layout.tsx`) and with Reduce Motion on. The WebView engine (`src/flowHtml.ts`, `scripts/build-flow-html.mjs`) was removed. Why, the numbers, and how to re-render the video: [PERFORMANCE.md](PERFORMANCE.md).
+- **Call screen (`CallActivity` in `AgentInCallService.kt`):**
+  - plum gradient and Allo fonts (bundled in the module's `res/font`)
+  - glow avatar with the caller's initial, the name from contacts and a 10-digit number
+  - "Your assistant is listening/talking"
+  - Answer/Decline when ringing; Keypad, Take over and End during the call
+- **Call notification:**
+  - `Notification.CallStyle.forIncomingCall` with Answer/Decline. It needs the full-screen intent, so it's only used when ringing and not quiet, with a fallback to plain actions.
+  - Hang up while a call is in progress (via `CallActionReceiver`).
+  - New icons `ds_notify`, `ds_call`, `ds_keypad` and `ds_mic`; "Pause agent" on the agent notification.
+- **Agent:**
+  - Gemini usage is summed over all turns (`usage` = whole call, `usageLast` = last turn).
+  - The summary is shorter: outcome line plus up to 4 lines.
+  - A failed call command notifies the owner ("Couldn't call …").
+  - `recent_calls` matches the last 10 digits and shows names.
+  - `queue_calls` moves non-owner calls outside calling hours to the next start and tells the owner.
+  - Batch reports use names and are 8 lines at most.
+- **Splash:** smaller Allo wordmark (`imageWidth` 190).
+
+Lock screen and dialer, as decided with the owner:
+- Android shows a full-screen call screen only when the phone is **locked or the screen is off**. When the phone is in use, it shows a heads-up notification with Answer/Decline instead. So the owner can keep using the phone and still take calls. AI-handled calls stay silent and dark.
+- **No "hot switch" for the default dialer.** A non-system app can't hand the dialer role back without sending the user into Settings, so the owner dropped the idea. DialSonic stays the default phone app; the agent on/off switch decides who answers.
+
+Website (deployed 6 Dec evening, https://dialsonic.web.app):
+- Landing page sections: hero, how it works, campaigns illustration (Excel → phone → calls → answered/not answered results), "Seven bills, or one" (typical voice-bot stack vs DialSonic), why it sounds human, 70+ languages marquee.
+- Cost calculator: minutes slider, Wi-Fi or mobile data; SIM ₹154/mo or ₹325/mo; typical stack ≈₹12.5/min + ₹500/mo number.
+- FAQ.
+- The Flow engine is capped at 24/30 fps (`SolarFlare.jsx`).
+- Deploy with `(cd apps/dashboard && npm run build) && python3 scripts/deploy-hosting.py` (hosting only).
+
+Owner decisions this evening: keep the current app icon; no dialer hot switch; APKs only on EAS cloud; the cost-comparison table the owner mentioned is still to come.
+
+Still waiting on the owner:
+- An OK to deploy the Firestore rules for report call-backs and assistant batches.
+- An OK to change the knowledge-base opening "You are DialSonic…" to "You are Navyansh Kothari's personal assistant…".
+- Whether to delete the old `linekeeper-mcp` Cloud Run service (`dialsonic-mcp` replaced it).
+
+## Earlier on 6 December: build 10 (~12:00 IST)
+
+### Installed then
 - **APK build 10** (EAS `e6c529a4-72df-42d4-a205-315092b71736`, versionCode 10, runtime `0d4f68eb47e7c3f70b83c8070cd72590e0456e97`, signer `fac61745…3b9c`), installed 6 Dec 11:44 IST with data kept, plus one OTA (`74dfd6cf`, walkthrough fixes). Agent **running**, signed in as the owner. This was meant to be the **final APK**; everything from here is OTA from `main`.
 - `main` == `next-apk` (merged after the build). New native work, if ever needed, branches from `main` again.
 - Firebase Auth: Email/password and **Anonymous** providers both enabled (Anonymous turned on 6 Dec via the Identity Toolkit admin API). Anonymous auto clean-up is **off** (it needs Identity Platform); leave it off or guests lose their data after 30 days.

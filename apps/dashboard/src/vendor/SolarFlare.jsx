@@ -13860,7 +13860,8 @@ function Ei({
         T = 0,
         X = 0,
         q = !1,
-        fps = globalThis.__flowFps || 0,
+        // Default cap: 24 fps on phones, 30 elsewhere (each frame repaints every pixel in JS).
+        fps = globalThis.__flowFps ?? (window.matchMedia?.("(pointer: coarse)").matches ? 24 : 30),
         U = (oe) => {
           q ||
             (i && i.current < F.current && (F.current = i.current),

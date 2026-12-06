@@ -1,11 +1,26 @@
 # To-do
 
-Updated 6 December 2026 (late morning). Checked = done and observed; unchecked = still open.
+Updated 6 December 2026 (evening). Checked = done and observed; unchecked = still open.
 
 ## Next
 
-- [ ] Live-test on device (build 10): airport distance, "call me back in a minute" (opens with the reason), after-hours call-back to the master number, recent calls, bookings, incoming SMS sync.
+- [ ] Install build 11 and check it on the phone: background CPU with the video, pause when idle and in the background, splash, call screen, Answer/Decline and Hang up from the notification, Pause agent, contact names, divider colour.
+- [ ] Retake app screenshots for the website after build 11 and redeploy.
+- [ ] Add the owner's cost-comparison table to the website once it arrives.
+- [ ] Owner OKs needed: Firestore rules for report call-backs and assistant batches; knowledge-base opening "You are DialSonic…" → "You are Navyansh Kothari's personal assistant…"; deleting the old `linekeeper-mcp` Cloud Run service.
+- [ ] Record first-word latency per call (caller stops speaking → first Gemini audio byte) in the call doc.
+- [ ] Live-test on device: airport distance, "call me back in a minute" (opens with the reason), after-hours call-back to the master number, recent calls, bookings, incoming SMS sync.
 - [ ] Confirm calling hours with the owner (`endHour` is 10 since 6 Dec 10:33).
+
+## Done 6 December (build 11)
+
+- [x] Heat traced to the WebView Flow background (≈235% CPU with the app open); replaced with a native `expo-video` loop that pauses in the background and after 30 s idle. Measurements in PERFORMANCE.md.
+- [x] Native call screen redesign; CallStyle notification with Answer/Decline; Hang up action; new notification icons; Pause agent.
+- [x] Whole-call token usage, shorter summaries, owner alert when a call can't be placed, calling-hours shift for queued calls, names and 10-digit numbers in reports.
+- [x] Website: landing page at /, campaigns illustration, stack comparison, cost calculator with SIM and data, 70+ languages, smaller hero, frame cap on the Flow engine.
+- [x] Soft peach dividers in lists; smaller splash wordmark.
+- [x] Decided against a default-dialer hot switch (would need Settings); app icon stays as it is.
+- [x] Build 11 built on EAS cloud.
 
 ## Done 6 December (build 10)
 
