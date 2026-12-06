@@ -1,4 +1,5 @@
-import React, { useCallback, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
+import RAnimated, { useAnimatedStyle, useSharedValue, withSpring } from "react-native-reanimated";
 import { router, useFocusEffect } from "expo-router";
 import {
   Animated,
@@ -449,7 +450,7 @@ export function SetupStep({ step }: { step: number }) {
   );
 }
 
-/** Two-option pill switch (New account · Sign in). */
+/** Two-option pill switch (New account · Sign in); one highlight slides between the options. */
 function Segment({
   value,
   options,
@@ -459,25 +460,42 @@ function Segment({
   options: [string, string][];
   onChange: (value: string) => void;
 }) {
+  const reduced = useReducedMotion();
+  const [width, setWidth] = useState(0);
+  const index = Math.max(0, options.findIndex(([key]) => key === value));
+  const slot = width / options.length;
+  const x = useSharedValue(0);
+  useEffect(() => {
+    x.set(reduced ? index * slot : withSpring(index * slot, { damping: 20, stiffness: 220, mass: 0.8 }));
+  }, [index, slot, reduced, x]);
+  const pill = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }] }));
   return (
     <View
       accessibilityRole="tablist"
-      style={{ flexDirection: "row", padding: 4, borderRadius: radius.pill, backgroundColor: "#201e24e6", borderWidth: 0.75, borderColor: colors.border }}
+      style={{ padding: 4, borderRadius: radius.pill, backgroundColor: "#201e24e6", borderWidth: 0.75, borderColor: colors.border }}
     >
-      {options.map(([key, label]) => {
-        const on = key === value;
-        return (
-          <Pressable
-            key={key}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: on }}
-            onPress={() => onChange(key)}
-            style={{ flex: 1, paddingVertical: 9, borderRadius: radius.pill, alignItems: "center", backgroundColor: on ? colors.accent : "transparent" }}
-          >
-            <Text style={[ui.buttonText, on && { color: colors.background }]}>{label}</Text>
-          </Pressable>
-        );
-      })}
+      <View style={{ flexDirection: "row" }} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
+        {width > 0 && (
+          <RAnimated.View
+            pointerEvents="none"
+            style={[{ position: "absolute", top: 0, bottom: 0, left: 0, width: slot, borderRadius: radius.pill, backgroundColor: colors.accent }, pill]}
+          />
+        )}
+        {options.map(([key, label]) => {
+          const on = key === value;
+          return (
+            <Pressable
+              key={key}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: on }}
+              onPress={() => onChange(key)}
+              style={{ flex: 1, paddingVertical: 9, alignItems: "center" }}
+            >
+              <Text style={[ui.buttonText, on && { color: colors.background }]}>{label}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
     </View>
   );
 }

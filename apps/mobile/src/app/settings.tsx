@@ -244,7 +244,7 @@ export default function SettingsScreen() {
         </View>
       )}
 
-      {!section && !account.anonymous && typeof Agent.signOut === "function" && (
+      {!section && typeof Agent.signOut === "function" && (
         <Button label="Log out" danger onPress={() => setLogout(true)} />
       )}
 
@@ -274,7 +274,11 @@ export default function SettingsScreen() {
       <ConfirmSheet
         visible={logout}
         title="Log out?"
-        message="Calls aren't answered until you sign in again."
+        message={
+          account.anonymous
+            ? "You have no account, so this phone's calls, knowledge and settings can't be recovered. Create an account first to keep them."
+            : "Calls aren't answered until you sign in again."
+        }
         confirmLabel="Log out"
         onClose={() => setLogout(false)}
         onConfirm={() =>

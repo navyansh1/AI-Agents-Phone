@@ -16,12 +16,7 @@ const modelRates: Record<string, string> = {
 };
 const choices = (values: string[]) => values.map((value) => ({ label: value, value, hint: (modelRates[value] ?? (value.includes("live") || value.includes("native-audio") ? "₹282 input · ₹1,128 output / 1M audio tokens" : "Current rate unavailable")) + " · ₹94/USD" }));
 export const callModels = choices(["gemini-4-live"]);
-// Plain names in the picker; prices live on the Spend tab.
-export const summaryModels = [
-  { value: "gemini-3.5-flash-lite", label: "Flash-Lite", hint: "Cheapest" },
-  { value: "gemini-3.8-flash", label: "Flash 3.8", hint: "Best summaries" },
-  { value: "gemini-2.5-flash", label: "Flash 2.5", hint: "Older, low cost" },
-];
+export const summaryModels = choices(["gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-2.5-flash"]);
 const hour = (h: number) => `${h % 12 || 12}:00 ${h % 24 < 12 ? "AM" : "PM"}`;
 // Gemini voices have no fixed accent: each speaks the call's language natively
 // (Indian English, Hindi, Tamil…). The word after the gender is Google's own style tag.
@@ -69,6 +64,7 @@ export function AdvancedSettings() {
   return (
     <View style={{ gap: 12 }}>
       <Select label="Voice" value={v.voice} options={VOICES} onChange={(x) => void change("voice", x)} />
+      <Select label="Call AI" value={v.liveModel} options={callModels} onChange={(x) => void change("liveModel", x)} />
       <Select label="Summary AI" value={v.summaryModel} options={summaryModels} onChange={(x) => void change("summaryModel", x)} />
       <Select label="Calls per day" value={v.dailyLimit} options={[5, 10, 25, 50, 100].map((n) => ({ value: String(n), label: `${n} calls` }))} onChange={(x) => void change("dailyLimit", x)} />
       <View style={{ flexDirection: "row", gap: 12 }}>
