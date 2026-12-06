@@ -78,6 +78,14 @@ App in the background, no call: 0.0–0.5% CPU, about 410 MB RSS (React Native a
 
 Measured cost with the video playing: see the build 11 table above (≈ 36% of one core for the video, versus ≈ 235% for the old engine).
 
+### Resume after a long time away (fixed 6 Dec, OTA)
+
+Reopening the app after about 40 minutes in the background left the video still. The log showed the player going to `ERROR` on the first play after resume (20:59:51), then "MediaCodec … sending message to a Handler on a dead thread". Android can take the hardware decoder back from a backgrounded app, and a failed player ignores `play()`. Clearing the app worked because it created a new player.
+
+`HazeBackground` now listens for `statusChange`. On `error` it reloads the clip (`replace`), keeps the position and eases back in, with at most one retry every 5 s. Coming back to the app also checks `player.status` before playing.
+
+Side note: expo-video always registers a basic `MediaSession` for the player, so Android may route headset play/pause buttons to it while it's the latest session. It's harmless while paused in the background; removing it would need a patched expo-video in a future APK.
+
 ### Frame rate: 30 fps
 
 - **Even cadence:** a frame rate the screen refresh doesn't divide evenly judders (24 fps on 60 Hz alternates 2 and 3 refreshes per frame). 30 fps divides 60, 90 and 120 Hz evenly. 20 fps is uneven on 90 Hz, and 60 fps is uneven on 90 Hz.

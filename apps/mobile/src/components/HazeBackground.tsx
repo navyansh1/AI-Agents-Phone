@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   Animated,
   AppState,
@@ -15,6 +15,7 @@ import { useAwake } from "../idle";
 // then backward (assets/flow.mp4, docs/PERFORMANCE.md). ExoPlayer decodes it in hardware onto a SurfaceView, so no JS
 // or WebView work happens per frame. It still rests when idle (src/idle.ts) and wakes on the next touch.
 // Going idle eases the speed down to a stop and a touch eases it back up, so the motion never freezes or jumps.
+const FLOW = require("../../assets/flow.mp4");
 const RAMP_MS = 1400;
 const MIN_RATE = 0.08; // ExoPlayer needs a speed above 0
 function rampRate(player: VideoPlayer, to: number, done?: () => void) {
@@ -30,8 +31,19 @@ function rampRate(player: VideoPlayer, to: number, done?: () => void) {
   }, 40);
   return () => clearInterval(timer);
 }
+/**
+ * Reload the clip after a player error and carry on from the same spot. Android can take the hardware decoder back
+ * from an app that sat in the background (another app needed it); the paused player then fails with an error on the
+ * next play, and play() alone never recovers it (seen 6 Dec: ERROR on resume after ~40 min away).
+ */
+function reload(player: VideoPlayer) {
+  const at = player.currentTime || 0;
+  player.replace(FLOW, true);
+  player.currentTime = at;
+}
 /** Start a paused player at a crawl and ease it up to normal speed. */
 function easeIn(player: VideoPlayer) {
+  if (player.status === "error") reload(player);
   if (!player.playing) {
     player.playbackRate = MIN_RATE;
     player.play();
@@ -50,7 +62,7 @@ export function HazeBackground({ live = false }: { live?: boolean }) {
   const awake = useAwake();
   const still = reduced || !active || !awake;
   // Muted, no audio track and mixWithOthers: the player never takes audio focus from calls or music.
-  const player = useVideoPlayer(live ? require("../../assets/flow.mp4") : null, (p) => {
+  const player = useVideoPlayer(live ? FLOW : null, (p) => {
     p.loop = true;
     p.muted = true;
     p.audioMixingMode = "mixWithOthers";
@@ -62,8 +74,10 @@ export function HazeBackground({ live = false }: { live?: boolean }) {
     );
     return () => subscription.remove();
   }, []);
+  const wantPlay = useRef(false);
   useEffect(() => {
     if (!live) return;
+    wantPlay.current = !reduced && active && awake;
     if (reduced || !active) {
       // Not visible (or no motion wanted): stop at once.
       player.pause();
@@ -72,6 +86,26 @@ export function HazeBackground({ live = false }: { live?: boolean }) {
     if (!awake) return rampRate(player, MIN_RATE, () => player.pause());
     return easeIn(player);
   }, [live, reduced, active, awake, player]);
+  // A player error (decoder taken back while away, or anything else) reloads the clip and, if it should be
+  // moving, eases it back in. At most one retry every 5 s so a broken decoder can't spin.
+  useEffect(() => {
+    if (!live) return;
+    let lastTry = 0;
+    let stopRamp: (() => void) | undefined;
+    const subscription = player.addListener("statusChange", ({ status }) => {
+      if (status !== "error" || Date.now() - lastTry < 5000) return;
+      lastTry = Date.now();
+      reload(player);
+      if (wantPlay.current) {
+        stopRamp?.();
+        stopRamp = easeIn(player);
+      }
+    });
+    return () => {
+      subscription.remove();
+      stopRamp?.();
+    };
+  }, [live, player]);
   useEffect(() => {
     // The native blobs rest once the video is showing.
     if (still || (live && ready)) {
