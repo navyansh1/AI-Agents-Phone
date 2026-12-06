@@ -94,6 +94,18 @@ if (mins) later(() => {
       row("Phone line", `${inr(rate.phone * m + 500)}<small>per minute + number</small>`, `${inr(sim)}<small>${data ? "SIM with data" : "SIM, Wi-Fi"}</small>`) +
       row("Total", inr(them), inr(us));
   };
+  // The left column stays centred beside the results and glides when "See the math" opens or closes.
+  const calcIn = document.querySelector<HTMLElement>(".calc-in");
+  const calcOut = document.querySelector<HTMLElement>(".calc-out");
+  const centre = () => {
+    if (!calcIn || !calcOut) return;
+    const side = getComputedStyle(calcIn.parentElement!).gridTemplateColumns.split(" ").length > 1;
+    const offset = side ? Math.max(0, (calcOut.offsetHeight - calcIn.offsetHeight) / 2) : 0;
+    calcIn.style.transform = offset ? `translateY(${offset}px)` : "";
+  };
+  document.querySelector(".math")?.addEventListener("toggle", centre);
+  addEventListener("resize", centre);
+  requestAnimationFrame(centre);
   mins.addEventListener("input", render);
   document.querySelectorAll('input[name="net"]').forEach((r) => r.addEventListener("change", render));
   render();

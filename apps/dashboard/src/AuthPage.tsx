@@ -57,7 +57,6 @@ export function AuthPage({ onSample }: { onSample: () => void }) {
   return (
     <div className="auth-page">
       <a className="auth-home" href="/">
-        <img src="/site/icon-192.png" alt="" width="28" height="28" />
         DialSonic
       </a>
       <section className="auth-card">

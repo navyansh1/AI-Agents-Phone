@@ -274,7 +274,7 @@ tbody th { font-weight: 650; white-space: nowrap; }
 
 /* Calculator */
 .calc { display: grid; grid-template-columns: 1fr 1.25fr; gap: 36px; padding: 34px; margin-bottom: 28px; border: 1.5px solid transparent; background: linear-gradient(#2c2330f2, #2c2330f2) padding-box, var(--glow) border-box; box-shadow: 0 0 120px -30px #f3d6b066; }
-.calc-in { display: grid; align-content: center; gap: 18px; }
+.calc-in { display: grid; align-content: start; align-self: start; gap: 18px; transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1); }
 .calc-in label[for] { display: flex; justify-content: space-between; align-items: baseline; font-weight: 600; }
 .calc-in output { font: 34px/1 "Anton", sans-serif; color: var(--accent); }
 input[type="range"] { -webkit-appearance: none; appearance: none; width: 100%; height: 8px; border-radius: 8px; background: linear-gradient(90deg, #f3d6b0 var(--p, 5%), #ffffff1f 0); outline-offset: 6px; }

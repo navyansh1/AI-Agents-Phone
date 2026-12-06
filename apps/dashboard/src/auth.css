@@ -29,7 +29,8 @@
   font-size: 18px;
   text-decoration: none;
 }
-.auth-home img { border-radius: 8px; }
+/* Plain white wordmark, no icon; beats the peach link colour from the dashboard theme. */
+.plum .auth-home, a.auth-home { color: #ffffff; }
 .auth-card {
   width: min(420px, 100%);
   padding: 34px 28px 26px;
