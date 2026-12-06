@@ -41,6 +41,8 @@ export function FeatureSettings() {
   const toast = useToast();
   const [customCap, setCustomCap] = useState(false);
   const [capText, setCapText] = useState("");
+  // Auto-answer lives in the phone agent's own settings, not the shared features document.
+  const [answer, setAnswer] = useState<boolean | null>(null);
   const [f, setF] = useState<Features>(featureDefaults);
   const saveCap = () => {
     const n = Math.round(Number(capText));
@@ -53,6 +55,9 @@ export function FeatureSettings() {
   };
   useFocusEffect(
     useCallback(() => {
+      void Agent.settings()
+        .then((json: string) => setAnswer(JSON.parse(json).autoAnswer !== false))
+        .catch(() => {});
       void Agent.workspaceGet("settings/features")
         .then((json: string) => setF({ ...featureDefaults, ...(JSON.parse(json) || {}) }))
         .catch(() => {});
@@ -74,6 +79,18 @@ export function FeatureSettings() {
       const phone = (await query<Device>("devices", null, false, 20)).find(isOnline);
       if (phone) await add("commands", { ...makeCommand(phone.id, "settings"), settings: { vad: on } });
     } catch (e) {
+      toast(e instanceof Error ? e.message : String(e));
+    }
+  };
+  const setAutoAnswer = async (on: boolean) => {
+    setAnswer(on);
+    try {
+      const phone = (await query<Device>("devices", null, false, 20)).find(isOnline);
+      if (!phone) throw new Error("Start the agent first");
+      await add("commands", { ...makeCommand(phone.id, "settings"), settings: { autoAnswer: on } });
+      toast(on ? "DialSonic answers your calls" : "Calls ring for you to answer");
+    } catch (e) {
+      setAnswer(!on);
       toast(e instanceof Error ? e.message : String(e));
     }
   };
@@ -119,6 +136,21 @@ export function FeatureSettings() {
   );
   return (
     <View style={ui.section}>
+      {answer !== null && (
+        <View style={ui.accessRow}>
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text style={ui.label}>Answer calls automatically</Text>
+            <Text style={ui.note}>Off: calls ring and you pick up yourself</Text>
+          </View>
+          <Switch
+            accessibilityLabel="Answer calls automatically"
+            value={answer}
+            onValueChange={(v) => void setAutoAnswer(v)}
+            trackColor={{ true: "#b9879f", false: "#4a3b48" }}
+            thumbColor={answer ? colors.accent : "#d9cdd0"}
+          />
+        </View>
+      )}
       {toggle("Fill pauses", "Says “one moment” while it looks things up", "filler")}
       {toggle("Transfer on request", "“Human” or “owner” connects the caller to you", "humanOnRequest")}
       {toggle("Skip silence", "Sends only speech to Gemini, so quiet moments cost nothing", "skipSilence", (v) => void setSkipSilence(v))}
