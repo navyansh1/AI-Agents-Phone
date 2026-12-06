@@ -3,7 +3,8 @@
 ## Start here — 6 December 2026, evening
 
 ### Installed right now
-INSTALL_PLACEHOLDER
+- **Build 11** (versionCode 11, runtime `8575f7645f99015a171f0cea83b737fd57dcd931`), installed 6 Dec ~19:45 IST over ADB with data kept, plus OTAs from `main` (latest: phone app sheet on Start agent, 30 fps background, idle rest for all endless animations). Agent **running**, DialSonic is the default phone app.
+- Samsung's own Phone app asks to become the default when it's opened, and taking the role kills DialSonic's process (the agent stops). Home now handles it. Start agent without the role opens a short sheet; Continue shows Android's "Set DialSonic as your default phone app?" prompt, and the agent starts once DialSonic is picked. Missing permissions still go to the Phone access checklist (`/setup/access`), never back to the Account step.
 
 ### Build 11 (EAS `0b7ba896-4d9c-47bc-b5b3-150b174d79ea`, versionCode 11, version 0.3.0)
 Built in the **Expo cloud** from commit `3cee1b1` (`main` == `next-apk`). The owner wants APKs built only on EAS, never locally (local Gradle is only for a quick Kotlin compile check).
@@ -36,7 +37,7 @@ Website (deployed 6 Dec evening, https://dialsonic.web.app):
 - Landing page sections: hero, how it works, campaigns illustration (Excel → phone → calls → answered/not answered results), "Seven bills, or one" (typical voice-bot stack vs DialSonic), why it sounds human, 70+ languages marquee.
 - Cost calculator: minutes slider, Wi-Fi or mobile data; SIM ₹154/mo or ₹325/mo; typical stack ≈₹12.5/min + ₹500/mo number.
 - FAQ.
-- The Flow engine is capped at 24/30 fps (`SolarFlare.jsx`).
+- The background is the same video loop as the app on every screen (`apps/dashboard/src/flow/video.ts`: tall cut for portrait, wide cut for landscape, eased to rest after 30 s idle). The live engine isn't loaded by the site any more. The dashboard uses the same video.
 - Deploy with `(cd apps/dashboard && npm run build) && python3 scripts/deploy-hosting.py` (hosting only).
 
 Owner decisions this evening: keep the current app icon; no dialer hot switch; APKs only on EAS cloud; the cost-comparison table the owner mentioned is still to come.

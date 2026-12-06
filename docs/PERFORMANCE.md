@@ -6,7 +6,9 @@ Measured on the Samsung Galaxy S25 FE (Exynos 2400e, 10 cores, 120 Hz screen) ov
 
 - **The agent itself is cheap.** With the app in the background and no call, `com.navy.phoneagent` sits at 0–0.5% CPU. It only wakes for calls and commands.
 - **The heat came from the animated background.** Builds 9–10 (OTA) ran the website's Flow engine inside a WebView on every app screen. That engine repaints every pixel in JavaScript on every frame, and requestAnimationFrame runs at 120 Hz on this phone. The phone's skin sensor reached 40 °C (thermal status 1, "light") while the app was open.
-- **Build 11 plays a video instead.** The same animation is pre-rendered once into a 3.6 MB H.264 loop (`apps/mobile/assets/flow.mp4`). The phone's hardware decoder plays it in a native view. It pauses when the app is in the background, after 30 s without a touch, and when Reduce Motion is on.
+- **Build 11 plays a video instead.** The same animation is pre-rendered once into a 3.9 MB, 30 fps H.264 loop (`apps/mobile/assets/flow.mp4`). The phone's hardware decoder plays it in a native view. It pauses when the app is in the background and with Reduce Motion on. After 30 s without a touch it eases to a stop, and it eases back in on the next touch.
+- **Every other endless animation rests too.** The Start agent button's colour flow, the running glow and the Ready breathing all glide to a stop when idle (`src/idle.ts`, `useDriftClock` in `src/motion.tsx`). The button flow had been running even while the button was disabled and invisible.
+- **How to read the numbers:** `top` counts each core as 100%, and the phone has 10 cores. "36%" is about a third of one core, roughly 3–4% of the whole phone.
 
 ## Measurements
 
@@ -41,6 +43,20 @@ Renderer + GPU process + surfaceflinger, from `measure.sh` (Chrome serving the p
 
 Capping the frame rate helps but never gets below ~70%, because each frame is still a full JavaScript repaint. A video costs almost nothing to decode: the work moves to the hardware codec.
 
+### In the app (build 11, video background), measured 6 Dec evening
+
+Build 11 as installed (20 fps video, before the idle fixes for the other animations), Home open, agent paused:
+
+| Thread or process | Video playing | After 30 s idle |
+|---|---|---|
+| ExoPlayer playback + MediaCodec loop + HwBinder (in the app) | ≈ 22% | 0% |
+| Hardware decoder service (`media.c2`) | ≈ 14% | ≈ 5% |
+| App main thread + RenderThread | ≈ 26% | ≈ 28% (button colour flow, see below) |
+| surfaceflinger | ≈ 26% | ≈ 11% |
+
+- The video itself costs ≈ 36% of one core, about the same as any app playing video (YouTube included). That's ≈ 3.6% of the phone.
+- The main-thread cost that stayed after idle was the Start agent button's three Reanimated colour pools. They were set to repeat forever and kept animating while the button was disabled at opacity 0. Now they, the running glow and the Ready breathing all use `useDriftClock`, which eases its speed to 0 and turns the frame callback off. Measure again after the OTA that carries this.
+
 ### Agent idle
 
 App in the background, no call: 0.0–0.5% CPU, about 410 MB RSS (React Native and Hermes stay loaded so the agent can react instantly).
@@ -54,28 +70,40 @@ App in the background, no call: 0.0–0.5% CPU, about 410 MB RSS (React Native a
    - The player is `loop`, `muted`, `audioMixingMode="mixWithOthers"` and `keepScreenOnWhilePlaying=false`. It never takes audio focus from a call and never keeps the screen awake.
    - The plugin is set with `supportsBackgroundPlayback: false` and `supportsPictureInPicture: false`, so there's no media service and no notification.
    - Native gradient blobs are drawn until `onFirstFrameRender`, so there's never a blank screen.
-2. **Pausing rules** (`still = reduced || !active || (live && !awake)`):
-   - App in the background → `pause()`.
-   - No touch for 30 s → `pause()`. Any touch on the root view (`noteTouch()` from `onStartShouldSetResponderCapture` in `_layout.tsx`) resumes it.
+2. **Pausing rules:**
+   - App in the background → `pause()` at once (nothing is on screen).
+   - No touch for 30 s → the playback speed eases from 1 down to 0.08 over 1.4 s, then `pause()`. Any touch on the root view (`noteTouch()` from `onStartShouldSetResponderCapture` in `_layout.tsx`), or coming back to the app, starts it at 0.08 and eases up to 1. It always continues from the frame where it stopped, and because the file plays forward then backward, the motion carries on in the same direction. The clip has no audio track, so ExoPlayer applies speed changes immediately.
    - Reduce Motion on → the native static gradient only.
 3. **The WebView and `src/flowHtml.ts` are gone.** The ~650 KB inline engine page and its renderer process are no longer started at all.
 
-Expected cost with the video playing: about 15–20% for decode and display, versus ≈235% before. Verify on the phone after installing (`top` as above, with the app open on Home).
+Measured cost with the video playing: see the build 11 table above (≈ 36% of one core for the video, versus ≈ 235% for the old engine).
+
+### Frame rate: 30 fps
+
+- **Even cadence:** a frame rate the screen refresh doesn't divide evenly judders (24 fps on 60 Hz alternates 2 and 3 refreshes per frame). 30 fps divides 60, 90 and 120 Hz evenly. 20 fps is uneven on 90 Hz, and 60 fps is uneven on 90 Hz.
+- **Cost:** decode and compositing scale with frames per second. 30 fps is 1.5× the 20 fps work; 60 fps would be 2× that again, for slow blurred colour that looks the same.
+- **File size:** 20 fps 3.6 MB, 30 fps 3.9 MB, 60 fps 5.1 MB (same CRF 18).
+- **Slow-down:** at reduced speed the effective frame rate drops (0.5× of 20 fps = 10 new frames a second), so 30 fps also makes the ease to rest smoother.
+- General guidance for background video is 24–30 fps, with 60 fps adding size without benefit ([Cloudinary](https://cloudinary.com/guides/video-formats/video-frame-rates-explained-along-with-tips-for-picking-the-right-fps), [SitePoint](https://www.sitepoint.com/10-guidelines-better-website-background-videos/), [RTINGS on cadence](https://www.rtings.com/tv/learn/research/motion-cadence)).
 
 ## Re-rendering the video
 
-`node scripts/render-flow-video.mjs [frames=240] [fps=20] [dpr=2]` (from the repo root; needs Chrome, ffmpeg and puppeteer-core, see the script header). Set `OUT=<path>` to write somewhere else for a test.
+`node scripts/render-flow-video.mjs [frames=360] [fps=30] [dpr=2]` (from the repo root; needs Chrome, ffmpeg and puppeteer-core, see the script header). `OUT=<path>` writes somewhere else; `VW`/`VH` set the viewport (default 360×780 portrait; `VW=960 VH=540` for the website's wide cut).
 
 How it works:
 - It bundles `apps/mobile/flow/entry.jsx` (which imports the website's `SolarFlare.jsx`) into one page.
 - It replaces `requestAnimationFrame` with a queue that it steps by hand at exact times. That makes each frame deterministic, however slow headless Chrome is.
-- Time advances by `base·(π/2)·sin(π(k+½)/N)` per frame. Speed eases to zero at both ends, so playing the frames forward and then backward loops with no visible bounce. 240 frames give 478 in the loop (23.9 s at 20 fps).
-- Encode: `libx264 -preset veryslow -crf 18 -tune grain -pix_fmt yuv420p -profile:v high -level 4.1 -g 40 -movflags +faststart -an`. That's about 1.2 Mbit/s and decodes in hardware on any Android phone from the last ten years. `-tune grain` keeps the film grain from turning into blocks.
+- Time advances by `base·(π/2)·sin(π(k+½)/N)` per frame. Speed eases to zero at both ends, so playing the frames forward and then backward loops with no visible bounce. 360 frames give 718 in the loop (23.9 s at 30 fps).
+- Encode: `libx264 -preset veryslow -crf 18 -tune grain -pix_fmt yuv420p -profile:v high -level 4.1 -g 60 -movflags +faststart -an`. That's about 1.2 Mbit/s and decodes in hardware on any Android phone from the last ten years. `-tune grain` keeps the film grain from turning into blocks.
 - A new `flow.mp4` can ship **by OTA**: it's an asset loaded by JS, not part of the native fingerprint. Adding the `expo-video` module is what needed the APK.
 
 ## Website (dialsonic.web.app)
 
-The landing page uses the same Flow engine live. `SolarFlare.jsx` now caps it at **24 fps on touch screens and 30 fps elsewhere** (`globalThis.__flowFps` overrides) and schedules with `setTimeout` + rAF. It also pauses when the tab is hidden. In Chrome on the phone that's under ≈109% (the 30 fps figure), versus ≈163% uncapped. That's fine for a page someone looks at for a minute, so the website keeps the live engine.
+The landing page and the web dashboard play the same loop as a `<video>` background (`apps/dashboard/src/flow/video.ts`), on every screen size:
+- **Cuts:** `flow-tall.mp4` (540×1170) for portrait windows and `flow-wide.mp4` for landscape ones, both 30 fps, CRF 22, with `object-fit: cover`. Rotating swaps the cut and keeps the position.
+- **Idle rest:** after 30 s without a mouse move, touch, scroll or key, `playbackRate` eases down to 0.0625 over 1.4 s, then the video pauses. The next input eases it back from the same frame. Reduced motion shows one still frame.
+- **Loading:** it starts after first paint (`requestIdleCallback`), with the CSS haze showing until the first frame. The live engine (`SolarFlare.jsx`, a 520 KB chunk) is no longer loaded by the site at all; it stays in the repo for re-rendering the video.
+- **Measured before the switch:** in Chrome on the phone, the live engine took ≈ 109% at 30 fps and ≈ 163% uncapped; the video took ≈ 58%, mostly Chrome's own compositing.
 
 ## Things tried or considered
 

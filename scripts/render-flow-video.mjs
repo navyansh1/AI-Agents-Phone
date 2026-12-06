@@ -33,7 +33,8 @@ const frames = path.join(work, "frames");
 await mkdir(frames);
 const browser = await puppeteer.launch({ executablePath: "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", headless: true });
 const page = await browser.newPage();
-await page.setViewport({ width: 360, height: 780, deviceScaleFactor: +dpr });
+// VW/VH set the CSS viewport: 360x780 (default) is the portrait loop for phones; 960x540 the landscape one for the website.
+await page.setViewport({ width: +(process.env.VW || 360), height: +(process.env.VH || 780), deviceScaleFactor: +dpr });
 await page.goto("file://" + path.join(work, "index.html"), { waitUntil: "load" });
 await new Promise((r) => setTimeout(r, 1500));
 let t = 1000;
