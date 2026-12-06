@@ -98,7 +98,7 @@ export default function App() {
         <View style={[ui.section, { alignItems: "stretch" }]}>
           {/* Status cross-fades between Ready / On a call / Paused. */}
           <Swap id={status.callActive ? "call" : status.service ? "on" : workspace ? "off" : "setup"} style={{ gap: 12 }}>
-          <View style={{ transform: [{ translateY: -28 }] }}><AgentOrb state={status.callActive ? "call" : status.service ? "on" : "off"} /></View>
+          <View style={{ transform: [{ translateY: -28 }, { translateX: -14 }] }}><AgentOrb state={status.callActive ? "call" : status.service ? "on" : "off"} /></View>
           <Text style={ui.display}>
             {status.callActive
               ? "On a call"
