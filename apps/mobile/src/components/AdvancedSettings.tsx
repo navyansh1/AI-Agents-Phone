@@ -14,7 +14,7 @@ const modelRates: Record<string, string> = {
   "gemini-2.5-flash": "₹28.20 input · ₹235 output / 1M text tokens",
 };
 const choices = (values: string[]) => values.map((value) => ({ label: value, value, hint: (modelRates[value] ?? (value.includes("live") || value.includes("native-audio") ? "₹282 input · ₹1,128 output / 1M audio tokens" : "Current rate unavailable")) + " · ₹94/USD" }));
-export const callModels = choices(["gemini-4-live", "gemini-3.8-live", "gemini-3.1-flash-live-preview", "gemini-2.5-flash-native-audio-latest"]);
+export const callModels = choices(["gemini-4-live"]);
 export const summaryModels = choices(["gemini-3.8-flash", "gemini-3.5-flash", "gemini-2.5-flash"]);
 const hour = (h: number) => `${h % 12 || 12}:00 ${h % 24 < 12 ? "AM" : "PM"}`;
 // Gemini voices have no fixed accent: each speaks the call's language natively
