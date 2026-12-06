@@ -340,7 +340,7 @@ input[type="range"]::-moz-range-thumb { width: 22px; height: 22px; border-radius
 /* Prices */
 .table-wrap { overflow-x: auto; border-radius: var(--box); }
 .prices td:first-of-type { width: 46%; }
-.prices .bar { display: block; position: relative; height: 8px; margin-bottom: 8px; border-radius: 8px; background: #78657533; }
+.prices .bar { display: inline-block; vertical-align: middle; width: calc(100% - 90px); margin-right: 14px; position: relative; height: 8px; border-radius: 8px; background: #78657533; }
 .prices .bar::before { content: ""; position: absolute; top: 0; bottom: 0; left: 0; border-radius: 8px; width: calc(var(--to) / 13.2 * 100%); background: #faf5f066; transform-origin: left; transform: scaleX(0); transition: transform 1.2s cubic-bezier(0.2, 0.8, 0.2, 1); }
 .in .prices .bar::before, .prices.in .bar::before, .table-wrap.in .bar::before { transform: scaleX(1); }
 .prices tr.us { background: #f3d6b014; }

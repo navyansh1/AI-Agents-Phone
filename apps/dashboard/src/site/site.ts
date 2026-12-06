@@ -71,7 +71,7 @@ if (mins) later(() => {
   const rate = { platform: 4.7, stt: 0.55, llm: 0.94, tts: 1.69, phone: 4.66 };
   const render = () => {
     const m = Number(mins.value);
-    const data = (document.querySelector<HTMLInputElement>('input[name="net"]:checked')?.value ?? "wifi") === "data";
+    const data = true /* phones run on mobile data */;
     const sim = data ? 325 : 154;
     const voice = (rate.stt + rate.llm + rate.tts) * m;
     const them = voice + rate.platform * m + rate.phone * m + 500;
