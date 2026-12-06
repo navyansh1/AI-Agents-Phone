@@ -7,51 +7,24 @@ import {
   useWindowDimensions,
   View,
 } from "react-native";
-import { useVideoPlayer, VideoView, type VideoPlayer } from "expo-video";
+import { useVideoPlayer, VideoView } from "expo-video";
 import { useReducedMotion } from "../useReducedMotion";
 import { useAwake } from "../idle";
 
 // The live background is the website's FeralUI flow pre-rendered to a 24 s, 30 fps, 720x1560 MP4 that plays forward
 // then backward (assets/flow.mp4, docs/PERFORMANCE.md). ExoPlayer decodes it in hardware onto a SurfaceView, so no JS
-// or WebView work happens per frame. It rests when idle (src/idle.ts): the speed eases down to a stop, and the next
-// touch eases it back up, so the motion never freezes or jumps.
+// or WebView work happens per frame. It rests when idle (src/idle.ts): it pauses on the current frame, and the next
+// touch plays on from that frame (the clip runs forward then backward, so the motion carries on the same way).
 //
 // The player only exists while the app is on screen. Going to the background releases it (decoder and memory freed)
 // and coming back creates a fresh one at the saved position. A paused player kept alive for long broke on resume
 // (decoder taken back by Android, "Unexpected runtime error"), and poking the broken player flooded Android with
 // thousands of state updates (lag, 6 Dec). ExoPlayer's own advice is to release in the background and recreate.
 const FLOW = require("../../assets/flow.mp4");
-const RAMP_MS = 1400;
-const MIN_RATE = 0.08; // ExoPlayer needs a speed above 0
 const RETRY_MS = 4000;
 const MAX_FAILS = 3;
 /** Where the loop was when the last player went away, so the next one continues from there. */
 let resumeAt = 0;
-
-/** Eases the playback speed to `to`; stops touching the player the moment it isn't healthy. */
-function rampRate(player: VideoPlayer, to: number, done?: () => void) {
-  const from = player.playbackRate;
-  const start = Date.now();
-  const timer = setInterval(() => {
-    if (player.status === "error") return clearInterval(timer);
-    const t = Math.min(1, (Date.now() - start) / RAMP_MS);
-    player.playbackRate = Math.max(MIN_RATE, from + (to - from) * (0.5 - Math.cos(Math.PI * t) / 2));
-    if (t === 1) {
-      clearInterval(timer);
-      done?.();
-    }
-  }, 40);
-  return () => clearInterval(timer);
-}
-/** Start a paused player at a crawl and ease it up to normal speed. */
-function easeIn(player: VideoPlayer) {
-  if (player.status === "error") return;
-  if (!player.playing) {
-    player.playbackRate = MIN_RATE;
-    player.play();
-  }
-  return rampRate(player, 1);
-}
 
 /** One player for one stay on screen. Mounted only while the app is in front; unmounting releases it. */
 function FlowVideo({ moving, onFirstFrame, onFail }: { moving: boolean; onFirstFrame: () => void; onFail: () => void }) {
@@ -77,9 +50,12 @@ function FlowVideo({ moving, onFirstFrame, onFail }: { moving: boolean; onFirstF
       status.remove();
     };
   }, [player, onFail]);
+  // Idle pauses on the current frame and a touch plays on from it. No speed ramp: ExoPlayer resets its frame
+  // timing on every speed change, so a ramp froze the picture for ~1.5 s and then jumped (measured 6 Dec).
   useEffect(() => {
-    if (!moving) return rampRate(player, MIN_RATE, () => player.pause());
-    return easeIn(player);
+    if (player.status === "error") return;
+    if (moving) player.play();
+    else player.pause();
   }, [moving, player]);
   return (
     <VideoView
