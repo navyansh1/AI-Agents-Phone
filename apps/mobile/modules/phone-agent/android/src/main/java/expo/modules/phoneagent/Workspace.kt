@@ -37,6 +37,8 @@ object Workspace {
         return FirebaseFirestore.getInstance(a).collection("users").document(user.uid)
     }
 
+    fun signOut(c: Context) { runCatching { FirebaseAuth.getInstance(app(c)).signOut() } }
+
     /** Firebase ID token so app screens (shipped by OTA) can call the DialSonic server, e.g. knowledge uploads. */
     fun idToken(c: Context): String {
         base(c)
@@ -94,5 +96,5 @@ object Workspace {
     }
 
     /** The on-phone "server" (assistant, knowledge base) for app screens. */
-    fun brain(c: Context) = OnPhone(base(c), { Store.config(c) }) { to, text -> Sms.send(c, to, text) }
+    fun brain(c: Context) = OnPhone(c, base(c), { Store.config(c) }) { to, text -> Sms.send(c, to, text) }
 }

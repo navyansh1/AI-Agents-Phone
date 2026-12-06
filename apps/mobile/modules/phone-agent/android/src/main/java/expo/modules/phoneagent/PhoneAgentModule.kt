@@ -84,6 +84,13 @@ class PhoneAgentModule : Module() {
             Workspace.query(context, path, orderBy, descending, limit, field, value)
         }
         AsyncFunction("idToken") { Workspace.idToken(context) }
+        AsyncFunction("signOut") {
+            // Stop the agent, end the Firebase session and forget the login; the Gemini key and settings stay.
+            Store.enabled(context, false); context.stopService(Intent(context, AgentService::class.java))
+            Workspace.signOut(context)
+            val cfg = Store.config(context); cfg.remove("email"); cfg.remove("password"); Store.save(context, cfg.toString())
+            Unit
+        }
         // Ask DialSonic and the knowledge base, run on the phone (no server).
         AsyncFunction("assistantAsk") { text: String, location: String? ->
             Workspace.brain(context).assistant(text, Store.config(context).optString("deviceId"), location ?: "").toString()

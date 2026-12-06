@@ -21,7 +21,7 @@ import java.util.concurrent.TimeUnit
  * evening digest). Talks to Firestore as the owner and to Gemini/Places with keys saved on the
  * phone. All calls block; run them off the main thread.
  */
-class OnPhone(private val base: DocumentReference, private val cfg: () -> JSONObject,
+class OnPhone(private val context: android.content.Context, private val base: DocumentReference, private val cfg: () -> JSONObject,
               /** Sends an SMS from the phone's SIM (number in E.164, text). */
               private val sms: ((String, String) -> Unit)? = null) {
     private val http = OkHttpClient.Builder().callTimeout(60, TimeUnit.SECONDS).build()
@@ -105,6 +105,11 @@ class OnPhone(private val base: DocumentReference, private val cfg: () -> JSONOb
     private val remember = decl("remember", "Save a useful fact about this caller for future calls (name, preference, request).", mapOf("note" to prop("STRING", "The fact to remember")), listOf("note"))
     private val recall = decl("recall", "Read what was saved about this caller in earlier calls.")
     private val ownerOnly = listOf(
+        decl("schedule_call", "Have the phone call one number later, e.g. a reminder or follow-up. Use queue_calls for calls that should start now.",
+            mapOf("number" to prop("STRING", "Phone number"), "mission" to prop("STRING", "What to say or achieve"), "in_minutes" to prop("NUMBER", "Minutes from now, 1-10080")), listOf("number", "mission", "in_minutes")),
+        decl("lookup_contact", "Find matching names and phone numbers in the owner's Android contacts. Ask which person or number when ambiguous. Never guess.", mapOf("name" to prop("STRING","Name as spoken")), listOf("name")),
+        decl("reschedule_call", "Move a pending calling task after the owner confirms the new time. Use task_status for its ID.", mapOf("id" to prop("STRING","Pending task ID"),"in_minutes" to prop("NUMBER","Minutes from now")), listOf("id","in_minutes")),
+        decl("task_status", "Find queued and attempted calls by destination number, newest first.", mapOf("number" to prop("STRING","Destination")), listOf("number")),
         decl("find_businesses", "Search Google Maps for businesses with phone numbers near the owner or in a named area, e.g. 'car battery shop'.",
             mapOf("query" to prop("STRING", "What to look for"), "near" to prop("STRING", "Optional area or city"), "limit" to prop("NUMBER", "1-10, default 5")), listOf("query")),
         decl("queue_calls", "Queue calls the phone makes one after another. Write a complete mission for the voice AI: what to ask, exact details (model, year, part), facts to collect (price, availability, delivery, location) and how to negotiate. When all calls finish, the owner automatically gets a report and a call back.",
@@ -128,6 +133,8 @@ class OnPhone(private val base: DocumentReference, private val cfg: () -> JSONOb
         val f = features()
         val list = mutableListOf<JSONObject>()
         if (f.rememberCallers) list += remember
+        list += decl("save_enquiry", "Save a caller enquiry for the owner after confirming the details.", mapOf("name" to prop("STRING","Caller name"), "organization" to prop("STRING","Organization if given"), "request" to prop("STRING","Request, budget, deadline and urgency as stated"), "next_step" to prop("STRING","Agreed next step")), listOf("request","next_step"))
+        list += decl("schedule_callback", "Schedule a callback to the current number.", mapOf("minutes" to prop("NUMBER","Minutes from now"),"note" to prop("STRING","Reason")), listOf("minutes"))
         list += recall
         if (owner) list += ownerOnly else if (sms != null) list += callerSms
         if (f.bookings) list += bookingSkills
@@ -135,7 +142,7 @@ class OnPhone(private val base: DocumentReference, private val cfg: () -> JSONOb
     }
 
     private val recentBatches = java.util.concurrent.ConcurrentHashMap<String, Pair<String, Long>>()
-    data class Ctx(val deviceId: String, val callNumber: String, val owner: Boolean, val location: String, val source: String = "owner-call")
+    data class Ctx(val deviceId: String, val callNumber: String, val owner: Boolean, val location: String, val source: String = "owner-call", val callId: String? = null)
 
     private fun command(deviceId: String, to: String, mission: String, extra: Map<String, Any?>): String {
         val now = System.currentTimeMillis()
@@ -152,6 +159,61 @@ class OnPhone(private val base: DocumentReference, private val cfg: () -> JSONOb
         if (!allowed) return JSONObject().put("error", "Skill $name is not available on this call")
         val contact = col("contacts").document((e164(ctx.callNumber) ?: "unknown").removePrefix("+"))
         when (name) {
+            "schedule_callback", "schedule_call" -> {
+                val callback = name == "schedule_callback"
+                val to = e164(if (callback) ctx.callNumber else args.optString("number")) ?: return JSONObject().put("error", "Invalid phone number")
+                val due = System.currentTimeMillis() + args.optInt(if (callback) "minutes" else "in_minutes", 5).coerceIn(1, 10080) * 60_000L
+                val hour = Calendar.getInstance().apply { timeInMillis = due }.get(Calendar.HOUR_OF_DAY)
+                val config = cfg()
+                require(hour in config.optInt("startHour",9) until config.optInt("endHour",20)) { "Outside calling hours. Offer another time." }
+                val mission = if (callback) args.optString("note").ifBlank { "Return the requested call" } else args.optString("mission")
+                require(mission.isNotBlank()) { "Missing call purpose" }
+                val id = command(ctx.deviceId, to, mission, mapOf("notBefore" to due, "expiresAt" to due + 15 * 60_000, "source" to if (callback) "callback" else ctx.source))
+                JSONObject().put("scheduled", true).put("id", id)
+            }
+            "lookup_contact" -> {
+                val name = args.optString("name").trim()
+                require(name.isNotEmpty()) { "Ask for a contact name" }
+                val uri = android.net.Uri.withAppendedPath(android.provider.ContactsContract.CommonDataKinds.Phone.CONTENT_FILTER_URI, android.net.Uri.encode(name))
+                val matches = JSONArray()
+                val seen = mutableSetOf<Pair<String,String>>()
+                context.contentResolver.query(uri, arrayOf("display_name","data1"), null, null, "display_name ASC")?.use { c ->
+                    while (c.moveToNext() && matches.length() < 11) {
+                        val label = c.getString(0) ?: continue
+                        val number = e164(c.getString(1)) ?: continue
+                        if (seen.add(label to number)) matches.put(JSONObject().put("name",label).put("number",number))
+                    }
+                } ?: error("Phone book unavailable")
+                if (matches.length() > 10) JSONObject().put("clarify","Ask for a more specific name") else JSONObject().put("matches",matches)
+            }
+            "reschedule_call" -> {
+                val due = System.currentTimeMillis() + args.getInt("in_minutes").also { require(it in 1..10080) } * 60000L
+                val hour = Calendar.getInstance().apply { timeInMillis = due }.get(Calendar.HOUR_OF_DAY)
+                require(hour in cfg().optInt("startHour",9) until cfg().optInt("endHour",20)) { "Outside configured calling hours" }
+                val old = col("commands").document(args.getString("id"))
+                val replacement = col("commands").document()
+                await(base.firestore.runTransaction { tx ->
+                    val record = tx.get(old)
+                    require(record.getString("status") == "pending" && record.getString("type") == "call" && record.getString("deviceId") == ctx.deviceId) { "Task is no longer pending on this phone" }
+                    tx.update(old, "status", "rescheduled")
+                    tx.set(replacement, record.data.orEmpty() + mapOf("createdAt" to System.currentTimeMillis(), "notBefore" to due, "expiresAt" to due + 900000L))
+                    replacement.id
+                })
+                JSONObject().put("scheduled",true).put("id",replacement.id)
+            }
+            "task_status" -> {
+                val number = e164(args.optString("number")) ?: error("Invalid number")
+                val records = await(col("commands").whereEqualTo("to",number).get()).documents
+                    .filter { it.getString("deviceId") == ctx.deviceId }.sortedByDescending { it.getLong("createdAt") }.take(5)
+                JSONObject().put("tasks",JSONArray(records.map { JSONObject().put("id",it.id).put("status",it.getString("status")).put("error",it.getString("error")).put("due",it.getLong("notBefore")).put("mission",it.getString("mission")?.take(250)) }))
+            }
+            "save_enquiry" -> {
+                val id = ctx.callId ?: error("An active call is required")
+                val fields = listOf("name","organization","request","next_step").associateWith { args.optString(it).trim().take(800) }
+                require(!fields["request"].isNullOrBlank() && !fields["next_step"].isNullOrBlank()) { "Missing enquiry or next step" }
+                await(col("calls").document(id).set(mapOf("enquiry" to fields, "enquiryText" to fields.values.filter { it.isNotBlank() }.joinToString(" · ")),SetOptions.merge()))
+                JSONObject().put("saved",true)
+            }
             "remember" -> {
                 val old = await(contact.get()).getString("notes") ?: ""
                 await(contact.set(mapOf("notes" to (if (old.isBlank()) "" else "$old\n") + args.optString("note").take(500), "updatedAt" to System.currentTimeMillis()), SetOptions.merge()))
@@ -287,8 +349,6 @@ class OnPhone(private val base: DocumentReference, private val cfg: () -> JSONOb
 
     // ---------- Ask DialSonic (text assistant) ----------
     private val assistantTools: JSONArray get() = JSONArray(ownerOnly + listOf(
-        decl("schedule_call", "Have the phone call one number later, e.g. a reminder or follow-up. Use queue_calls for calls that should start now.",
-            mapOf("number" to prop("STRING", "Phone number"), "mission" to prop("STRING", "What to say or achieve"), "in_minutes" to prop("NUMBER", "Minutes from now, 1-10080")), listOf("number", "mission", "in_minutes")),
         decl("recent_calls", "List the latest calls with outcome and summary.", mapOf("limit" to prop("NUMBER", "1-20, default 8"))),
         decl("save_note", "Remember something for the owner across conversations.", mapOf("note" to prop("STRING", "The fact to keep")), listOf("note")),
         decl("read_notes", "Read everything saved with save_note."),
@@ -303,12 +363,6 @@ Never make calls the owner didn't ask for. Confirm before more than 10 calls. Ke
 
     private fun assistantTool(name: String, args: JSONObject, ctx: Ctx): JSONObject = runCatching {
         when (name) {
-            "schedule_call" -> {
-                val to = e164(args.optString("number")) ?: return JSONObject().put("error", "Invalid phone number")
-                val due = System.currentTimeMillis() + args.optInt("in_minutes", 5).coerceIn(1, 10080) * 60_000L
-                val id = command(ctx.deviceId, to, args.optString("mission"), mapOf("notBefore" to due, "expiresAt" to due + 15 * 60_000, "source" to "assistant"))
-                JSONObject().put("scheduled", true).put("id", id)
-            }
             "recent_calls" -> JSONObject().put("calls", JSONArray(await(col("calls").orderBy("createdAt", Query.Direction.DESCENDING).limit(args.optInt("limit", 8).coerceIn(1, 20).toLong()).get())
                 .documents.map { JSONObject().put("number", it.getString("to")).put("direction", it.getString("direction")).put("status", it.getString("status"))
                     .put("seconds", it.getLong("durationSeconds") ?: 0).put("summary", it.getString("summary") ?: it.getString("error") ?: "") }))

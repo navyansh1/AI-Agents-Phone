@@ -25,6 +25,8 @@ export function needsYou(calls: Call[], now: number): Need[] {
   const out: Need[] = [];
   for (const c of calls) {
     if (c.direction !== "inbound" || c.ownerCall || c.handledAt || c.createdAt < week || !c.to || c.to === "Unknown") continue;
+    const enquiry = (c as Call & { enquiryText?: string }).enquiryText;
+    if (enquiry) { out.push({call: c, kind: "asked", reason: enquiry}); continue; }
     if (out.some((n) => n.call.to === c.to)) continue;
     if (calls.some((o) => o.direction === "outbound" && o.to === c.to && o.createdAt > c.createdAt)) continue;
     if (c.handoff || c.handoffReason)
