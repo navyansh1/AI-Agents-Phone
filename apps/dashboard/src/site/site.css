@@ -1,7 +1,8 @@
 /* DialSonic landing page: the app's plum/peach palette, Anton headings, rounded Allo text. */
 @font-face {
   font-family: "Allo";
-  src: url("/fonts/AlloVariable.woff2") format("woff2");
+  /* Latin-only cut of AlloVariable with ROND fixed at 100 (168 KB instead of 947 KB); see docs/PERFORMANCE.md. */
+  src: url("/fonts/AlloSite.woff2") format("woff2");
   font-weight: 100 900;
   font-display: swap;
 }
@@ -373,7 +374,21 @@ input[type="range"]::-moz-range-thumb { width: 22px; height: 22px; border-radius
 /* Scroll reveal */
 .reveal { opacity: 0; transform: translateY(26px); transition: opacity 0.8s ease, transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1); }
 .reveal.in { opacity: 1; transform: none; }
-.hero-visual.reveal { transition-delay: 0.15s; }
+/* The hero animates in with CSS alone, so it paints on the first frame without waiting for the script. */
+.hero .reveal { opacity: 1; transform: none; transition: none; animation: rise 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.hero .hero-visual.reveal { animation-delay: 0.15s; }
+@keyframes rise { from { opacity: 0; transform: translateY(26px); } }
+/* Idle (no input for 30 s, set by src/flow/video.ts): every looping animation holds still until the next input. */
+html.idle *, html.idle *::before, html.idle *::after { animation-play-state: paused !important; }
+/* Once the video shows, the CSS blobs underneath are hidden instead of drifting unseen. */
+.haze:has(#flow.ready) i { display: none; }
+/* Sections below the first screen skip style, layout and paint until they come near the viewport. */
+main > section:not(.hero) { content-visibility: auto; contain-intrinsic-size: auto 900px; }
+/* Set for a moment when a menu link is clicked, so the jump lands on real heights (site.ts). */
+html.full main > section { content-visibility: visible; }
+/* Jumps land just below the floating menu bar. */
+main > section { scroll-margin-top: 84px; }
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 .jobs .card:nth-child(2), .steps li:nth-child(2) { transition-delay: 0.08s; }
 .jobs .card:nth-child(3), .steps li:nth-child(3) { transition-delay: 0.16s; }
 .jobs .card:nth-child(4), .steps li:nth-child(4) { transition-delay: 0.24s; }

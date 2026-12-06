@@ -4,15 +4,16 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#241e28" />
-    <title>DialSonic · AI call assistant on your own Android phone</title>
-    <meta name="description" content="DialSonic is an AI phone assistant for Android: it answers calls, books appointments, calls people for you and reports back, in 70+ languages including Hindi, Tamil and 9 more Indian languages. Runs on your own phone and SIM, no servers or rented numbers." />
-    <meta name="keywords" content="AI phone assistant, AI receptionist, AI call answering, AI calling agent, Android call assistant, Gemini Live, Hindi AI voice assistant, Tamil AI voice assistant, AI cold calling, AI recruiting calls, bulk calling from Excel, Vapi alternative, Retell alternative, multilingual AI receptionist, AI receptionist India" />
+    <title>DialSonic: AI calling agent &amp; AI receptionist for Android</title>
+    <meta name="description" content="Turn your Android phone into an AI receptionist and calling agent. It answers calls, books appointments and calls whole lists in Hindi, Tamil and 70+ languages, for about ₹2 a minute." />
+    <meta name="keywords" content="AI calling agent, AI voice agent, AI phone agent, AI phone assistant, AI receptionist, AI receptionist for small business, AI telecaller, AI calling software India, AI call answering, AI calling agent, Android call assistant, Gemini Live, Hindi AI voice assistant, Tamil AI voice assistant, AI cold calling, AI recruiting calls, bulk calling from Excel, Vapi alternative, Retell alternative, multilingual AI receptionist, AI receptionist India" />
     <meta name="author" content="NavyGeeks" />
     <meta name="robots" content="index, follow, max-image-preview:large" />
     <link rel="canonical" href="https://dialsonic.web.app/" />
     <meta property="og:site_name" content="DialSonic" />
-    <meta property="og:title" content="DialSonic · Your phone is the server" />
-    <meta property="og:description" content="An AI assistant that answers and makes calls from your own Android phone and SIM." />
+    <meta property="og:title" content="DialSonic: AI calling agent on your own Android phone" />
+    <meta property="og:description" content="An AI receptionist and calling agent that answers and makes calls from your own phone and SIM, in 70+ languages. No servers, no rented numbers." />
+    <meta property="og:image:alt" content="DialSonic: your phone is the server" />
     <meta property="og:url" content="https://dialsonic.web.app/" />
     <meta property="og:image" content="https://dialsonic.web.app/site/og.png" />
     <meta property="og:image:width" content="1200" />
@@ -20,46 +21,178 @@
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="en_IN" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="DialSonic · Your phone is the server" />
-    <meta name="twitter:description" content="An AI assistant that answers and makes calls from your own Android phone and SIM." />
+    <meta name="twitter:title" content="DialSonic: AI calling agent on your own Android phone" />
+    <meta name="twitter:description" content="An AI receptionist and calling agent that answers and makes calls from your own phone and SIM, in 70+ languages." />
     <meta name="twitter:image" content="https://dialsonic.web.app/site/og.png" />
-    <link rel="icon" href="/site/icon-192.png" />
-    <link rel="apple-touch-icon" href="/site/icon-192.png" />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon-96.png" type="image/png" sizes="96x96" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
     <script type="application/ld+json">
-      {
-        "@context": "https://schema.org",
-        "@graph": [
-          {
-            "@type": "SoftwareApplication",
-            "name": "DialSonic",
-            "url": "https://dialsonic.web.app/",
-            "applicationCategory": "CommunicationApplication",
-            "operatingSystem": "Android",
-            "description": "AI phone assistant that answers calls, books appointments and makes calls for you from your own Android phone and SIM.",
-            "image": "https://dialsonic.web.app/site/og.png",
-            "screenshot": "https://dialsonic.web.app/site/shots/home.webp",
-            "inLanguage": ["en", "hi", "ta", "te", "kn", "ml", "bn", "mr", "gu", "pa", "ur", "or"],
-            "offers": { "@type": "Offer", "price": "0", "priceCurrency": "INR" },
-            "codeRepository": "https://github.com/navyansh1/AI-Agents-Phone",
-            "author": { "@id": "https://www.navygeeks.in/#org" }
-          },
-          {
-            "@type": "Organization",
-            "@id": "https://www.navygeeks.in/#org",
-            "name": "NavyGeeks",
-            "url": "https://www.navygeeks.in/",
-            "email": "navygeeks@gmail.com",
-            "sameAs": [
-              "https://www.linkedin.com/in/navyansh/",
-              "https://www.youtube.com/@navygeeks",
-              "https://www.instagram.com/navygeeks/",
-              "https://github.com/navyansh1"
-            ]
-          }
-        ]
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "@id": "https://dialsonic.web.app/#site",
+      "name": "DialSonic",
+      "url": "https://dialsonic.web.app/",
+      "inLanguage": "en-IN",
+      "publisher": {
+        "@id": "https://www.navygeeks.in/#org"
       }
+    },
+    {
+      "@type": "SoftwareApplication",
+      "@id": "https://dialsonic.web.app/#app",
+      "name": "DialSonic",
+      "alternateName": "DialSonic AI calling agent",
+      "url": "https://dialsonic.web.app/",
+      "applicationCategory": "CommunicationApplication",
+      "applicationSubCategory": "AI receptionist and calling agent",
+      "operatingSystem": "Android",
+      "softwareVersion": "0.3.0",
+      "description": "AI receptionist and calling agent that answers calls, books appointments and calls lists from your own Android phone and SIM, in 70+ languages including Hindi and Tamil.",
+      "featureList": [
+        "Answers calls as your receptionist",
+        "Books appointments into a calendar",
+        "Calls lists imported from Excel or CSV",
+        "Calls you back with a report",
+        "Sends SMS",
+        "70+ languages including 11 Indian languages",
+        "Works with Claude and ChatGPT through MCP"
+      ],
+      "image": "https://dialsonic.web.app/site/og.png",
+      "screenshot": "https://dialsonic.web.app/site/shots/home.webp",
+      "inLanguage": [
+        "en",
+        "hi",
+        "ta",
+        "te",
+        "kn",
+        "ml",
+        "bn",
+        "mr",
+        "gu",
+        "pa",
+        "ur",
+        "or"
+      ],
+      "isAccessibleForFree": true,
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "INR"
+      },
+      "codeRepository": "https://github.com/navyansh1/AI-Agents-Phone",
+      "sameAs": [
+        "https://github.com/navyansh1/AI-Agents-Phone"
+      ],
+      "author": {
+        "@id": "https://www.navygeeks.in/#org"
+      },
+      "publisher": {
+        "@id": "https://www.navygeeks.in/#org"
+      }
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://dialsonic.web.app/#faq",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Do callers know they are talking to an AI?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. It never claims to be human and says it is an AI assistant whenever someone asks. Anyone can ask for you, and it transfers or takes a message."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Do I need a server or a new number?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. The Android phone is the server and its SIM is the line, so callers keep calling the number they already know."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What does it cost?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "The app is free and open source. You pay Google for Gemini on your own key, about ₹1.3–3 per minute of AI talk. The phone needs a calling + SMS plan (from about ₹154 a month) and Wi-Fi or mobile data; a call uses about 2.5 MB a minute."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Can a business use it?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. Choose Business during setup and it answers as your business: enquiries, bookings and messages, in your callers’ language (70+, including 11 Indian languages)."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Which languages does it speak?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "70+ languages through Gemini Live, including Hindi, Tamil, Telugu, Kannada, Malayalam, Bengali, Marathi, Gujarati, Punjabi, Urdu and Odia. It answers in the caller’s language and can switch mid-call."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Can it do cold calling, sales or recruiting calls?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. Import an Excel or CSV sheet and it calls everyone on the list within your calling hours, asks your questions, and logs who answered, who is interested and who wants a call back. Follow TRAI and DND rules for marketing calls."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How is it different from Vapi, Retell or Exotel voice bots?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Those stacks need a server, speech-to-text, an LLM, text-to-speech, a telephony provider and a rented number, each billed separately. DialSonic uses your phone and SIM, so the only AI bill is Gemini, about ₹2 a minute."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Which phones does it work on?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "An Android phone with a SIM, set as the default phone app. It runs best on a spare phone kept on charge and on Wi-Fi."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Where is my data?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Audio goes from the phone straight to Gemini. Only call summaries and transcripts sync to your account, and you can delete them any time. Without an account, everything stays on the phone."
+          }
+        }
+      ]
+    },
+    {
+      "@type": "Organization",
+      "@id": "https://www.navygeeks.in/#org",
+      "name": "NavyGeeks",
+      "url": "https://www.navygeeks.in/",
+      "logo": "https://dialsonic.web.app/icons/icon-512.png",
+      "email": "navygeeks@gmail.com",
+      "sameAs": [
+        "https://www.linkedin.com/in/navyansh/",
+        "https://www.youtube.com/@navygeeks",
+        "https://www.instagram.com/navygeeks/",
+        "https://github.com/navyansh1"
+      ]
+    }
+  ]
+}
     </script>
     <link rel="preload" href="/fonts/Anton.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/AlloSite.woff2" as="font" type="font/woff2" crossorigin />
     <script>
       // The app's in-app dashboard used to open /?app=1; send those (and old bookmarks with a hash) to /dashboard/.
       if (/[?&]app\b/.test(location.search) || /^#(settings|tasks|sms)$/.test(location.hash))
@@ -70,7 +203,7 @@
     <div class="haze" aria-hidden="true"><i></i><i></i><i></i><div id="flow"></div></div>
 
     <header class="nav">
-      <a class="brand" href="#top" aria-label="DialSonic home"><img src="/site/icon-192.png" alt="" width="30" height="30" />DialSonic</a>
+      <a class="brand" href="#top" aria-label="DialSonic home"><img src="/site/icon-72.png" alt="" width="30" height="30" />DialSonic</a>
       <nav aria-label="Sections">
         <a href="#how">How it works</a>
         <a href="#campaigns">Campaigns</a>
@@ -83,9 +216,9 @@
       <!-- Hero -->
       <section class="hero">
         <div class="hero-copy reveal">
-          <p class="chip"><span class="dot"></span>Android · Gemini Live · Open source</p>
+          <p class="chip"><span class="dot"></span>AI calling agent · Android · Open source</p>
           <h1>Your phone<br />is the server.</h1>
-          <p class="lede">An AI assistant that answers your calls, makes calls for you and reports back. It runs on the Android phone and SIM you already own.</p>
+          <p class="lede">An AI receptionist and calling agent that answers your calls, makes calls for you and reports back. It runs on the Android phone and SIM you already own.</p>
           <div class="ctas">
             <span class="store" aria-label="Google Play: coming soon">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 2.6v18.8c0 .5.5.8.9.6l16.4-9.4c.4-.2.4-.8 0-1L4.9 2c-.4-.2-.9.1-.9.6Z" /></svg>
@@ -100,7 +233,7 @@
         <div class="hero-visual reveal">
           <div class="phone tilt">
             <div class="screen">
-              <img src="/site/shots/home.webp" alt="DialSonic home screen showing Ready and a Pause agent button" width="1080" height="2340" fetchpriority="high" />
+              <img src="/site/shots/home.webp" srcset="/site/shots/home-540.webp 540w, /site/shots/home.webp 1080w" sizes="(max-width: 900px) 62vw, 300px" alt="DialSonic home screen showing Ready and a Pause agent button" width="1080" height="2340" fetchpriority="high" />
             </div>
           </div>
           <div class="float f1">
@@ -116,7 +249,8 @@
       </section>
 
       <!-- What it does -->
-      <section class="jobs" aria-label="What DialSonic does">
+      <section class="jobs" aria-labelledby="jobs-title">
+        <h2 id="jobs-title" class="sr-only">What DialSonic does</h2>
         <article class="card reveal">
           <i class="ico big" style="--i: url(/site/icons/phone.png)"></i>
           <h3>Answers calls</h3>
@@ -378,13 +512,17 @@
         <details class="card reveal"><summary>Do I need a server or a new number?</summary><p>No. The Android phone is the server and its SIM is the line, so callers keep calling the number they already know.</p></details>
         <details class="card reveal"><summary>What does it cost?</summary><p>The app is free and open source. You pay Google for Gemini on your own key, about ₹1.3–3 per minute of AI talk. The phone needs a calling + SMS plan (from about ₹154 a month) and Wi-Fi or mobile data; a call uses about 2.5 MB a minute.</p></details>
         <details class="card reveal"><summary>Can a business use it?</summary><p>Yes. Choose Business during setup and it answers as your business: enquiries, bookings and messages, in your callers’ language (70+, including 11 Indian languages).</p></details>
+        <details class="card reveal"><summary>Which languages does it speak?</summary><p>70+ languages through Gemini Live, including Hindi, Tamil, Telugu, Kannada, Malayalam, Bengali, Marathi, Gujarati, Punjabi, Urdu and Odia. It answers in the caller’s language and can switch mid-call.</p></details>
+        <details class="card reveal"><summary>Can it do cold calling, sales or recruiting calls?</summary><p>Yes. Import an Excel or CSV sheet and it calls everyone on the list within your calling hours, asks your questions, and logs who answered, who is interested and who wants a call back. Follow TRAI and DND rules for marketing calls.</p></details>
+        <details class="card reveal"><summary>How is it different from Vapi, Retell or Exotel voice bots?</summary><p>Those stacks need a server, speech-to-text, an LLM, text-to-speech, a telephony provider and a rented number, each billed separately. DialSonic uses your phone and SIM, so the only AI bill is Gemini, about ₹2 a minute.</p></details>
+        <details class="card reveal"><summary>Which phones does it work on?</summary><p>An Android phone with a SIM, set as the default phone app. It runs best on a spare phone kept on charge and on Wi-Fi.</p></details>
         <details class="card reveal"><summary>Where is my data?</summary><p>Audio goes from the phone straight to Gemini. Only call summaries and transcripts sync to your account, and you can delete them any time. Without an account, everything stays on the phone.</p></details>
       </section>
     </main>
 
     <footer class="foot">
       <div class="made">
-        <img src="/site/icon-192.png" alt="" width="36" height="36" />
+        <img src="/site/icon-72.png" alt="" width="36" height="36" loading="lazy" />
         <p>Made by <a href="https://www.navygeeks.in" target="_blank" rel="noopener">NavyGeeks</a><span>© 2026 · DialSonic</span></p>
       </div>
       <ul class="contact" aria-label="Contact">

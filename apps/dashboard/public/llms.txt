@@ -1,0 +1,15 @@
+# DialSonic
+
+> DialSonic is an open-source AI receptionist and calling agent that runs on an Android phone and its SIM. Gemini Live speaks on real SIM calls in 70+ languages (including Hindi, Tamil, Telugu, Kannada, Malayalam, Bengali, Marathi, Gujarati, Punjabi, Urdu and Odia). There is no server, no speech-to-text/LLM/text-to-speech stack and no rented number; the only AI bill is Gemini, about ₹2 per minute.
+
+## What it does
+- Answers calls as the owner's or a business's assistant: enquiries, bookings, messages; never claims to be human.
+- Makes calls for the owner and calls back with a written report.
+- Campaigns: imports an Excel or CSV sheet and calls everyone within calling hours (cold calling, sales, recruiting), logging answered, interested and call-back outcomes.
+- Sends SMS, keeps a booking calendar and caller memory, shows spend per call with a daily cap.
+- Connects to Claude, ChatGPT and other MCP apps through a private link.
+
+## Links
+- Website: https://dialsonic.web.app/
+- Source code: https://github.com/navyansh1/AI-Agents-Phone
+- Made by NavyGeeks: https://www.navygeeks.in/

@@ -29,7 +29,11 @@ export function mountFlowVideo(host: HTMLElement, onReady?: () => void) {
     speed = from + (to - from) * (0.5 - Math.cos(Math.PI * k) / 2);
     video.playbackRate = Math.max(MIN_RATE, speed);
     if (k < 1) timer = window.setTimeout(step, 40);
-    else if (to === 0) video.pause();
+    else if (to === 0) {
+      video.pause();
+      // Page CSS can pause its own looping animations too (html.idle).
+      document.documentElement.classList.add("idle");
+    }
   };
   const go = (target: number) => {
     if (to === target) return;
@@ -37,7 +41,10 @@ export function mountFlowVideo(host: HTMLElement, onReady?: () => void) {
     from = speed;
     to = target;
     t0 = performance.now();
-    if (target > 0) void video.play().catch(() => {});
+    if (target > 0) {
+      document.documentElement.classList.remove("idle");
+      void video.play().catch(() => {});
+    }
     step();
   };
   const wake = () => {
@@ -63,6 +70,7 @@ export function mountFlowVideo(host: HTMLElement, onReady?: () => void) {
     wake();
   }
   return () => {
+    document.documentElement.classList.remove("idle");
     for (const type of EVENTS) removeEventListener(type, wake);
     portrait.removeEventListener("change", pick);
     clearTimeout(timer);

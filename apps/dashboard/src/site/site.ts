@@ -10,9 +10,12 @@ if (flow) {
   else setTimeout(start, 300);
 }
 
+// Everything below runs after the first screen is drawn: none of it is above the fold.
+const later = (fn: () => void) => ("requestIdleCallback" in window ? requestIdleCallback(fn, { timeout: 1500 }) : setTimeout(fn, 200));
+
 // Waveform for "Silence costs nothing": speech stretches are lit (sent), pauses stay grey (kept on the phone).
 const vad = document.getElementById("vad");
-if (vad) {
+if (vad) later(() => {
   const count = window.innerWidth < 640 ? 64 : 96;
   const speech = [
     [0.04, 0.2],
@@ -31,7 +34,16 @@ if (vad) {
     if (on) bar.className = "on";
     vad.append(bar);
   }
-}
+});
+
+// Menu links: draw every section once before the jump, so sections that were skipped (content-visibility)
+// have their real heights and the smooth scroll lands on the right spot. The heights are remembered afterwards.
+document.querySelectorAll<HTMLAnchorElement>('a[href^="#"]').forEach((a) =>
+  a.addEventListener("click", () => {
+    document.documentElement.classList.add("full");
+    setTimeout(() => document.documentElement.classList.remove("full"), 2000);
+  }),
+);
 
 // Fade sections in as they scroll into view.
 const items = document.querySelectorAll(".reveal");
@@ -53,7 +65,7 @@ else {
 // multilingual $0.0058, LLM ~$0.01, ElevenLabs Flash ~$0.018, Twilio India mobile $0.0496; number ₹500/mo.
 // DialSonic: Gemini ~₹2/min; SIM: Airtel ₹1,849/yr voice + SMS (₹154/mo) on Wi-Fi, or ~₹299/28 days with data (₹325/mo).
 const mins = document.getElementById("mins") as HTMLInputElement | null;
-if (mins) {
+if (mins) later(() => {
   const inr = (n: number) => "₹" + Math.round(n).toLocaleString("en-IN");
   const $ = (id: string) => document.getElementById(id)!;
   const rate = { platform: 4.7, stt: 0.55, llm: 0.94, tts: 1.69, phone: 4.66 };
@@ -85,7 +97,7 @@ if (mins) {
   mins.addEventListener("input", render);
   document.querySelectorAll('input[name="net"]').forEach((r) => r.addEventListener("change", render));
   render();
-}
+});
 
 // Desktop arrows for the screenshot carousel.
 const gallery = document.querySelector<HTMLElement>(".gallery");
