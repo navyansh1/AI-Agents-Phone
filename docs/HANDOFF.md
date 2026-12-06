@@ -10,7 +10,7 @@
 ### Build 10 contents
 - **Onboarding (4 steps):** Account (New account | Sign in, plus "Continue without an account" with a bullet-point warning sheet) → Gemini key (Get a free key → AI Studio; a whole pasted key is checked with one `GET /v1beta/models` request) → About you → Phone setup (guided checklist: phone access, default phone app, keep running, pair call audio, test call; only the next task is open and shows a drawn Android mock-up with a pulsing ring, `src/components/Illustration.tsx`). Returning users who sign in go straight home and the agent restarts.
 - **Accounts (native, `Workspace.kt`):** `account()`, `signIn`, `signUp` (links a guest in place with `EmailAuthProvider` + `linkWithCredential`, so the uid and all data stay), `signInAnonymously`. `signInTask()` is shared by the agent service and app screens: reuse the signed-in user if it matches the config, else email sign-in, else anonymous when `anonymous: true`. `configure` no longer touches the login and no longer requires the Gemini key (`start` checks it). `status` adds `qualified` and `hasKey`.
-- **Guests:** Settings shows Create account instead of Log out; Connect AI apps, Phone control and the web-dashboard link are hidden. `firebase/firestore.rules` adds `member()` so guests can't create connectors — **committed but NOT deployed yet** (the deploy was blocked by a permission prompt; run the rules part of `scripts/deploy-firebase.py`).
+- **Guests:** Settings shows Create account instead of Log out; Connect AI apps, Phone control and the web-dashboard link are hidden. `firebase/firestore.rules` adds `member()` so guests can't create connectors — deployed 6 Dec ~12:10 IST and checked (guest settings write 200, guest connector create 403).
 - Everything that was waiting on `next-apk`: owner numbers ignore calling hours, `{place}`, location-aware `web_answer`, call-backs carry the conversation, `recent_calls`, `list_bookings`, incoming SMS sync. `prompts.ts` `OWNER_PROMPT` now uses `{place}`, `recent_calls` and `list_bookings` (synced to the phone and confirmed in Firestore).
 
 ### Verified on the phone (ADB walkthrough, 6 Dec)
@@ -21,7 +21,6 @@
 ### Still open
 1. **Real calls on build 10** (need the owner): "What's the distance from here to the airport?", "Call me back in a minute" (call-back must open with the reason), an after-hours call-back to the master number.
 2. **Calling hours look wrong:** a settings command at 10:33 IST on 6 Dec set `endHour` = 10, so non-owner calls are limited to 9–10 AM. Ask the owner before changing it back to 20.
-3. Deploy the Firestore rules (above).
 
 ### How prompts ship now (no APK)
 `apps/mobile/src/prompts.ts` holds `OWNER_PROMPT`, `CALL_PROMPT` and `RECEPTIONIST_TASK`. `syncPrompts()` runs in `App.tsx` whenever the agent is running: it compares them with `Agent.settings()` and sends a `settings` command if they differ. Placeholders on build 9: `{owner} {language} {knowledge} {task} {now}`; `{place}` needs build 10. Safety rules (AI disclosure, opt-out, injection) are appended natively and can't be removed.

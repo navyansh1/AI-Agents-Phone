@@ -5,7 +5,6 @@ Updated 6 December 2026 (late morning). Checked = done and observed; unchecked =
 ## Next
 
 - [ ] Live-test on device (build 10): airport distance, "call me back in a minute" (opens with the reason), after-hours call-back to the master number, recent calls, bookings, incoming SMS sync.
-- [ ] Deploy Firestore rules (guest connector block, `member()`).
 - [ ] Confirm calling hours with the owner (`endHour` is 10 since 6 Dec 10:33).
 
 ## Done 6 December (build 10)
