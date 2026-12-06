@@ -53,11 +53,16 @@ service cloud.firestore {
      && request.resource.data.expiresAt is number
      && request.resource.data.expiresAt > request.time.toMillis()
      && (request.resource.data.expiresAt <= request.time.toMillis()+960000
+       // Batches the owner asked for by voice or in Ask DialSonic: calls are spaced, so later ones expire later.
        || (request.resource.data.type == 'call'
-           && request.resource.data.get('source', '') == 'owner-call'
+           && request.resource.data.get('source', '') in ['owner-call', 'assistant']
            && request.resource.data.get('batchId', '') is string
            && request.resource.data.get('batchId', '').matches('b[a-z0-9]+')
            && request.resource.data.expiresAt <= request.time.toMillis()+5580000)
+       // The phone's call back to the owner with a batch report waits up to an hour for the line to be free.
+       || (request.resource.data.type == 'call'
+           && request.resource.data.get('source', '') == 'report'
+           && request.resource.data.expiresAt <= request.time.toMillis()+3660000)
        || (request.resource.data.notBefore is number
            && request.resource.data.notBefore <= request.time.toMillis()+604800000
            && request.resource.data.expiresAt <= request.resource.data.notBefore+960000))
