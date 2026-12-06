@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { Link, router, useFocusEffect } from "expo-router";
 import {
   AppState,
@@ -22,10 +22,15 @@ import { query, useLive, type Call, type Device } from "./src/workspace";
 import { FeedbackSheet } from "./src/components/BottomSheet";
 import { useToast } from "./src/components/Toast";
 import portal from "../../config/portal.json";
+import { syncPrompts } from "./src/prompts";
 
 export default function App() {
   const toast = useToast();
   const [status, setStatus] = useState<any>({});
+  // Call scripts ship with the app: whenever the agent is running, make sure it has the current ones.
+  useEffect(() => {
+    if (status.service) void syncPrompts();
+  }, [status.service]);
   const [workspace, setWorkspace] = useState("");
   const [permissions, setPermissions] = useState(false);
   const [message, setMessage] = useState("");
