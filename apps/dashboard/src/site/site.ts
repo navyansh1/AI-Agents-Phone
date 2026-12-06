@@ -82,9 +82,8 @@ if (mins) later(() => {
     const us = 2 * m + sim;
     mins.style.setProperty("--p", ((m - 100) / (20000 - 100)) * 100 + "%");
     $("minsOut").textContent = m.toLocaleString("en-IN");
-    $("netHint").textContent = data
-      ? `About ₹299 per 28 days: calls, SMS and 1.5 GB/day. You’d use about ${((m * 2.5) / 1024).toFixed(1)} GB.`
-      : "Voice + SMS plan (Airtel ₹1,849 a year) and the Wi-Fi you already have.";
+    // A call uses about 2.5 MB a minute on mobile data.
+    $("netHint").innerHTML = `<li>₹299 per 28 days</li><li>Calls, SMS and 1.5 GB a day</li><li>You’d use about ${((m * 2.5) / 1024).toFixed(1)} GB a month</li>`;
     $("save").textContent = inr(them - us);
     $("year").textContent = inr((them - us) * 12);
     $("times").textContent = (them / us).toFixed(1) + "×";
