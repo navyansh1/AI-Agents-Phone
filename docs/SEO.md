@@ -42,7 +42,7 @@ There are no fake ratings. Google's app rich result needs real `aggregateRating`
 - `favicon-96.png` and `favicon-48.png` for Google results, which want at least 48 px.
 - `apple-touch-icon.png` (180, on plum) for iPhones.
 - `site.webmanifest` with 192, 512 and maskable 512 icons.
-- To redraw, edit `public/favicon.svg` and regenerate the PNGs; the method is in the git history of this change.
+- To redraw, edit `apps/dashboard/public/favicon.svg` and run `node scripts/render-favicons.mjs`.
 
 **Speed (Core Web Vitals)**
 - Lighthouse on the live site:
