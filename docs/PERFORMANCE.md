@@ -72,7 +72,8 @@ App in the background, no call: 0.0–0.5% CPU, about 410 MB RSS (React Native a
    - Native gradient blobs are drawn until `onFirstFrameRender`, so there's never a blank screen.
 2. **Pausing rules:**
    - App in the background → `pause()` at once (nothing is on screen).
-   - No touch for 30 s → the playback speed eases from 1 down to 0.08 over 1.4 s, then `pause()`. Any touch on the root view (`noteTouch()` from `onStartShouldSetResponderCapture` in `_layout.tsx`), or coming back to the app, starts it at 0.08 and eases up to 1. It always continues from the frame where it stopped, and because the file plays forward then backward, the motion carries on in the same direction. The clip has no audio track, so ExoPlayer applies speed changes immediately.
+   - No touch for 30 s → `pause()` on the current frame. Any touch on the root view (`noteTouch()` from `onStartShouldSetResponderCapture` in `_layout.tsx`) → `play()` from that frame; because the file plays forward then backward, the motion carries on in the same direction.
+   - A speed ramp (1 → 0.08 over 1.4 s, and back) was tried and removed. ExoPlayer resets its frame timing on every speed change, so during the ramp no new frames reached the display for about 1.5 s, then it jumped to full speed (measured with `dumpsys SurfaceFlinger --latency` on the video layer and a screen recording). With a plain pause/play, a screen recording shows motion from the tap at a steady 30 fps.
    - Reduce Motion on → the native static gradient only.
 3. **The WebView and `src/flowHtml.ts` are gone.** The ~650 KB inline engine page and its renderer process are no longer started at all.
 
@@ -100,7 +101,6 @@ Side note: expo-video always registers a basic `MediaSession` for the player, so
 - **Even cadence:** a frame rate the screen refresh doesn't divide evenly judders (24 fps on 60 Hz alternates 2 and 3 refreshes per frame). 30 fps divides 60, 90 and 120 Hz evenly. 20 fps is uneven on 90 Hz, and 60 fps is uneven on 90 Hz.
 - **Cost:** decode and compositing scale with frames per second. 30 fps is 1.5× the 20 fps work; 60 fps would be 2× that again, for slow blurred colour that looks the same.
 - **File size:** 20 fps 3.6 MB, 30 fps 3.9 MB, 60 fps 5.1 MB (same CRF 18).
-- **Slow-down:** at reduced speed the effective frame rate drops (0.5× of 20 fps = 10 new frames a second), so 30 fps also makes the ease to rest smoother.
 - General guidance for background video is 24–30 fps, with 60 fps adding size without benefit ([Cloudinary](https://cloudinary.com/guides/video-formats/video-frame-rates-explained-along-with-tips-for-picking-the-right-fps), [SitePoint](https://www.sitepoint.com/10-guidelines-better-website-background-videos/), [RTINGS on cadence](https://www.rtings.com/tv/learn/research/motion-cadence)).
 
 ## Re-rendering the video
