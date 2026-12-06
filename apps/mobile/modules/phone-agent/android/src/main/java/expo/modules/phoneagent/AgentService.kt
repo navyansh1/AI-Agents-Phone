@@ -303,7 +303,8 @@ class AgentService : Service() {
         val count = if(prefs.getString("day","")==day) prefs.getInt("count",0) else 0
         check(count<cfg.optInt("dailyLimit",10).coerceIn(1,100)) { "Daily call limit reached" }
         check(System.currentTimeMillis()-lastDial>30000) { "Wait 30 seconds between attempts" }
-        if (!probe) {
+        // Calling hours protect other people; the owner's own numbers can be called any time.
+        if (!probe && number !in ownerNumbers()) {
             val h=java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
             check(h>=cfg.optInt("startHour",9) && h<cfg.optInt("endHour",20)) { "Outside configured calling hours" }
         }

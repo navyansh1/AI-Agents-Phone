@@ -53,6 +53,10 @@ class OnPhone(private val context: android.content.Context, private val base: Do
         val d = raw?.filter { it.isDigit() || it == '+' } ?: return null
         return when { d.matches(Regex("\\+[1-9][0-9]{7,14}")) -> d; d.length == 10 -> "+91$d"; d.length == 12 && d.startsWith("91") -> "+$d"; else -> null }
     }
+    /** The owner's own numbers (Settings → owner numbers, plus the transfer number). */
+    private fun isOwnerNumber(raw: String?) = e164(raw)?.let { n ->
+        (cfg().optString("ownerNumbers").split(',') + cfg().optString("humanNumber")).any { e164(it.trim()) == n }
+    } == true
 
     private fun places(query: String, limit: Int, near: String?, location: String?): JSONArray {
         val key = cfg().optString("placesKey").ifBlank { error("Places search needs a Google Places key in DialSonic settings") }
@@ -165,7 +169,7 @@ class OnPhone(private val context: android.content.Context, private val base: Do
                 val due = System.currentTimeMillis() + args.optInt(if (callback) "minutes" else "in_minutes", 5).coerceIn(1, 10080) * 60_000L
                 val hour = Calendar.getInstance().apply { timeInMillis = due }.get(Calendar.HOUR_OF_DAY)
                 val config = cfg()
-                require(hour in config.optInt("startHour",9) until config.optInt("endHour",20)) { "Outside calling hours. Offer another time." }
+                require(isOwnerNumber(to) || hour in config.optInt("startHour",9) until config.optInt("endHour",20)) { "Outside calling hours. Offer another time." }
                 val mission = if (callback) args.optString("note").ifBlank { "Return the requested call" } else args.optString("mission")
                 require(mission.isNotBlank()) { "Missing call purpose" }
                 val id = command(ctx.deviceId, to, mission, mapOf("notBefore" to due, "expiresAt" to due + 15 * 60_000, "source" to if (callback) "callback" else ctx.source))
@@ -189,8 +193,9 @@ class OnPhone(private val context: android.content.Context, private val base: Do
             "reschedule_call" -> {
                 val due = System.currentTimeMillis() + args.getInt("in_minutes").also { require(it in 1..10080) } * 60000L
                 val hour = Calendar.getInstance().apply { timeInMillis = due }.get(Calendar.HOUR_OF_DAY)
-                require(hour in cfg().optInt("startHour",9) until cfg().optInt("endHour",20)) { "Outside configured calling hours" }
                 val old = col("commands").document(args.getString("id"))
+                val target = await(old.get()).getString("to")
+                require(isOwnerNumber(target) || hour in cfg().optInt("startHour",9) until cfg().optInt("endHour",20)) { "Outside configured calling hours" }
                 val replacement = col("commands").document()
                 await(base.firestore.runTransaction { tx ->
                     val record = tx.get(old)
