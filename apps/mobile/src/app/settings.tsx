@@ -1,7 +1,6 @@
 import React, { useCallback, useState } from "react";
 import { Link, router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import {
-  Alert,
   AppState,
   Linking,
   PermissionsAndroid,
@@ -14,10 +13,10 @@ import * as Application from "expo-application";
 import * as Updates from "expo-updates";
 import Constants from "expo-constants";
 import { Agent, isDevicePreview, runtimePermissions } from "../agent";
-import { Button, InfoRow, colors, ui } from "../ui";
+import { Button, colors, ui } from "../ui";
 import type { IconName } from "../components/AppIcon";
 import { ReachablePage } from "../components/ReachablePage";
-import { FeedbackSheet } from "../components/BottomSheet";
+import { ConfirmSheet, FeedbackSheet } from "../components/BottomSheet";
 import { useToast } from "../components/Toast";
 import { pricingNote } from "../pricing";
 import { UpdateCard } from "../components/UpdateCard";
@@ -43,7 +42,8 @@ export default function SettingsScreen() {
     [helper, setHelper] = useState("unpaired"),
     [control, setControl] = useState(false),
     [message, setMessage] = useState(""),
-    [busy, setBusy] = useState(false);
+    [busy, setBusy] = useState(false),
+    [logout, setLogout] = useState(false);
   // Each group is its own page: /settings lists them, /settings?section=… shows one.
   const { section } = useLocalSearchParams<{ section?: string }>();
   const refresh = useCallback(async () => {
@@ -157,7 +157,13 @@ export default function SettingsScreen() {
       )}
 
       <Group id="access" section={section} label={pending.length ? `Phone access · ${pending.length} needed` : "Phone access · all set"} icon="shield">
-        {items.map((item) =>
+        {!pending.length && (
+          <View style={ui.infoRow}>
+            <Text style={ui.body}>Everything is set</Text>
+            <Text accessibilityLabel="Done" style={{ color: "#4ade80", fontSize: 18, fontFamily: "Allo-Bold" }}>✓</Text>
+          </View>
+        )}
+        {pending.length > 0 && items.map((item) =>
           item.ok ? (
             <View key={item.label} style={ui.infoRow}>
               <Text style={ui.body}>{item.label}</Text>
@@ -175,7 +181,6 @@ export default function SettingsScreen() {
             </View>
           ),
         )}
-        <InfoRow label="Phone" value={(status.model || "…").replace(/^./, (c: string) => c.toUpperCase())} />
         <Link href="/qualification" asChild>
           <Button label="Test call" icon="phone" leading />
         </Link>
@@ -227,9 +232,9 @@ export default function SettingsScreen() {
 
       <Group id="updates" section={section} label="Updates" icon="device">
         <UpdateCard version={version} />
-        <InfoRow label="Update ID" value={(Updates.updateId || "Bundled").slice(0, 8)} />
-        <InfoRow label="Channel" value={Updates.channel || "Preview"} />
-        <InfoRow label="Runtime" value={(Updates.runtimeVersion || "dev").slice(0, 12)} />
+        <Text style={[ui.note, { textAlign: "center" }]}>
+          {[(Updates.updateId || "bundled").slice(0, 8), Updates.channel || "preview", (Updates.runtimeVersion || "dev").slice(0, 8)].join(" · ")}
+        </Text>
       </Group>
 
       {!section && account.anonymous && (
@@ -240,23 +245,7 @@ export default function SettingsScreen() {
       )}
 
       {!section && !account.anonymous && typeof Agent.signOut === "function" && (
-        <Button
-          label="Log out"
-          danger
-          onPress={() =>
-            Alert.alert("Log out of this workspace?", "The agent stops answering calls until you sign in again.", [
-              { text: "Cancel", style: "cancel" },
-              {
-                text: "Log out",
-                style: "destructive",
-                onPress: () =>
-                  void Agent.signOut()
-                    .then(() => router.replace("/"))
-                    .catch((e: unknown) => toast(e instanceof Error ? e.message : String(e))),
-              },
-            ])
-          }
-        />
+        <Button label="Log out" danger onPress={() => setLogout(true)} />
       )}
 
       {!section && (
@@ -282,6 +271,18 @@ export default function SettingsScreen() {
         </Link>
       </View>
       )}
+      <ConfirmSheet
+        visible={logout}
+        title="Log out?"
+        message="Calls aren't answered until you sign in again."
+        confirmLabel="Log out"
+        onClose={() => setLogout(false)}
+        onConfirm={() =>
+          void Agent.signOut()
+            .then(() => router.replace("/"))
+            .catch((e: unknown) => toast(e instanceof Error ? e.message : String(e)))
+        }
+      />
       <FeedbackSheet message={message} onClose={() => setMessage("")} />
     </ReachablePage>
   );

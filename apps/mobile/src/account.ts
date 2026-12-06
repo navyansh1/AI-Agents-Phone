@@ -26,3 +26,9 @@ export function useAccount() {
   }, []);
   return account;
 }
+
+/** Native errors arrive as "Call to function … → Caused by: java.lang.X: message"; keep the message. */
+export function plainError(error: unknown) {
+  const text = error instanceof Error ? error.message : String(error);
+  return (text.split(/Caused by:\s*/).pop() || text).replace(/^[\w.$]+(Exception|Error):\s*/, "").trim();
+}

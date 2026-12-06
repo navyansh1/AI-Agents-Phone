@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Text, TextInput, View } from "react-native";
 import { Agent } from "../agent";
-import { refreshAccount } from "../account";
+import { plainError, refreshAccount } from "../account";
 import { Button, colors, ui } from "../ui";
 import { BottomSheet } from "./BottomSheet";
 import { useToast } from "./Toast";
@@ -29,7 +29,7 @@ export function CreateAccount() {
       playSound("passed");
       toast("Account created. Everything carried over.");
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(plainError(e));
     } finally {
       setBusy(false);
     }

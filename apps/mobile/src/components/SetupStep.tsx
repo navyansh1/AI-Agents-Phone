@@ -12,9 +12,8 @@ import {
   TextInput,
   View,
 } from "react-native";
-import * as Clipboard from "expo-clipboard";
 import { Agent, isDevicePreview, runtimePermissions } from "../agent";
-import { refreshAccount, useAccount } from "../account";
+import { plainError, refreshAccount, useAccount } from "../account";
 import { checkGeminiKey, defaults, useSetup } from "../setup";
 import { Button, Collapse, colors, radius, ui } from "../ui";
 import { Chip } from "../motion";
@@ -35,8 +34,12 @@ const parseLanguages = (text: string) => languages.filter((l) => text.includes(l
 const joinLanguages = (list: string[]) =>
   list.length < 2 ? list[0] || "English" : `${list.slice(0, -1).join(", ")} and ${list[list.length - 1]}`;
 const validEmail = (email: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
-const guestWarning =
-  "Without an account you can't open your dashboard on other devices or connect AI apps (Claude, ChatGPT, Grok). You can create one later in Settings.";
+const guestPoints = [
+  "No dashboard on other devices",
+  "No AI apps (Claude, ChatGPT, Grok)",
+  "Calls and settings stay on this phone",
+  "Create an account later in Settings",
+];
 
 type Task = { kind: IllustrationKind; title: string; action: string; done: boolean; run: () => Promise<void> };
 
@@ -94,7 +97,7 @@ export function SetupStep({ step }: { step: number }) {
       await fn();
       await refresh();
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : String(error));
+      setMessage(plainError(error));
     } finally {
       setBusy(false);
     }
@@ -295,34 +298,22 @@ export function SetupStep({ step }: { step: number }) {
                   <Button label="Get a free key" soft icon="settings" onPress={() => void Linking.openURL("https://aistudio.google.com/apikey")} />
                   <View style={{ gap: 6 }}>
                     <Text style={ui.label}>Your key</Text>
-                    <View style={{ flexDirection: "row", gap: 8, alignItems: "center" }}>
-                      <TextInput
-                        accessibilityLabel="Gemini API key"
-                        value={form.geminiKey}
-                        onChangeText={(v) => {
-                          set("geminiKey", v);
-                          setKeyOk(false);
-                        }}
-                        style={[ui.input, { flex: 1 }]}
-                        secureTextEntry
-                        autoCapitalize="none"
-                        autoCorrect={false}
-                        placeholder={status.hasKey ? "Saved ✓" : "AIza…"}
-                        placeholderTextColor="#a8949f"
-                      />
-                      <Button
-                        label="Paste"
-                        disabled={busy}
-                        onPress={() =>
-                          void run(async () => {
-                            const text = (await Clipboard.getStringAsync()).trim();
-                            if (!text) throw new Error("Copy your key first.");
-                            set("geminiKey", text);
-                            await verifyKey(text);
-                          })
-                        }
-                      />
-                    </View>
+                    <TextInput
+                      accessibilityLabel="Gemini API key"
+                      value={form.geminiKey}
+                      onChangeText={(v) => {
+                        set("geminiKey", v);
+                        setKeyOk(false);
+                        // Paste from the keyboard; a whole key is checked straight away.
+                        if (/^AIza[\w-]{30,}$/.test(v.trim())) void verifyKey(v).catch((e) => setMessage(plainError(e)));
+                      }}
+                      style={ui.input}
+                      secureTextEntry
+                      autoCapitalize="none"
+                      autoCorrect={false}
+                      placeholder={status.hasKey ? "Saved ✓" : "Long-press to paste"}
+                      placeholderTextColor="#a8949f"
+                    />
                     {keyOk && <Text style={[ui.note, { color: "#4ade80" }]}>✓ Key works</Text>}
                   </View>
                 </>
@@ -444,7 +435,14 @@ export function SetupStep({ step }: { step: number }) {
         action={{ label: "Continue without account", onPress: continueAsGuest }}
         onClose={() => setGuestSheet(false)}
       >
-        <Text style={[ui.body, { color: colors.text, textAlign: "center" }]}>{guestWarning}</Text>
+        <View style={{ gap: 8 }}>
+          {guestPoints.map((point, i) => (
+            <View key={point} style={{ flexDirection: "row", gap: 10, alignItems: "flex-start" }}>
+              <Text style={[ui.body, { color: i < 2 ? colors.danger : "#4ade80", width: 14 }]}>{i < 2 ? "✕" : "✓"}</Text>
+              <Text style={[ui.body, { color: colors.text, flex: 1 }]}>{point}</Text>
+            </View>
+          ))}
+        </View>
       </BottomSheet>
       <FeedbackSheet message={message} onClose={() => setMessage("")} />
     </View>

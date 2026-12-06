@@ -3,7 +3,6 @@ import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from "
 import { Chip, CountUp, Enter, Skeleton, Swap } from "../motion";
 import { Link, router, useLocalSearchParams } from "expo-router";
 import {
-  Alert,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -26,6 +25,7 @@ import { Button, colors, InfoRow, ui, radius } from "../ui";
 import { callCost, rupees, rupeesPerMinute } from "../pricing";
 import { isOnline, makeCommand, metrics } from "../../../../packages/core";
 import { useAccount } from "../account";
+import { ConfirmSheet } from "../components/BottomSheet";
 import {
   add,
   day,
@@ -390,23 +390,16 @@ function Spend({ calls }: { calls: Call[] }) {
 function Phones({ devices, onChanged }: { devices: Device[]; onChanged: () => void }) {
   const toast = useToast();
   const guest = useAccount().anonymous;
-  const stop = (d: Device) =>
-    Alert.alert("Stop the phone agent?", "An active AI call will end.", [
-      { text: "Cancel", style: "cancel" },
-      {
-        text: "Stop",
-        style: "destructive",
-        onPress: async () => {
-          try {
-            await add("commands", makeCommand(d.id, "stop"));
-            toast("Stop requested.");
-            onChanged();
-          } catch (e) {
-            toast(e instanceof Error ? e.message : String(e));
-          }
-        },
-      },
-    ]);
+  const [stopping, setStopping] = useState<Device | null>(null);
+  const stop = async (d: Device) => {
+    try {
+      await add("commands", makeCommand(d.id, "stop"));
+      toast("Stop requested.");
+      onChanged();
+    } catch (e) {
+      toast(e instanceof Error ? e.message : String(e));
+    }
+  };
   return (
     <>
       {devices.map((d) => (
@@ -423,10 +416,18 @@ function Phones({ devices, onChanged }: { devices: Device[]; onChanged: () => vo
           </View>
           {!!d.error && <Text style={[ui.note, { color: colors.danger }]}>{d.error}</Text>}
           <Rename device={d} onSaved={onChanged} />
-          {isOnline(d) && <Button label="Stop agent" danger onPress={() => stop(d)} />}
+          {isOnline(d) && <Button label="Stop agent" danger onPress={() => setStopping(d)} />}
         </View>
       ))}
       {!devices.length && <Text style={[ui.body, { textAlign: "center" }]}>No phone in this workspace yet</Text>}
+      <ConfirmSheet
+        visible={!!stopping}
+        title="Stop the agent?"
+        message="An AI call in progress will end."
+        confirmLabel="Stop"
+        onClose={() => setStopping(null)}
+        onConfirm={() => stopping && void stop(stopping)}
+      />
       {!guest && (
         <Link href="/web" asChild>
           <Button label="Open the web dashboard" icon="dashboard" leading />

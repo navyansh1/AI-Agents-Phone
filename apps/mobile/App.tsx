@@ -52,7 +52,9 @@ export default function App() {
       ),
     ]);
     setStatus(JSON.parse(native));
-    setWorkspace(JSON.parse(settings).email || "");
+    const saved = JSON.parse(settings);
+    // Guests (no account) are set up too; they just have no email.
+    setWorkspace(saved.email || (saved.anonymous ? "guest" : ""));
     setPermissions(grants.every(Boolean));
   }, []);
   useFocusEffect(
@@ -104,7 +106,8 @@ export default function App() {
           {/* Status cross-fades between Ready / On a call / Paused. */}
           <Swap id={status.callActive ? "call" : status.service ? "on" : workspace ? "off" : "setup"} style={{ gap: 12 }}>
           <View style={{ transform: [{ translateY: -28 }, { translateX: -14 }] }}><AgentOrb state={status.callActive ? "call" : status.service ? "on" : "off"} /></View>
-          <Text style={ui.display}>
+          {/* "Set up your phone" wraps at display size; a smaller title keeps it on one line. */}
+          <Text style={[ui.display, !workspace && !status.service && !status.callActive && { fontSize: 32, lineHeight: 42 }]}>
             {status.callActive
               ? "On a call"
               : status.service
@@ -115,7 +118,8 @@ export default function App() {
           </Text>
 
           </Swap>
-          {workspace ? (
+          {/* A running agent is set up by definition, so never show "Set up phone" next to "Ready". */}
+          {workspace || status.service ? (
             <AgentToggle
               running={Boolean(status.service)}
               onPress={() => void toggle()}

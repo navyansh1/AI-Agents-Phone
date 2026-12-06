@@ -156,3 +156,38 @@ export function FeedbackSheet({
     </BottomSheet>
   );
 }
+
+/** Our own yes/no sheet, in place of Android's grey Alert dialog. */
+export function ConfirmSheet({
+  visible,
+  title,
+  message,
+  confirmLabel,
+  onConfirm,
+  onClose,
+}: {
+  visible: boolean;
+  title: string;
+  message: string;
+  confirmLabel: string;
+  onConfirm: () => void;
+  onClose: () => void;
+}) {
+  return (
+    <BottomSheet
+      visible={visible}
+      title={title}
+      closeLabel="Cancel"
+      action={{
+        label: confirmLabel,
+        onPress: () => {
+          onClose();
+          onConfirm();
+        },
+      }}
+      onClose={onClose}
+    >
+      <Text style={[ui.body, { color: colors.text, textAlign: "center" }]}>{message}</Text>
+    </BottomSheet>
+  );
+}

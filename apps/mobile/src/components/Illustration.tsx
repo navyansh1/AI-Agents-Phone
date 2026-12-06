@@ -106,7 +106,7 @@ function Radio({ label, on, icon }: { label: string; on?: boolean; icon?: boolea
       {icon ? (
         <Image source={appIcon} style={{ width: 22, height: 22, borderRadius: 6 }} />
       ) : (
-        <View style={{ width: 22, height: 22, borderRadius: 6, backgroundColor: "#9bbf9a" }} />
+        <View style={{ width: 22, height: 22, borderRadius: 6, backgroundColor: "#cfc3ca" }} />
       )}
       <T>{label}</T>
     </View>
