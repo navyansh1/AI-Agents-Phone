@@ -30,7 +30,7 @@ import { syncPrompts } from "../prompts";
 
 const routes = ["/setup", "/setup/key", "/setup/receptionist", "/setup/access"] as const;
 const icons: IconName[] = ["workspace", "settings", "phone", "shield"];
-const languages = ["English", "Hindi", "Tamil", "Malayalam", "Telugu", "Kannada", "Bengali", "Marathi"];
+const languages = ["English", "Hindi", "Tamil", "Malayalam", "Telugu", "Kannada", "Bengali", "Marathi", "Gujarati", "Punjabi", "Urdu", "Odia"];
 /** "English, Hindi and Tamil" ⇄ ["English", "Hindi", "Tamil"] */
 const parseLanguages = (text: string) => languages.filter((l) => text.includes(l));
 const joinLanguages = (list: string[]) =>

@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   Animated,
   AppState,
@@ -7,21 +7,55 @@ import {
   useWindowDimensions,
   View,
 } from "react-native";
-import { WebView } from "react-native-webview";
+import { useVideoPlayer, VideoView } from "expo-video";
 import { useReducedMotion } from "../useReducedMotion";
-import { FLOW_HTML } from "../flowHtml";
+
+// The live background is the website's FeralUI flow pre-rendered to a 24 s, 20 fps, 720x1560 MP4 that plays forward
+// then backward (assets/flow.mp4, docs/PERFORMANCE.md). ExoPlayer decodes it in hardware onto a SurfaceView, so no JS
+// or WebView work happens per frame. It still rests after IDLE_MS without a touch and wakes on the next one.
+const IDLE_MS = 30_000;
+const touchListeners = new Set<() => void>();
+/** Root layout calls this for every touch start (responder capture, never claims the touch). */
+export function noteTouch() {
+  touchListeners.forEach((fn) => fn());
+  return false;
+}
+function useAwake() {
+  const [awake, setAwake] = useState(true);
+  useEffect(() => {
+    let timer = setTimeout(() => setAwake(false), IDLE_MS);
+    const wake = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => setAwake(false), IDLE_MS);
+      setAwake(true);
+    };
+    touchListeners.add(wake);
+    return () => {
+      clearTimeout(timer);
+      touchListeners.delete(wake);
+    };
+  }, []);
+  return awake;
+}
 
 // Owner's FeralUI "Peach glow" (Sakura mist, Coral glaze, Ibis haze, Bellflower purple), tuned to the plum.
-// `live` (root layout only) runs the website's exact flow engine in one WebView, dimmed for readability,
-// paused in the background and under Reduce Motion. Sheets and the first frames use the native gradients.
+// `live` (root layout only) plays the flow video, dimmed for readability, paused in the background, under Reduce
+// Motion and when idle. Sheets and the first frames use the native gradients.
 export function HazeBackground({ live = false }: { live?: boolean }) {
-  const web = useRef<React.ComponentRef<typeof WebView>>(null);
   const [ready, setReady] = useState(false);
-  const [fade] = useState(() => new Animated.Value(0));
   const { width, height } = useWindowDimensions();
   const [phase] = useState(() => new Animated.Value(0));
   const [active, setActive] = useState(AppState.currentState === "active");
   const reduced = useReducedMotion();
+  const awake = useAwake();
+  const still = reduced || !active || (live && !awake);
+  // Muted, no audio track and mixWithOthers: the player never takes audio focus from calls or music.
+  const player = useVideoPlayer(live ? require("../../assets/flow.mp4") : null, (p) => {
+    p.loop = true;
+    p.muted = true;
+    p.audioMixingMode = "mixWithOthers";
+    p.keepScreenOnWhilePlaying = false;
+  });
   useEffect(() => {
     const subscription = AppState.addEventListener("change", (state) =>
       setActive(state === "active"),
@@ -29,9 +63,13 @@ export function HazeBackground({ live = false }: { live?: boolean }) {
     return () => subscription.remove();
   }, []);
   useEffect(() => {
-    // Tell the flow page to pause or resume; the native blobs rest once it is showing.
-    web.current?.injectJavaScript(`window.setPaused&&window.setPaused(${reduced || !active});true;`);
-    if (reduced || !active || (live && ready)) {
+    if (!live) return;
+    if (still) player.pause();
+    else player.play();
+  }, [live, still, player]);
+  useEffect(() => {
+    // The native blobs rest once the video is showing.
+    if (still || (live && ready)) {
       phase.stopAnimation();
       return;
     }
@@ -55,7 +93,7 @@ export function HazeBackground({ live = false }: { live?: boolean }) {
     );
     loop.start();
     return () => loop.stop();
-  }, [active, reduced, phase, live, ready]);
+  }, [still, phase, live, ready]);
   const size = Math.max(width * 1.7, height * 0.85);
   return (
     <View
@@ -133,25 +171,17 @@ export function HazeBackground({ live = false }: { live?: boolean }) {
         }}
       />
       {live && (
-        <Animated.View importantForAccessibility="no-hide-descendants" style={[StyleSheet.absoluteFill, { opacity: fade }]}>
-          <WebView
-            ref={web}
-            source={{ html: FLOW_HTML }}
-            originWhitelist={["*"]}
-            style={{ flex: 1, backgroundColor: "transparent" }}
-            containerStyle={{ backgroundColor: "transparent" }}
-            scrollEnabled={false}
-            overScrollMode="never"
-            setSupportMultipleWindows={false}
-            androidLayerType="hardware"
-            cacheEnabled={false}
-            onLoadEnd={() => {
-              web.current?.injectJavaScript(`window.setPaused&&window.setPaused(${reduced || !active});true;`);
-              setReady(true);
-              Animated.timing(fade, { toValue: 1, duration: 900, useNativeDriver: true }).start();
-            }}
-          />
-        </Animated.View>
+        <VideoView
+          player={player}
+          style={StyleSheet.absoluteFill}
+          contentFit="cover"
+          nativeControls={false}
+          allowsPictureInPicture={false}
+          surfaceType="surfaceView"
+          useExoShutter={false}
+          importantForAccessibility="no-hide-descendants"
+          onFirstFrameRender={() => setReady(true)}
+        />
       )}
       {/* Dim veil: the flow is bright, text sits directly on it on several screens. */}
       <View

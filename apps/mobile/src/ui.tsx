@@ -19,6 +19,8 @@ export const colors = {
   background: "#241e28",
   surface: "#2c2330e6",
   border: "#786575",
+  /** Hairline between rows: a soft peach that sits on the Peach glow background. */
+  rule: "#f3d6b03d",
   text: "#faf5f0",
   muted: "#eee6df",
   accent: "#f3d6b0",
@@ -278,9 +280,9 @@ export const ui = StyleSheet.create({
     gap: 12,
     paddingVertical: 12,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.border,
+    borderBottomColor: colors.rule,
   },
-  divider: { height: StyleSheet.hairlineWidth, backgroundColor: colors.border },
+  divider: { height: StyleSheet.hairlineWidth, backgroundColor: colors.rule },
   label: {
     color: colors.text,
     fontSize: 14,
@@ -333,7 +335,7 @@ export const ui = StyleSheet.create({
     gap: 16,
     paddingVertical: 11,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.border,
+    borderBottomColor: colors.rule,
   },
   value: {
     color: colors.text,

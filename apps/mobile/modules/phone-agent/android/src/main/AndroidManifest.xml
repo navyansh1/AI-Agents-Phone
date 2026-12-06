@@ -32,6 +32,7 @@
    <intent-filter><action android:name="android.telecom.InCallService"/></intent-filter>
   </service>
   <activity android:name="expo.modules.phoneagent.CallActivity" android:exported="false" android:showWhenLocked="true" android:turnScreenOn="true" android:theme="@android:style/Theme.Material.NoActionBar"/>
+  <receiver android:name="expo.modules.phoneagent.CallActionReceiver" android:exported="false"/>
   <receiver android:name="expo.modules.phoneagent.BootReceiver" android:exported="false"><intent-filter><action android:name="android.intent.action.BOOT_COMPLETED"/></intent-filter></receiver>
  </application>
 </manifest>

@@ -175,7 +175,7 @@ object AdbShell {
         val input = RemoteInput.Builder("code").setLabel("6-digit pairing code").build()
         val reply = PendingIntent.getBroadcast(c, 401, Intent(c, PairingReceiver::class.java),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE)
-        manager.notify(401, Notification.Builder(c, PAIR_CHANNEL).setSmallIcon(android.R.drawable.ic_lock_lock)
+        manager.notify(401, Notification.Builder(c, PAIR_CHANNEL).setSmallIcon(R.drawable.ds_notify)
             .setContentTitle("Enter Wireless debugging code")
             .setContentText("Tap “Pair device with pairing code”, then type the code here.")
             .addAction(Notification.Action.Builder(null, "Enter code", reply).addRemoteInput(input).build()).build())
@@ -198,7 +198,7 @@ class PairingReceiver : BroadcastReceiver() {
             val text = runCatching { AdbShell.pair(c, code) + " " + AdbShell.ensure(c) }.getOrElse { it.message ?: "Pairing failed" }
             Store.status(c, text)
             c.getSystemService(NotificationManager::class.java).notify(401, Notification.Builder(c, AdbShell.PAIR_CHANNEL)
-                .setSmallIcon(android.R.drawable.ic_lock_lock).setContentTitle("DialSonic audio helper").setContentText(text).setAutoCancel(true).build())
+                .setSmallIcon(R.drawable.ds_notify).setContentTitle("DialSonic audio helper").setContentText(text).setAutoCancel(true).build())
             pending.finish()
         }.start()
     }

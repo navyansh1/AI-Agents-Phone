@@ -1,0 +1,132 @@
+/* Dashboard sign-in page: same plum card, Anton title and sliding pill as the app. */
+@font-face {
+  font-family: "Anton";
+  src: url("/fonts/Anton.woff2") format("woff2");
+  font-display: swap;
+}
+/* The Peach glow shows at full strength behind the sign-in card. */
+.plum .portal-haze.strong { opacity: 1; background: #241e28; }
+.plum .portal-haze.strong::after { background: linear-gradient(180deg, #241e2899, #241e2866 50%, #241e28b3); }
+.auth-page {
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 22px;
+  padding: 90px 18px 40px;
+  color: #faf5f0;
+}
+.auth-home {
+  position: fixed;
+  top: 20px;
+  left: 22px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #faf5f0;
+  font-weight: 750;
+  font-size: 18px;
+  text-decoration: none;
+}
+.auth-home img { border-radius: 8px; }
+.auth-card {
+  width: min(420px, 100%);
+  padding: 34px 28px 26px;
+  border-radius: 22px;
+  background: #2c2330e6;
+  border: 0.75px solid #78657580;
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow: 0 40px 80px -30px #000c;
+}
+.auth-card h1 {
+  margin: 0;
+  font: 400 44px/1.05 "Anton", sans-serif;
+  text-align: center;
+}
+.auth-sub { margin: 10px 0 22px; text-align: center; color: #eee6dfb3; font-size: 15px; }
+.auth-segment {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 4px;
+  border-radius: 999px;
+  background: #1c161f;
+  border: 0.75px solid #78657580;
+}
+.auth-segment button {
+  position: relative;
+  z-index: 1;
+  height: 40px;
+  border: 0;
+  background: none;
+  color: #faf5f0;
+  font-weight: 650;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: color 0.25s;
+}
+.auth-segment button[aria-selected="true"] { color: #241e28; }
+.auth-pill {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 4px;
+  width: calc(50% - 4px);
+  border-radius: 999px;
+  background: linear-gradient(135deg, #f6d5a3 0%, #e5b09a 55%, #cfabc8 100%);
+  transition: transform 0.45s cubic-bezier(0.3, 1.3, 0.5, 1);
+}
+.auth-pill.right { transform: translateX(100%); }
+.auth-card form { margin-top: 6px; }
+.auth-card label { color: #eee6dfd9; font-size: 14px; font-weight: 600; margin: 18px 0 8px; }
+.auth-card input {
+  margin-top: 8px;
+  height: 50px;
+  border-radius: 14px;
+  background: #1c161fcc;
+  border: 0.75px solid #786575;
+  color: #faf5f0;
+}
+.auth-card input:focus { border-color: #f3d6b0; box-shadow: 0 0 0 3px #f3d6b026; }
+.auth-card input::placeholder { color: #eee6df66; }
+.auth-primary {
+  width: 100%;
+  height: 52px;
+  margin-top: 22px;
+  border-radius: 999px;
+  border: 0;
+  background: linear-gradient(135deg, #f6d5a3 0%, #e5b09a 55%, #cfabc8 100%);
+  color: #241e28;
+  font-weight: 700;
+  font-size: 16px;
+  box-shadow: 0 10px 30px #f3d6b02e;
+  transition: transform 0.2s;
+}
+.auth-primary:hover:not(:disabled) { transform: translateY(-1px); }
+.auth-error, .auth-ok { margin: 16px 0 0; font-size: 14px; }
+.auth-error { color: #efb4a9; }
+.auth-ok { color: #a7e3b8; }
+.auth-link {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: #f3d6b0;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+.auth-card > .auth-link { display: block; margin: 18px auto 0; }
+.auth-foot { display: flex; gap: 10px; align-items: center; color: #eee6df80; margin: 0; }
+@media (max-width: 480px) {
+  .auth-card { padding: 28px 20px 22px; }
+  .auth-card h1 { font-size: 38px; }
+  .auth-home { left: 18px; top: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .auth-pill, .auth-primary { transition: none; }
+}
+.flow-host { position: absolute; inset: 0; }
+.flow-host > * { position: absolute !important; inset: 0; width: 100% !important; height: 100% !important; }

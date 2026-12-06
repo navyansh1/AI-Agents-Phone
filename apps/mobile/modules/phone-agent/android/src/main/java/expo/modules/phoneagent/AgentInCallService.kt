@@ -61,12 +61,30 @@ class AgentInCallService : InCallService() {
         manager.createNotificationChannel(NotificationChannel("handled","Calls DialSonic is handling",NotificationManager.IMPORTANCE_LOW))
         val pending=PendingIntent.getActivity(this,201,intent,PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val ringing=call.state==Call.STATE_RINGING
-        val builder=Notification.Builder(this,if(quiet) "handled" else "calls").setSmallIcon(android.R.drawable.sym_call_incoming)
-            .setContentTitle(if(quiet) "DialSonic is on a call" else if(ringing) "Incoming call" else "Ongoing call")
-            .setContentText((call.details.handle?.schemeSpecificPart ?: "Unknown number")+if(quiet) " · tap to listen in" else "")
+        val raw=call.details.handle?.schemeSpecificPart
+        val name=Caller.name(this,raw)
+        val who=name?.let { "$it · ${Caller.pretty(raw)}" } ?: Caller.pretty(raw)
+        val builder=Notification.Builder(this,if(quiet) "handled" else "calls").setSmallIcon(R.drawable.ds_notify)
+            .setContentTitle(if(quiet) "Your assistant is on a call" else if(ringing) "Incoming call" else "Ongoing call")
+            .setContentText(who+if(quiet) " · tap to listen in" else "")
             .setColor(0xfff3d6b0.toInt()).setCategory(Notification.CATEGORY_CALL).setOngoing(true).setContentIntent(pending)
-        if(ringing && !quiet) { builder.setFullScreenIntent(pending,true); ringer.start() }
-        manager.notify(201,builder.build())
+        fun act(action: String,code: Int)=PendingIntent.getBroadcast(this,code,Intent(this,CallActionReceiver::class.java).setAction(action),PendingIntent.FLAG_IMMUTABLE)
+        // The full-screen call screen only takes over when the phone is locked or the screen is off; while someone is
+        // using the phone Android shows a heads-up instead, so it carries Answer / Decline (or Hang up) buttons.
+        val answer=PendingIntent.getActivity(this,203,Intent(this,CallActivity::class.java).setAction("answer")
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        var styled=false
+        if(ringing && !quiet) {
+            builder.setFullScreenIntent(pending,true); ringer.start()
+            // CallStyle needs a full-screen intent (set above) or a foreground service, else notify() throws.
+            if(Build.VERSION.SDK_INT>=31) styled=runCatching {
+                builder.setStyle(Notification.CallStyle.forIncomingCall(Person.Builder().setName(name ?: Caller.pretty(raw)).setImportant(true).build(),act("decline",202),answer))
+                manager.notify(201,builder.build())
+            }.isSuccess
+            if(!styled) builder.setStyle(null).addAction(Notification.Action.Builder(null,"Decline",act("decline",202)).build())
+                .addAction(Notification.Action.Builder(null,"Answer",answer).build())
+        } else builder.addAction(Notification.Action.Builder(null,"Hang up",act("hangup",204)).build())
+        if(!styled) manager.notify(201,builder.build())
         if(!ringing && !quiet && (force || CallActivity.refresh==null)) runCatching { startActivity(intent) }
     }
 }
@@ -103,43 +121,90 @@ class Ringer(private val c: Context) {
     }
 }
 
-/** Plum/cream call screen: caller, live status and timer, round actions; keypad on demand. */
+/** Saved-contact name and the 10-digit form of a number, for the call screen and notifications. */
+object Caller {
+    private val names=java.util.concurrent.ConcurrentHashMap<String,String>()
+    fun pretty(raw: String?): String {
+        val n=raw?.trim().orEmpty()
+        if(n.isEmpty()) return "Unknown caller"
+        val d=n.filter { it.isDigit() }
+        if(n.startsWith("+") && !n.startsWith("+91")) return n
+        return if(d.length in 10..12) d.takeLast(10).let { it.take(5)+" "+it.drop(5) } else n
+    }
+    /** Contact lookup is an indexed query; results (including misses) are cached for the process. */
+    fun name(c: Context, raw: String?): String? {
+        val n=raw?.trim().orEmpty()
+        if(n.isEmpty()) return null
+        names[n]?.let { return it.ifEmpty { null } }
+        if(c.checkSelfPermission(android.Manifest.permission.READ_CONTACTS)!=android.content.pm.PackageManager.PERMISSION_GRANTED) return null
+        val found=runCatching {
+            c.contentResolver.query(android.net.Uri.withAppendedPath(android.provider.ContactsContract.PhoneLookup.CONTENT_FILTER_URI,android.net.Uri.encode(n)),
+                arrayOf(android.provider.ContactsContract.PhoneLookup.DISPLAY_NAME),null,null,null)?.use { if(it.moveToFirst()) it.getString(0) else null }
+        }.getOrNull()?.takeIf { it.isNotBlank() }
+        names[n]=found ?: ""
+        return found
+    }
+}
+
+/** Call screen in the app's look: Peach glow gradient, Allo type, vector icons, contact name over the 10-digit number. */
 class CallActivity : Activity() {
     companion object { var refresh: (() -> Unit)? = null }
-    private val plum=0xff241e28.toInt(); private val cream=0xfffaf5f0.toInt(); private val muted=0xffcfc3c8.toInt()
-    private val peach=0xfff3d6b0.toInt(); private val chip=0xff332734.toInt(); private val rose=0xffd0584c.toInt()
+    private val plum=0xff241e28.toInt(); private val cream=0xfffaf5f0.toInt(); private val muted=0xffe9dde2.toInt()
+    private val peach=0xfff3d6b0.toInt(); private val chip=0x2effffff; private val rose=0xffd0584c.toInt()
     private lateinit var root: LinearLayout
     private lateinit var status: TextView
     private var keypad=false
     private val ticker=Handler(Looper.getMainLooper())
     private val tick=object: Runnable { override fun run() { updateStatus(); ticker.postDelayed(this,1000) } }
     private fun dp(v: Int)=(v*resources.displayMetrics.density).toInt()
+    private fun font(id: Int, fallback: String)=(if(Build.VERSION.SDK_INT>=26) runCatching { resources.getFont(id) }.getOrNull() else null)
+        ?: android.graphics.Typeface.create(fallback,android.graphics.Typeface.NORMAL)
+    private val regular by lazy { font(R.font.allo_regular,"sans-serif") }
+    private val semibold by lazy { font(R.font.allo_semibold,"sans-serif-medium") }
+    private val bold by lazy { font(R.font.allo_bold,"sans-serif-medium") }
+    private val glow get()=android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
+        intArrayOf(0xfff6d5a3.toInt(),0xffe5b09a.toInt(),0xffcfabc8.toInt())).apply { shape=android.graphics.drawable.GradientDrawable.OVAL }
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
         if(Build.VERSION.SDK_INT>=27) { setShowWhenLocked(true); setTurnScreenOn(true) }
-        window.statusBarColor=plum; window.navigationBarColor=plum
-        root=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; gravity=Gravity.CENTER_HORIZONTAL; setBackgroundColor(plum) }
+        window.statusBarColor=0xff5c3a48.toInt(); window.navigationBarColor=0xff36243f.toInt()
+        val base=android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
+            intArrayOf(0xff5c3a48.toInt(),0xff7a4550.toInt(),0xff36243f.toInt()))
+        val bloom=android.graphics.drawable.GradientDrawable().apply {
+            gradientType=android.graphics.drawable.GradientDrawable.RADIAL_GRADIENT; colors=intArrayOf(0x55f7b48e,0x00f7b48e)
+            gradientRadius=resources.displayMetrics.widthPixels*0.9f; setGradientCenter(0.2f,0.25f)
+        }
+        root=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; gravity=Gravity.CENTER_HORIZONTAL
+            background=android.graphics.drawable.LayerDrawable(arrayOf(base,bloom,android.graphics.drawable.ColorDrawable(0x40241e28))) }
         if(Build.VERSION.SDK_INT>=30) root.setOnApplyWindowInsetsListener { v, insets ->
-            val b=insets.getInsets(WindowInsets.Type.systemBars()); v.setPadding(dp(24),b.top+dp(20),dp(24),b.bottom+dp(28)); insets
-        } else { root.fitsSystemWindows=true; root.setPadding(dp(24),dp(20),dp(24),dp(28)) }
-        setContentView(root); refresh={runOnUiThread { render() }}; render()
+            val b=insets.getInsets(WindowInsets.Type.systemBars()); v.setPadding(dp(24),b.top+dp(20),dp(24),b.bottom+dp(32)); insets
+        } else { root.fitsSystemWindows=true; root.setPadding(dp(24),dp(20),dp(24),dp(32)) }
+        setContentView(root); refresh={runOnUiThread { render() }}; answerIfAsked(intent); render()
+    }
+    override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); answerIfAsked(intent); render() }
+    /** Answer button on the incoming-call notification opens this screen with action "answer". */
+    private fun answerIfAsked(intent: Intent?) {
+        if(intent?.action!="answer") return
+        intent.action=null
+        val call=AgentInCallService.current ?: return
+        AgentInCallService.instance?.silenceRinger()
+        if(call.state==Call.STATE_RINGING) call.answer(VideoProfile.STATE_AUDIO_ONLY)
     }
     override fun onResume() { super.onResume(); ticker.post(tick) }
     override fun onPause() { ticker.removeCallbacks(tick); super.onPause() }
-    private fun label(value: String,size: Float,color: Int,bold: Boolean=false) = TextView(this).apply {
-        text=value; textSize=size; setTextColor(color); gravity=Gravity.CENTER
-        typeface=android.graphics.Typeface.create(if(bold) "sans-serif-medium" else "sans-serif",android.graphics.Typeface.NORMAL)
+    private fun label(value: String,size: Float,color: Int,face: android.graphics.Typeface=regular) = TextView(this).apply {
+        text=value; textSize=size; setTextColor(color); gravity=Gravity.CENTER; typeface=face; includeFontPadding=false
     }
-    private fun round(fill: Int,size: Int=dp(68)) = android.graphics.drawable.GradientDrawable().apply { shape=android.graphics.drawable.GradientDrawable.OVAL; setColor(fill); setSize(size,size) }
-    /** Round action with an icon and a caption underneath. */
-    private fun action(icon: Int,caption: String,fill: Int,tint: Int,rotate: Float=0f,onTap: () -> Unit) = LinearLayout(this).apply {
+    private fun round(fill: Int,size: Int=dp(72)) = android.graphics.drawable.GradientDrawable().apply { shape=android.graphics.drawable.GradientDrawable.OVAL; setColor(fill); setSize(size,size) }
+    /** Round action with a vector icon and a caption underneath. */
+    private fun action(icon: Int,caption: String,fill: android.graphics.drawable.Drawable,tint: Int,rotate: Float=0f,onTap: () -> Unit) = LinearLayout(this).apply {
         orientation=LinearLayout.VERTICAL; gravity=Gravity.CENTER_HORIZONTAL
         addView(ImageView(this@CallActivity).apply {
-            setImageResource(icon); setColorFilter(tint); rotation=rotate; background=round(fill)
+            setImageResource(icon); setColorFilter(tint); rotation=rotate; background=fill
             scaleType=ImageView.ScaleType.CENTER; contentDescription=caption
-            layoutParams=LinearLayout.LayoutParams(dp(68),dp(68)); setOnClickListener { onTap() }
+            layoutParams=LinearLayout.LayoutParams(dp(72),dp(72)); setOnClickListener { onTap() }
         })
-        addView(label(caption,13f,muted).apply { setPadding(0,dp(8),0,0) })
+        addView(label(caption,13f,muted).apply { setPadding(0,dp(10),0,0) })
         layoutParams=LinearLayout.LayoutParams(0,-2,1f)
     }
     private fun spacer() = View(this).apply { layoutParams=LinearLayout.LayoutParams(1,0,1f) }
@@ -153,7 +218,7 @@ class CallActivity : Activity() {
             call.state==Call.STATE_RINGING -> "Incoming call"
             call.state==Call.STATE_DIALING || call.state==Call.STATE_CONNECTING -> "Calling…"
             call.state==Call.STATE_HOLDING -> "On hold · $clock"
-            agent?.aiLive()==true -> (if(agent.ownerOnCall()) "Your assistant is listening" else "DialSonic is talking")+" · $clock"
+            agent?.aiLive()==true -> (if(agent.ownerOnCall()) "Your assistant is listening" else "Your assistant is talking")+" · $clock"
             else -> "You're on the call · $clock"
         }
     }
@@ -162,42 +227,57 @@ class CallActivity : Activity() {
         val call=AgentInCallService.current
         if(call==null || call.state==Call.STATE_DISCONNECTED) { finish(); return }
         val agent=AgentService.instance
-        val number=call.details.handle?.schemeSpecificPart ?: "Unknown caller"
-        root.addView(label("DialSonic",15f,peach,true).apply { letterSpacing=0.12f })
+        val raw=call.details.handle?.schemeSpecificPart
+        val name=Caller.name(this,raw)
+        root.addView(label("DialSonic",15f,peach,semibold).apply { letterSpacing=0.12f })
         root.addView(spacer())
-        root.addView(ImageView(this).apply {
-            setImageResource(android.R.drawable.sym_action_call); setColorFilter(plum); scaleType=ImageView.ScaleType.CENTER
-            background=android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
-                intArrayOf(0xfff6d5a3.toInt(),0xffe5b09a.toInt(),0xffcfabc8.toInt())).apply { shape=android.graphics.drawable.GradientDrawable.OVAL }
-            layoutParams=LinearLayout.LayoutParams(dp(112),dp(112)).apply { bottomMargin=dp(24) }
+        root.addView(FrameLayout(this).apply {
+            background=glow; elevation=dp(10).toFloat()
+            layoutParams=LinearLayout.LayoutParams(dp(116),dp(116)).apply { bottomMargin=dp(26) }
+            if(name!=null) addView(label(name.trim().take(1).uppercase(),46f,plum,bold),FrameLayout.LayoutParams(-1,-1))
+            else addView(ImageView(this@CallActivity).apply { setImageResource(R.drawable.ds_call); setColorFilter(plum); scaleType=ImageView.ScaleType.FIT_CENTER
+                setPadding(dp(36),dp(36),dp(36),dp(36)) },FrameLayout.LayoutParams(-1,-1))
         })
-        root.addView(label(number,32f,cream,true))
-        if(agent?.ownerOnCall()==true) root.addView(label("You (owner)",14f,peach).apply { setPadding(0,dp(6),0,0) })
-        status=label("",16f,muted).apply { setPadding(0,dp(10),0,0) }
+        root.addView(label(name ?: Caller.pretty(raw),32f,cream,semibold).apply { maxLines=2; setPadding(dp(8),0,dp(8),0) })
+        if(name!=null) root.addView(label(Caller.pretty(raw),16f,muted).apply { setPadding(0,dp(8),0,0) })
+        if(agent?.ownerOnCall()==true) root.addView(label("You (owner)",14f,peach,semibold).apply { setPadding(0,dp(6),0,0) })
+        status=label("",16f,muted).apply { setPadding(0,dp(12),0,0) }
         root.addView(status); updateStatus()
         root.addView(spacer())
         if(keypad && call.state==Call.STATE_ACTIVE) root.addView(keys(call))
-        val row=LinearLayout(this).apply { orientation=LinearLayout.HORIZONTAL; gravity=Gravity.CENTER; layoutParams=LinearLayout.LayoutParams(-1,-2).apply { topMargin=dp(20) } }
+        val row=LinearLayout(this).apply { orientation=LinearLayout.HORIZONTAL; gravity=Gravity.CENTER; layoutParams=LinearLayout.LayoutParams(-1,-2).apply { topMargin=dp(22) } }
         if(call.state==Call.STATE_RINGING) {
-            row.addView(action(android.R.drawable.sym_action_call,"Decline",rose,cream,135f) { AgentInCallService.instance?.silenceRinger(); call.reject(false,null) })
-            row.addView(action(android.R.drawable.sym_action_call,"Answer",peach,plum) { AgentInCallService.instance?.silenceRinger(); call.answer(VideoProfile.STATE_AUDIO_ONLY); render() })
+            row.addView(action(R.drawable.ds_call,"Decline",round(rose),cream,135f) { AgentInCallService.instance?.silenceRinger(); call.reject(false,null) })
+            row.addView(action(R.drawable.ds_call,"Answer",glow,plum) { AgentInCallService.instance?.silenceRinger(); call.answer(VideoProfile.STATE_AUDIO_ONLY); render() })
         } else {
-            row.addView(action(android.R.drawable.ic_dialog_dialer,if(keypad) "Hide keys" else "Keypad",chip,cream) { keypad=!keypad; render() })
-            if(agent?.aiLive()==true) row.addView(action(android.R.drawable.ic_btn_speak_now,"Take over",chip,cream) { agent.takeover(); render() })
-            row.addView(action(android.R.drawable.sym_action_call,"End",rose,cream,135f) { call.disconnect() })
+            row.addView(action(R.drawable.ds_keypad,if(keypad) "Hide keys" else "Keypad",round(chip),cream) { keypad=!keypad; render() })
+            if(agent?.aiLive()==true) row.addView(action(R.drawable.ds_mic,"Take over",round(chip),cream) { agent.takeover(); render() })
+            row.addView(action(R.drawable.ds_call,"End",round(rose),cream,135f) { call.disconnect() })
         }
         root.addView(row)
     }
     /** 3×4 DTMF keypad for menus (IVR). */
     private fun keys(call: Call) = GridLayout(this).apply {
         columnCount=3; layoutParams=LinearLayout.LayoutParams(-2,-2).apply { gravity=Gravity.CENTER_HORIZONTAL }
-        for(k in "123456789*0#") addView(label(k.toString(),26f,cream).apply {
+        for(k in "123456789*0#") addView(label(k.toString(),26f,cream,semibold).apply {
             background=round(chip,dp(64)); gravity=Gravity.CENTER
             layoutParams=GridLayout.LayoutParams().apply { width=dp(64); height=dp(64); setMargins(dp(10),dp(6),dp(10),dp(6)) }
             setOnClickListener { call.playDtmfTone(k); ticker.postDelayed({ call.stopDtmfTone() },180) }
         })
     }
     override fun onDestroy() { refresh=null; ticker.removeCallbacksAndMessages(null); super.onDestroy() }
+}
+
+/** Decline / Hang up buttons on the call notification. */
+class CallActionReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context,intent: Intent) {
+        val call=AgentInCallService.current ?: return
+        AgentInCallService.instance?.silenceRinger()
+        when(intent.action) {
+            "decline" -> call.reject(false,null)
+            "hangup" -> call.disconnect()
+        }
+    }
 }
 
 class BootReceiver : BroadcastReceiver() {
@@ -210,7 +290,7 @@ class BootReceiver : BroadcastReceiver() {
         val manager=context.getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(NotificationChannel("agent","Phone agent",NotificationManager.IMPORTANCE_DEFAULT))
         val open=PendingIntent.getActivity(context,302,context.packageManager.getLaunchIntentForPackage(context.packageName),PendingIntent.FLAG_IMMUTABLE)
-        manager.notify(302,Notification.Builder(context,"agent").setSmallIcon(android.R.drawable.sym_call_incoming)
+        manager.notify(302,Notification.Builder(context,"agent").setSmallIcon(R.drawable.ds_notify)
             .setContentTitle("Restart DialSonic after reboot").setContentText("The ADB audio helper stopped. Reconnect it and open DialSonic; incoming calls restart the agent.").setContentIntent(open).setAutoCancel(true).build())
     }
 }

@@ -4,7 +4,7 @@ import { useFonts } from "expo-font";
 import { ActivityIndicator, Text, View } from "react-native";
 import { colors } from "../ui";
 import { useReducedMotion } from "../useReducedMotion";
-import { HazeBackground } from "../components/HazeBackground";
+import { HazeBackground, noteTouch } from "../components/HazeBackground";
 import { FirstLaunch } from "../components/FirstLaunch";
 import { ToastProvider } from "../components/Toast";
 import { KeyboardProvider } from "react-native-keyboard-controller";
@@ -18,7 +18,7 @@ export default function RootLayout() {
   });
   const reduced = useReducedMotion();
   return (
-    <View style={{ flex: 1, backgroundColor: colors.background }}>
+    <View style={{ flex: 1, backgroundColor: colors.background }} onStartShouldSetResponderCapture={noteTouch}>
       <HazeBackground live />
       <StatusBar style="light" />
       {!loaded && !error ? (

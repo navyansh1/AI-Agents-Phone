@@ -1,1 +1,401 @@
-<!doctype html><html lang="en"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/><meta name="theme-color" content="#101c18"/><title>DialSonic · Phone agent</title></head><body><div id="root"></div><script type="module" src="/src/bootstrap.ts"></script></body></html>
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#241e28" />
+    <title>DialSonic · AI call assistant on your own Android phone</title>
+    <meta name="description" content="DialSonic is an AI phone assistant for Android: it answers calls, books appointments, calls people for you and reports back, in 70+ languages including Hindi, Tamil and 9 more Indian languages. Runs on your own phone and SIM, no servers or rented numbers." />
+    <meta name="keywords" content="AI phone assistant, AI receptionist, AI call answering, AI calling agent, Android call assistant, Gemini Live, Hindi AI voice assistant, Tamil AI voice assistant, AI cold calling, AI recruiting calls, bulk calling from Excel, Vapi alternative, Retell alternative, multilingual AI receptionist, AI receptionist India" />
+    <meta name="author" content="NavyGeeks" />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <link rel="canonical" href="https://dialsonic.web.app/" />
+    <meta property="og:site_name" content="DialSonic" />
+    <meta property="og:title" content="DialSonic · Your phone is the server" />
+    <meta property="og:description" content="An AI assistant that answers and makes calls from your own Android phone and SIM." />
+    <meta property="og:url" content="https://dialsonic.web.app/" />
+    <meta property="og:image" content="https://dialsonic.web.app/site/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="en_IN" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="DialSonic · Your phone is the server" />
+    <meta name="twitter:description" content="An AI assistant that answers and makes calls from your own Android phone and SIM." />
+    <meta name="twitter:image" content="https://dialsonic.web.app/site/og.png" />
+    <link rel="icon" href="/site/icon-192.png" />
+    <link rel="apple-touch-icon" href="/site/icon-192.png" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "SoftwareApplication",
+            "name": "DialSonic",
+            "url": "https://dialsonic.web.app/",
+            "applicationCategory": "CommunicationApplication",
+            "operatingSystem": "Android",
+            "description": "AI phone assistant that answers calls, books appointments and makes calls for you from your own Android phone and SIM.",
+            "image": "https://dialsonic.web.app/site/og.png",
+            "screenshot": "https://dialsonic.web.app/site/shots/home.webp",
+            "inLanguage": ["en", "hi", "ta", "te", "kn", "ml", "bn", "mr", "gu", "pa", "ur", "or"],
+            "offers": { "@type": "Offer", "price": "0", "priceCurrency": "INR" },
+            "codeRepository": "https://github.com/navyansh1/AI-Agents-Phone",
+            "author": { "@id": "https://www.navygeeks.in/#org" }
+          },
+          {
+            "@type": "Organization",
+            "@id": "https://www.navygeeks.in/#org",
+            "name": "NavyGeeks",
+            "url": "https://www.navygeeks.in/",
+            "email": "navygeeks@gmail.com",
+            "sameAs": [
+              "https://www.linkedin.com/in/navyansh/",
+              "https://www.youtube.com/@navygeeks",
+              "https://www.instagram.com/navygeeks/",
+              "https://github.com/navyansh1"
+            ]
+          }
+        ]
+      }
+    </script>
+    <link rel="preload" href="/fonts/Anton.woff2" as="font" type="font/woff2" crossorigin />
+    <script>
+      // The app's in-app dashboard used to open /?app=1; send those (and old bookmarks with a hash) to /dashboard/.
+      if (/[?&]app\b/.test(location.search) || /^#(settings|tasks|sms)$/.test(location.hash))
+        location.replace("/dashboard/" + location.search + location.hash);
+    </script>
+  </head>
+  <body>
+    <div class="haze" aria-hidden="true"><i></i><i></i><i></i><div id="flow"></div></div>
+
+    <header class="nav">
+      <a class="brand" href="#top" aria-label="DialSonic home"><img src="/site/icon-192.png" alt="" width="30" height="30" />DialSonic</a>
+      <nav aria-label="Sections">
+        <a href="#how">How it works</a>
+        <a href="#campaigns">Campaigns</a>
+        <a href="#pricing">Pricing</a>
+      </nav>
+      <a class="btn small" href="/dashboard/">Dashboard</a>
+    </header>
+
+    <main id="top">
+      <!-- Hero -->
+      <section class="hero">
+        <div class="hero-copy reveal">
+          <p class="chip"><span class="dot"></span>Android · Gemini Live · Open source</p>
+          <h1>Your phone<br />is the server.</h1>
+          <p class="lede">An AI assistant that answers your calls, makes calls for you and reports back. It runs on the Android phone and SIM you already own.</p>
+          <div class="ctas">
+            <span class="store" aria-label="Google Play: coming soon">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 2.6v18.8c0 .5.5.8.9.6l16.4-9.4c.4-.2.4-.8 0-1L4.9 2c-.4-.2-.9.1-.9.6Z" /></svg>
+              <span><small>Coming soon on</small>Google Play</span>
+            </span>
+            <a class="btn ghost" href="https://github.com/navyansh1/AI-Agents-Phone" target="_blank" rel="noopener">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .5a11.5 11.5 0 0 0-3.6 22.4c.6.1.8-.3.8-.6v-2c-3.2.7-3.9-1.5-3.9-1.5-.5-1.3-1.3-1.7-1.3-1.7-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.7 1.3 3.4 1 .1-.8.4-1.3.7-1.6-2.6-.3-5.3-1.3-5.3-5.7 0-1.3.5-2.3 1.2-3.1-.1-.3-.5-1.5.1-3.1 0 0 1-.3 3.2 1.2a11 11 0 0 1 5.8 0c2.2-1.5 3.2-1.2 3.2-1.2.6 1.6.2 2.8.1 3.1.8.8 1.2 1.9 1.2 3.1 0 4.4-2.7 5.4-5.3 5.7.4.4.8 1.1.8 2.2v3.2c0 .3.2.7.8.6A11.5 11.5 0 0 0 12 .5Z" /></svg>
+              GitHub
+            </a>
+          </div>
+        </div>
+        <div class="hero-visual reveal">
+          <div class="phone tilt">
+            <div class="screen">
+              <img src="/site/shots/home.webp" alt="DialSonic home screen showing Ready and a Pause agent button" width="1080" height="2340" fetchpriority="high" />
+            </div>
+          </div>
+          <div class="float f1">
+            <i class="ico" style="--i: url(/site/icons/phone.png)"></i>
+            <div><b>Booked a new caller</b><span>Tue, 4:30 pm</span></div>
+          </div>
+          <div class="float f2">
+            <i class="ico" style="--i: url(/site/icons/tasks.png)"></i>
+            <div><b>“Ask Mom if she’s eaten”</b><span>Called you back: “She has.”</span></div>
+          </div>
+          <div class="float f3" aria-hidden="true"><span class="bars"><i></i><i></i><i></i><i></i><i></i></span>Listening</div>
+        </div>
+      </section>
+
+      <!-- What it does -->
+      <section class="jobs" aria-label="What DialSonic does">
+        <article class="card reveal">
+          <i class="ico big" style="--i: url(/site/icons/phone.png)"></i>
+          <h3>Answers calls</h3>
+          <p>Takes messages, books slots, hands over when they ask for you.</p>
+        </article>
+        <article class="card reveal">
+          <i class="ico big" style="--i: url(/site/icons/tasks.png)"></i>
+          <h3>Calls for you</h3>
+          <p>Say who and why. It calls, then calls you back with the answer.</p>
+        </article>
+        <article class="card reveal">
+          <i class="ico big" style="--i: url(/site/icons/settings.png)"></i>
+          <h3>Ask by phone</h3>
+          <p>Call your own number for weather, distances, prices or a contact.</p>
+        </article>
+        <article class="card reveal">
+          <i class="ico big" style="--i: url(/site/icons/dashboard.png)"></i>
+          <h3>Works with AI apps</h3>
+          <p>Claude and ChatGPT can place calls through it over MCP.</p>
+        </article>
+      </section>
+
+      <!-- How it works -->
+      <section id="how" class="block">
+        <h2 class="reveal">How it works</h2>
+        <div class="flow reveal" role="img" aria-label="A caller reaches your SIM; your Android phone runs DialSonic, which streams speech to Gemini Live and syncs summaries to Firebase; you see them in the app, the dashboard or your AI apps.">
+          <div class="node">
+            <i class="ico" style="--i: url(/site/icons/phone.png)"></i>
+            <b>Caller</b><span>dials your number</span>
+          </div>
+          <div class="link"><span>SIM</span></div>
+          <div class="node hub">
+            <i class="ico" style="--i: url(/site/icons/device.png)"></i>
+            <b>Your Android phone</b>
+            <ul>
+              <li>Voice detection</li>
+              <li>Gemini Live</li>
+              <li>Tools &amp; contacts</li>
+            </ul>
+          </div>
+          <div class="link"><span>sync</span></div>
+          <div class="node">
+            <i class="ico" style="--i: url(/site/icons/workspace.png)"></i>
+            <b>Your account</b><span>summaries &amp; transcripts</span>
+          </div>
+          <div class="link"><span>live</span></div>
+          <div class="node">
+            <i class="ico" style="--i: url(/site/icons/dashboard.png)"></i>
+            <b>You</b><span>app · web · Claude</span>
+          </div>
+        </div>
+        <ul class="ticks reveal">
+          <li>Callers see your real number, not a rented line.</li>
+          <li>Audio goes phone ⇄ Google directly. No relay server.</li>
+          <li>Only summaries and transcripts sync to your account.</li>
+        </ul>
+      </section>
+
+      <!-- Stack -->
+      <section id="stack" class="block">
+        <h2 class="reveal">Seven bills, or one</h2>
+        <div class="stack-grid">
+          <div class="card stack-card old reveal">
+            <p class="tag">Typical voice bot</p>
+            <ol class="chain">
+              <li><span>Cloud voice platform</span><em>₹4.70/min</em></li>
+              <li><span>Speech-to-text</span><em>₹0.55/min</em></li>
+              <li><span>LLM</span><em>₹0.94/min</em></li>
+              <li><span>Text-to-speech</span><em>₹1.69/min</em></li>
+              <li><span>Telephony provider</span><em>₹4.66/min</em></li>
+              <li><span>Rented number</span><em>₹500/mo</em></li>
+              <li><span>Integration and upkeep</span><em>weeks of dev</em></li>
+            </ol>
+            <p class="sum"><b>≈ ₹12.5</b>/min<small>+ monthly fees, five vendors</small></p>
+          </div>
+          <div class="vs reveal" aria-hidden="true">vs</div>
+          <div class="card stack-card new reveal">
+            <p class="tag">DialSonic</p>
+            <ol class="chain">
+              <li><span>Your Android phone</span><em>₹0 · you own it</em></li>
+              <li class="hot"><span>Gemini Live</span><em>₹1.3–3/min</em></li>
+              <li><span>Your SIM and Wi-Fi</span><em>plans you have</em></li>
+            </ol>
+            <p class="sum"><b>≈ ₹2</b>/min<small>one bill, straight to Google</small></p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Voice engine -->
+      <section class="block engine">
+        <div class="vad-card card reveal">
+          <h2>Silence costs nothing</h2>
+          <p class="muted">Our on-phone voice detection streams only speech. Pauses, hold music and line hiss never leave the phone.</p>
+          <div class="vad" id="vad" aria-hidden="true"></div>
+          <div class="legend"><span class="sent">Sent to AI</span><span class="kept">Stays on phone</span></div>
+          <p class="big-stat"><b>~⅓</b><span>of call audio reaches the AI, measured on real calls</span></p>
+        </div>
+        <div class="why reveal">
+          <h2>Why it sounds human</h2>
+          <ul>
+            <li><b>Speech in, speech out</b><span>One model hears and replies. No STT → LLM → TTS relay adding delay at every hop.</span></li>
+            <li><b>Nothing to mis-hear</b><span>No transcription step, so accents and Hinglish reach the AI as spoken.</span></li>
+            <li><b>Knows when you’re done</b><span>On-phone voice detection plus Gemini’s own turn-taking.</span></li>
+            <li><b>Shortest path</b><span>Phone ⇄ Google directly. No relay server, no telephony bridge.</span></li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- Languages -->
+      <section class="block lang-block" aria-labelledby="lang-title">
+        <div class="lang-head reveal">
+          <p class="lang-stat"><b>70+</b><span>languages</span></p>
+          <h2 id="lang-title">Speaks your caller’s language</h2>
+          <p class="muted">Switches mid-call when they do. 11 Indian languages included.</p>
+        </div>
+        <div class="marquee reveal" aria-hidden="true">
+          <div class="track"><span><b>नमस्ते</b>Hindi</span><span><b>வணக்கம்</b>Tamil</span><span><b>నమస్కారం</b>Telugu</span><span><b>ನಮಸ್ಕಾರ</b>Kannada</span><span><b>നമസ്കാരം</b>Malayalam</span><span><b>নমস্কার</b>Bengali</span><span><b>नमस्कार</b>Marathi</span><span><b>નમસ્તે</b>Gujarati</span><span><b>ਸਤ ਸ੍ਰੀ ਅਕਾਲ</b>Punjabi</span><span><b>آداب</b>Urdu</span><span><b>ନମସ୍କାର</b>Odia</span><span><b>Hello</b>English</span><span><b>नमस्ते</b>Hindi</span><span><b>வணக்கம்</b>Tamil</span><span><b>నమస్కారం</b>Telugu</span><span><b>ನಮಸ್ಕಾರ</b>Kannada</span><span><b>നമസ്കാരം</b>Malayalam</span><span><b>নমস্কার</b>Bengali</span><span><b>नमस्कार</b>Marathi</span><span><b>નમસ્તે</b>Gujarati</span><span><b>ਸਤ ਸ੍ਰੀ ਅਕਾਲ</b>Punjabi</span><span><b>آداب</b>Urdu</span><span><b>ନମସ୍କାର</b>Odia</span><span><b>Hello</b>English</span></div>
+          <div class="track rev"><span><b>Hola</b>Spanish</span><span><b>Bonjour</b>French</span><span><b>Hallo</b>German</span><span><b>Olá</b>Portuguese</span><span><b>Ciao</b>Italian</span><span><b>こんにちは</b>Japanese</span><span><b>안녕하세요</b>Korean</span><span><b>你好</b>Mandarin</span><span><b>مرحبا</b>Arabic</span><span><b>Привет</b>Russian</span><span><b>Merhaba</b>Turkish</span><span><b>Xin chào</b>Vietnamese</span><span><b>สวัสดี</b>Thai</span><span><b>Halo</b>Indonesian</span><span><b>Jambo</b>Swahili</span><span><b>Γεια σας</b>Greek</span><span><b>Hola</b>Spanish</span><span><b>Bonjour</b>French</span><span><b>Hallo</b>German</span><span><b>Olá</b>Portuguese</span><span><b>Ciao</b>Italian</span><span><b>こんにちは</b>Japanese</span><span><b>안녕하세요</b>Korean</span><span><b>你好</b>Mandarin</span><span><b>مرحبا</b>Arabic</span><span><b>Привет</b>Russian</span><span><b>Merhaba</b>Turkish</span><span><b>Xin chào</b>Vietnamese</span><span><b>สวัสดี</b>Thai</span><span><b>Halo</b>Indonesian</span><span><b>Jambo</b>Swahili</span><span><b>Γεια σας</b>Greek</span></div>
+        </div>
+      </section>
+
+      <!-- Campaigns -->
+      <section id="campaigns" class="block">
+        <h2 class="reveal">One sheet. Hundreds of calls.</h2>
+        <p class="sub reveal">Drop in Excel or CSV. DialSonic calls every row with that person’s details, texts what they ask for, and shows you who said yes.</p>
+        <div class="camp reveal" role="img" aria-label="An Excel sheet goes into the phone, the phone calls many people, and the dashboard shows who answered, who is interested and who to call back.">
+          <div class="sheet">
+            <div class="sheet-bar"><i></i>leads.xlsx</div>
+            <div class="sheet-grid"><b>Name</b><b>Phone</b><b>Role</b><span>Priya</span><span>98xxx 12034</span><span>Designer</span><span>Arjun</span><span>90xxx 44120</span><span>Sales</span><span>Meera</span><span>87xxx 90311</span><span>Ops</span><span>Rahul</span><span>99xxx 20457</span><span>Design</span><span>Sana</span><span>70xxx 31882</span><span>Support</span></div>
+          </div>
+          <div class="pipe" aria-hidden="true"><i></i><i></i><i></i></div>
+          <div class="mini-phone">
+            <div class="mp-screen">
+              <span class="mp-ring"></span>
+              <b>Calling</b>
+              <span class="mp-count">23 of 120</span>
+              <span class="mp-bar"><i></i></span>
+            </div>
+          </div>
+          <svg class="fan" viewBox="0 0 100 300" preserveAspectRatio="none" aria-hidden="true"><path d="M0 150 C 50 150, 50 25, 100 25" style="--k:0"/><path d="M0 150 C 50 150, 50 75, 100 75" style="--k:1"/><path d="M0 150 C 50 150, 50 125, 100 125" style="--k:2"/><path d="M0 150 C 50 150, 50 175, 100 175" style="--k:3"/><path d="M0 150 C 50 150, 50 225, 100 225" style="--k:4"/><path d="M0 150 C 50 150, 50 275, 100 275" style="--k:5"/></svg>
+          <ul class="people"><li><span class="av">P</span><span class="who"><b>Priya</b><em class="ok">Interested</em></span></li><li><span class="av">A</span><span class="who"><b>Arjun</b><em class="ok">Booked Tue 11 am</em></span></li><li><span class="av">M</span><span class="who"><b>Meera</b><em class="cb">Call back at 5</em></span></li><li><span class="av">R</span><span class="who"><b>Rahul</b><em class="no">No answer</em></span></li><li><span class="av">S</span><span class="who"><b>Sana</b><em class="ok">Sent details by SMS</em></span></li><li><span class="av">K</span><span class="who"><b>Karan</b><em class="no">Not now</em></span></li></ul>
+          <div class="results card">
+            <p class="tag">Example campaign · 120 calls</p>
+            <div class="donut" style="--a: 68"><b>68%</b><span>answered</span></div>
+            <ul class="rbars">
+              <li style="--v: 45"><span>Interested</span><b>37</b></li>
+              <li style="--v: 17"><span>Call back</span><b>14</b></li>
+              <li style="--v: 35"><span>Texted details</span><b>29</b></li>
+              <li style="--v: 46"><span>No answer</span><b>38</b></li>
+            </ul>
+          </div>
+        </div>
+        <ul class="uses reveal" aria-label="Use cases"><li>Cold calling</li><li>Marketing</li><li>Recruiting</li><li>Hiring screens</li><li>Reminders</li><li>Surveys</li><li>Follow-ups</li><li>Event invites</li></ul>
+        <div class="wins">
+          <div class="card reveal"><b>More conversions</b><span>Every lead gets a call in minutes, not days.</span></div>
+          <div class="card reveal"><b>Faster hiring</b><span>Screen a hundred candidates before lunch.</span></div>
+          <div class="card reveal"><b>More business</b><span>Follow up with every customer, in their language.</span></div>
+        </div>
+        <p class="note reveal">Call people who expect to hear from you, and follow local calling rules (in India, TRAI and DND).</p>
+      </section>
+
+      <!-- Screens -->
+      <section id="screens" class="block">
+        <h2 class="reveal">The app</h2>
+        <div class="arrows" aria-hidden="true"><button type="button" data-dir="-1" tabindex="-1">‹</button><button type="button" data-dir="1" tabindex="-1">›</button></div>
+        <div class="gallery" tabindex="0" aria-label="App screenshots, scroll sideways">
+          <figure class="reveal"><div class="phone"><div class="screen"><img loading="lazy" src="/site/shots/foryou.webp" alt="For you: inbox and calendar" width="1080" height="2340" /></div></div><figcaption>What needs you</figcaption></figure>
+          <figure class="reveal"><div class="phone"><div class="screen"><img loading="lazy" src="/site/shots/spend.webp" alt="Spend: AI cost and call minutes" width="1080" height="2340" /></div></div><figcaption>Cost per call</figcaption></figure>
+          <figure class="reveal"><div class="phone"><div class="screen"><img loading="lazy" src="/site/shots/features.webp" alt="Call features toggles" width="1080" height="2340" /></div></div><figcaption>Bookings, transfers, memory</figcaption></figure>
+          <figure class="reveal"><div class="phone"><div class="screen"><img loading="lazy" src="/site/shots/knowledge.webp" alt="Knowledge and AI apps" width="1080" height="2340" /></div></div><figcaption>Teach it, connect AI apps</figcaption></figure>
+          <figure class="reveal"><div class="phone"><div class="screen"><img loading="lazy" src="/site/shots/advanced.webp" alt="Advanced: voice, call AI and summary AI with prices" width="1080" height="2340" /></div></div><figcaption>Voice and models, with prices</figcaption></figure>
+          <figure class="reveal"><div class="phone"><div class="screen"><img loading="lazy" src="/site/shots/settings.webp" alt="Settings" width="1080" height="2340" /></div></div><figcaption>Five settings. That’s it.</figcaption></figure>
+        </div>
+      </section>
+
+      <!-- Pricing -->
+      <section id="pricing" class="block">
+        <h2 class="reveal">Pricing</h2>
+        <div class="calc card reveal">
+          <div class="calc-in">
+            <label for="mins">Call minutes a month <output id="minsOut" for="mins">1,000</output></label>
+            <input id="mins" type="range" min="100" max="20000" step="100" value="1000" />
+            <div class="seg" role="radiogroup" aria-label="Internet on the phone">
+              <label><input type="radio" name="net" value="wifi" checked /><span>Wi-Fi</span></label>
+              <label><input type="radio" name="net" value="data" /><span>Mobile data</span></label>
+            </div>
+            <p class="calc-hint" id="netHint">Voice + SMS plan, Wi-Fi you already have.</p>
+          </div>
+          <div class="calc-out" aria-live="polite">
+            <p class="save"><span>You save</span><b id="save">₹10,886</b><small><span id="year">₹1,30,632</span> a year</small></p>
+            <p class="times"><b id="times">6.1×</b>cheaper</p>
+            <div class="vsbars">
+              <div class="vb them"><span>Typical voice bot</span><i></i><b id="themTotal">₹13,040</b></div>
+              <div class="vb us"><span>DialSonic</span><i id="usBar"></i><b id="usTotal">₹2,154</b></div>
+            </div>
+            <details class="math">
+              <summary>See the math</summary>
+              <table>
+                <thead><tr><th></th><th>Typical</th><th>DialSonic</th></tr></thead>
+                <tbody id="mathRows"></tbody>
+              </table>
+            </details>
+          </div>
+        </div>
+        <div class="table-wrap reveal">
+          <table class="prices">
+            <thead>
+              <tr><th></th><th>AI per minute</th><th>Callers see</th></tr>
+            </thead>
+            <tbody>
+              <tr class="us">
+                <th>DialSonic</th>
+                <td><span class="bar" style="--from: 1.3; --to: 3"></span>₹1.3–3</td>
+                <td>Your own number</td>
+              </tr>
+              <tr>
+                <th>Vapi</th>
+                <td><span class="bar" style="--from: 7.7; --to: 12.1"></span>₹7.7–12</td>
+                <td>Rented number</td>
+              </tr>
+              <tr>
+                <th>Retell AI</th>
+                <td><span class="bar" style="--from: 10.3; --to: 11.8"></span>₹10–12</td>
+                <td>Rented number</td>
+              </tr>
+              <tr>
+                <th>Bland AI</th>
+                <td><span class="bar" style="--from: 13.2; --to: 13.2"></span>₹13</td>
+                <td>Rented number</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="note reveal">Pay-as-you-go list prices, December 2026, at ₹94/$. Typical stack: Vapi $0.05/min, Deepgram Nova-3 $0.0058, ElevenLabs Flash about $0.018, LLM about $0.01, Twilio India mobile $0.0496, number ₹500/mo. DialSonic: Gemini on your own key (₹2/min used above); SIM: Airtel ₹1,849/year voice + SMS on Wi-Fi, or about ₹299 per 28 days with 1.5 GB/day. A call uses about 2.5 MB a minute.</p>
+      </section>
+
+      <!-- Get started -->
+      <section class="block start">
+        <h2 class="reveal">Set up in four steps</h2>
+        <ol class="steps">
+          <li class="card reveal"><i class="ico" style="--i: url(/site/icons/workspace.png)"></i><b>Account</b><span>or continue without one</span></li>
+          <li class="card reveal"><i class="ico" style="--i: url(/site/icons/settings.png)"></i><b>Gemini key</b><span>free from Google AI Studio</span></li>
+          <li class="card reveal"><i class="ico" style="--i: url(/site/icons/device.png)"></i><b>About you</b><span>individual or business</span></li>
+          <li class="card reveal"><i class="ico" style="--i: url(/site/icons/shield.png)"></i><b>Phone setup</b><span>make it your phone app</span></li>
+        </ol>
+        <div class="ctas center reveal">
+          <span class="store" aria-label="Google Play: coming soon">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 2.6v18.8c0 .5.5.8.9.6l16.4-9.4c.4-.2.4-.8 0-1L4.9 2c-.4-.2-.9.1-.9.6Z" /></svg>
+            <span><small>Coming soon on</small>Google Play</span>
+          </span>
+          <a class="btn" href="/dashboard/">Open dashboard</a>
+        </div>
+      </section>
+
+      <!-- FAQ -->
+      <section class="block faq" aria-labelledby="faq-title">
+        <h2 id="faq-title" class="reveal">Questions</h2>
+        <details class="card reveal"><summary>Do callers know they are talking to an AI?</summary><p>Yes. It never claims to be human and says it is an AI assistant whenever someone asks. Anyone can ask for you, and it transfers or takes a message.</p></details>
+        <details class="card reveal"><summary>Do I need a server or a new number?</summary><p>No. The Android phone is the server and its SIM is the line, so callers keep calling the number they already know.</p></details>
+        <details class="card reveal"><summary>What does it cost?</summary><p>The app is free and open source. You pay Google for Gemini on your own key, about ₹1.3–3 per minute of AI talk. The phone needs a calling + SMS plan (from about ₹154 a month) and Wi-Fi or mobile data; a call uses about 2.5 MB a minute.</p></details>
+        <details class="card reveal"><summary>Can a business use it?</summary><p>Yes. Choose Business during setup and it answers as your business: enquiries, bookings and messages, in your callers’ language (70+, including 11 Indian languages).</p></details>
+        <details class="card reveal"><summary>Where is my data?</summary><p>Audio goes from the phone straight to Gemini. Only call summaries and transcripts sync to your account, and you can delete them any time. Without an account, everything stays on the phone.</p></details>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <div class="made">
+        <img src="/site/icon-192.png" alt="" width="36" height="36" />
+        <p>Made by <a href="https://www.navygeeks.in" target="_blank" rel="noopener">NavyGeeks</a><span>© 2026 · DialSonic</span></p>
+      </div>
+      <ul class="contact" aria-label="Contact">
+        <li><a href="https://www.navygeeks.in" target="_blank" rel="noopener">navygeeks.in</a></li>
+        <li><a href="mailto:navygeeks@gmail.com">navygeeks@gmail.com</a></li>
+        <li><a href="https://www.linkedin.com/in/navyansh/" target="_blank" rel="noopener">LinkedIn</a></li>
+        <li><a href="https://www.youtube.com/@navygeeks" target="_blank" rel="noopener">YouTube</a></li>
+        <li><a href="https://www.instagram.com/navygeeks/" target="_blank" rel="noopener">Instagram</a></li>
+        <li><a href="https://github.com/navyansh1/AI-Agents-Phone" target="_blank" rel="noopener">GitHub</a></li>
+      </ul>
+    </footer>
+    <script type="module" src="/src/site/site.ts"></script>
+  </body>
+</html>

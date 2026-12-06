@@ -13844,8 +13844,9 @@ function Ei({
             : (n === "LINE" || n === "GLOW") && !l && N
               ? P(N.dw, N.dh, (b?.length ?? 1) <= 2 ? 2560 : 1536)
               : null,
-    J = ne ? ne.w : j2,
-    Q = ne ? ne.h : V2;
+    // DialSonic: optional lower render size for the live flow (globalThis.__flowScale, e.g. 0.5 on phones).
+    J = ne ? ne.w : Math.max(24, Math.round(j2 * (globalThis.__flowScale || 1))),
+    Q = ne ? ne.h : Math.max(16, Math.round(V2 * (globalThis.__flowScale || 1)));
   return (
     $n(() => {
       if (!v) return;
@@ -13853,23 +13854,29 @@ function Ei({
         j = z?.getContext("2d");
       if (!z || !j) return;
       ((z.width = J), (z.height = Q));
+      // DialSonic: globalThis.__flowFps caps the frame rate. Each frame repaints every pixel in JS, so a 120 Hz
+      // screen would otherwise run it 120 times a second. Waits with setTimeout so nothing wakes in between.
       let W = 0,
+        T = 0,
         X = 0,
         q = !1,
+        fps = globalThis.__flowFps || 0,
         U = (oe) => {
           q ||
             (i && i.current < F.current && (F.current = i.current),
-            X && (F.current += (r / 100) * W2 * Math.min(0.05, (oe - X) / 1e3)),
+            X && (F.current += (r / 100) * W2 * Math.min(fps ? 0.25 : 0.05, (oe - X) / 1e3)),
             (X = oe),
             i && (i.current = F.current),
             K(j, J, Q, F.current, !0),
-            (W = requestAnimationFrame(U)));
+            fps
+              ? (T = setTimeout(() => (W = requestAnimationFrame(U)), Math.max(0, 1e3 / fps - 8)))
+              : (W = requestAnimationFrame(U)));
         };
       return (
         K(j, J, Q, F.current, !0),
         (W = requestAnimationFrame(U)),
         () => {
-          ((q = !0), cancelAnimationFrame(W));
+          ((q = !0), cancelAnimationFrame(W), clearTimeout(T));
         }
       );
     }, [v, r, e, t, n, w, d, c, u, p, m, h, g, f, i, J, Q]),
@@ -22642,9 +22649,11 @@ var Nn = (e, t) => ({
   ];
 var Fm = Object.keys(Ns).filter((e) => e !== "PRISM");
 import { jsx as mt, jsxs as Ud } from "react/jsx-runtime";
+// Owner's FeralUI "Peach glow" flow (Sakura mist, Coral glaze, Ibis haze, Bellflower purple),
+// each stop warmed/deepened a little toward the app's plum. Edited here; the generator is not in this repo.
 var re = {
   version: 1,
-  name: "Solar flare",
+  name: "Peach glow",
   type: "FLOW",
   animated: true,
   width: 2048,
@@ -22654,8 +22663,8 @@ var re = {
   startT: 32.65997599999873,
   blur: 0,
   fieldBlur: 0,
-  grain: 6,
-  stops: ["#FFF6DE", "#FFC24B", "#F4664D", "#8A2E5E"],
+  grain: 5,
+  stops: ["#FBE3D6", "#F7B48E", "#E07478", "#8E3F6E"],
   divs: [0.25, 0.5, 0.75],
   mesh: null,
   params: { scale: 50, distortion: 52, swirl: 10 },

@@ -524,7 +524,7 @@ const s = StyleSheet.create({
   metric: { ...StyleSheet.flatten(ui.surface), flexBasis: "47%", flexGrow: 1, gap: 4 },
   metricValue: { color: colors.text, fontFamily: "Display", fontSize: 32 },
   row: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 10 },
-  rowRule: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
+  rowRule: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.rule },
   number: { color: colors.text, fontFamily: "Allo-SemiBold", fontSize: 15 },
   pill: {
     paddingHorizontal: 14,

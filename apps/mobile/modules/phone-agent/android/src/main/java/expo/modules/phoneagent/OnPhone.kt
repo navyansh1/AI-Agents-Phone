@@ -247,10 +247,13 @@ class OnPhone(private val context: android.content.Context, private val base: Do
                 val only = e164(args.optString("number"))
                 val n = args.optInt("limit", 5).coerceIn(1, 10)
                 // Filter on the phone: equality plus ordering would need a composite index.
-                val docs = (if (only != null) await(col("calls").whereEqualTo("to", only).limit(60).get()).documents
+                // Match on the last 10 digits so +91, 0-prefixed and plain numbers all find the same person.
+                val tail = only?.filter { it.isDigit() }?.takeLast(10)
+                val docs = (if (tail != null) await(col("calls").orderBy("createdAt", com.google.firebase.firestore.Query.Direction.DESCENDING).limit(150).get()).documents
+                        .filter { (it.getString("to") ?: "").filter { ch -> ch.isDigit() }.endsWith(tail) }
                     else await(col("calls").orderBy("createdAt", com.google.firebase.firestore.Query.Direction.DESCENDING).limit(n.toLong()).get()).documents)
                     .sortedByDescending { it.getLong("createdAt") ?: 0 }.take(n)
-                JSONObject().put("calls", JSONArray(docs.map { d -> JSONObject().put("number", d.getString("to")).put("direction", d.getString("direction"))
+                JSONObject().put("calls", JSONArray(docs.map { d -> JSONObject().put("number", Caller.pretty(d.getString("to"))).put("name", Caller.name(context, d.getString("to"))).put("direction", d.getString("direction"))
                     .put("status", d.getString("status")).put("when", java.text.SimpleDateFormat("EEE d MMM h:mm a", java.util.Locale.ENGLISH).format(java.util.Date(d.getLong("createdAt") ?: 0)))
                     .put("summary", (d.getString("summary") ?: d.getString("mission") ?: "").replace("**", "").take(400)) }))
             }
@@ -273,12 +276,22 @@ class OnPhone(private val context: android.content.Context, private val base: Do
                 recentBatches[key]?.let { return JSONObject().put("batch_id", it.first).put("queued", numbers.size).put("note", "Already queued; not queued again.") }
                 val batch = "b" + java.lang.Long.toString(System.currentTimeMillis(), 36)
                 recentBatches[key] = Pair(batch, System.currentTimeMillis())
+                // Calling hours protect other people. Outside them, the batch waits for the next start instead of failing at dial time.
+                val config = cfg(); val start = config.optInt("startHour", 9); val end = config.optInt("endHour", 20)
+                val now = Calendar.getInstance(); val hour = now.get(Calendar.HOUR_OF_DAY)
+                val waits = numbers.any { !isOwnerNumber(it) } && hour !in start until end
+                val startAt = if (!waits) System.currentTimeMillis() else (now.clone() as Calendar).apply {
+                    if (hour >= end) add(Calendar.DAY_OF_YEAR, 1)
+                    set(Calendar.HOUR_OF_DAY, start); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
+                }.timeInMillis
                 numbers.forEachIndexed { i, to ->
-                    command(ctx.deviceId, to, args.optString("mission"), mapOf("expiresAt" to System.currentTimeMillis() + (20 + i * 8) * 60_000L,
+                    command(ctx.deviceId, to, args.optString("mission"), mapOf("notBefore" to startAt, "expiresAt" to startAt + (20 + i * 8) * 60_000L,
                         "batchId" to batch, "source" to ctx.source, "request" to args.optString("goal").ifBlank { args.optString("mission") }.take(1000)))
                 }
+                val at = java.text.SimpleDateFormat("EEE h:mm a", java.util.Locale.ENGLISH).format(java.util.Date(startAt))
                 JSONObject().put("batch_id", batch).put("queued", numbers.size)
-                    .put("note", "Calls start one after another. When all are done, DialSonic writes a report and calls the owner with it, so do not schedule a separate callback.")
+                    .put("note", (if (waits) "It is outside calling hours ($start:00 to $end:00), so the calls start at $at. Tell the owner. " else "Calls start one after another. ") +
+                        "When all are done, DialSonic writes a report and calls the owner with it, so do not schedule a separate callback.")
             }
             "call_results" -> {
                 val out = JSONArray()
@@ -383,13 +396,14 @@ class OnPhone(private val context: android.content.Context, private val base: Do
             if (c.getString("status") in setOf("pending", "claimed")) return null
             val call = c.getString("callId")?.takeIf { it.isNotBlank() }?.let { await(col("calls").document(it).get()) }
             if (call != null && (call.getString("status") !in finished || call.getString("summaryStatus") == "pending")) return null
-            rows += "- ${c.getString("to")}: " + if (call != null) "${call.getString("status")}, ${call.getLong("durationSeconds") ?: 0}s. ${call.getString("summary") ?: call.getString("error") ?: "No summary."}"
+            val who = c.getString("to").let { n -> Caller.name(context, n)?.let { "$it (${Caller.pretty(n)})" } ?: Caller.pretty(n) }
+            rows += "- $who: " + if (call != null) "${call.getString("status")}, ${call.getLong("durationSeconds") ?: 0}s. ${call.getString("summary") ?: call.getString("error") ?: "No summary."}"
                 else "not called (${c.getString("error") ?: c.getString("status")})"
         }
         val request = cmds[0].getString("request") ?: cmds[0].getString("mission") ?: ""
         val source = cmds[0].getString("source") ?: ""
         val report = ask("Write a short report for the owner about a batch of phone calls DialSonic made for them. Their request: \"${request.take(1000)}\".\n" +
-            "Compare what each number said (prices in ₹, availability, delivery, conditions, negotiated offers), name the best option and say what to do next. Plain text, at most 12 lines, easy to read aloud. Results:\n" +
+            "Start with the answer in one line. Then compare what each person or shop said (prices in ₹, availability, delivery, conditions, offers), name the best option and the next step. Call people by name when known, numbers as 10 digits. Plain text, no markdown, at most 8 short lines, easy to read aloud. Results:\n" +
             rows.joinToString("\n").take(30000))
         // A transaction makes sure only one finishing call reports the batch.
         val first = await(base.firestore.runTransaction { tx ->

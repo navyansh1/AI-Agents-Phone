@@ -2,13 +2,13 @@
   "expo": {
     "name": "DialSonic",
     "slug": "linekeeper",
-    "version": "0.2.0",
+    "version": "0.3.0",
     "scheme": "linekeeper",
     "orientation": "portrait",
     "userInterfaceStyle": "dark",
     "android": {
       "package": "com.navy.phoneagent",
-      "versionCode": 10,
+      "versionCode": 11,
       "allowBackup": false,
       "permissions": [
         "CALL_PHONE",
@@ -81,11 +81,18 @@
         {
           "backgroundColor": "#241e28",
           "image": "./assets/splash-wordmark.png",
-          "imageWidth": 240
+          "imageWidth": 190
         }
       ],
       "expo-sharing",
-      "expo-audio"
+      "expo-audio",
+      [
+        "expo-video",
+        {
+          "supportsBackgroundPlayback": false,
+          "supportsPictureInPicture": false
+        }
+      ]
     ],
     "runtimeVersion": {
       "policy": "fingerprint"

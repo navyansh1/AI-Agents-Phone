@@ -42,6 +42,7 @@ import {
   type Device,
 } from "../../../packages/core";
 import { PortalHaze } from "./PortalHaze";
+import { AuthPage } from "./AuthPage";
 import { Connectors } from "./Connectors";
 import { Campaign } from "./Campaign";
 import { Knowledge } from "./Knowledge";
@@ -447,9 +448,16 @@ function App() {
       }
     />
   );
+  // Nobody signed in: the dashboard opens on its own sign-in / new account page.
+  // One background stays mounted for every state (the WebGL flow does not survive remounting).
+  const signedOut = !loading && !user && !demo;
   return (
+    <>
+    <PortalHaze strong={signedOut} />
+    {loading ? null : signedOut ? (
+      <AuthPage onSample={() => setDemo(true)} />
+    ) : (
     <div className="shell">
-      <PortalHaze />
       <aside className="sidebar">
         <div className="brand">
           <span className="wordmark">DialSonic</span>
@@ -526,9 +534,9 @@ function App() {
             {(!user || demo) && (
               <button
                 className="secondary"
-                onClick={() => setConnectOpen(true)}
+                onClick={() => (user ? setConnectOpen(true) : setDemo(false))}
               >
-                Connect workspace
+                {user ? "Connect workspace" : "Sign in"}
               </button>
             )}
           </div>
@@ -1154,6 +1162,8 @@ function App() {
         </div>
       )}
     </div>
+    )}
+    </>
   );
 }
 // Opened inside the DialSonic app: borderless, dark and full screen (see .in-app in style.css).

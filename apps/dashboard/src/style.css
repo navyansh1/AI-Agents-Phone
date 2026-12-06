@@ -1474,9 +1474,10 @@ tbody tr:hover {
 
 /* Plum theme everywhere (browser and app): same palette as the DialSonic app. */
 .plum { --line: #78657566; --muted: #d9cdd0; --green: #f3d6b0; color: #faf5f0; background: #241e28; }
-.plum body { background: #241e28; }
-.plum .portal-haze { opacity: 0.55; }
-.plum .portal-haze::after { background: #241e28b3; }
+/* Plum lives on html only: a body background would paint over the fixed z-index -1 flow. */
+.plum body { background: transparent; }
+.plum .portal-haze { opacity: 0.75; }
+.plum .portal-haze::after { background: #241e2899; }
 .plum .topbar { background: #241e2899; border-bottom-color: #78657566; }
 .plum h1, .plum h2, .plum h3, .plum label, .plum .metric strong, .plum .device h2,
 .plum .task-list h3, .plum .empty h3, .plum .connection, .plum .wordmark { color: #faf5f0; }

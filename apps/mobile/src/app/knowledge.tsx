@@ -138,7 +138,7 @@ export default function Knowledge() {
               const blob = blobs[f.id];
               const isImage = (f.mimeType || blob?.mimeType || "").startsWith("image/");
               return (
-                <View key={f.id} style={{ borderTopWidth: 0.5, borderTopColor: colors.border, paddingTop: 10 }}>
+                <View key={f.id} style={{ borderTopWidth: 0.5, borderTopColor: colors.rule, paddingTop: 10 }}>
                   <Pressable accessibilityRole="button" accessibilityState={{ expanded: open === f.id }} onPress={() => void expand(f)}>
                     <Text numberOfLines={1} style={[ui.body, { color: colors.text, fontFamily: "Allo-SemiBold" }]}>
                       {f.name}
