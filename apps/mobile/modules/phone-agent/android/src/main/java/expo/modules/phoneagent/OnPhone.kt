@@ -120,7 +120,10 @@ class OnPhone(private val context: android.content.Context, private val base: Do
             mapOf("numbers" to JSONObject().put("type", "ARRAY").put("items", JSONObject().put("type", "STRING")).put("description", "Phone numbers"),
                 "mission" to prop("STRING", "Instructions for each call"), "goal" to prop("STRING", "The owner's request in their words, for the report")), listOf("numbers", "mission")),
         decl("call_results", "Get the status and summaries of calls in a batch queued earlier.", mapOf("batch_id" to prop("STRING", "Batch id from queue_calls")), listOf("batch_id")),
-        decl("web_answer", "Answer a question with a live Google search (prices, facts, opening hours, news).", mapOf("question" to prop("STRING", "The question")), listOf("question")),
+        decl("recent_calls", "Recent calls with outcome and summary, newest first; optionally only one number.",
+            mapOf("number" to prop("STRING", "Optional phone number"), "limit" to prop("NUMBER", "1-10, default 5"))),
+        decl("list_bookings", "Upcoming appointments and meetings, optionally for one date (YYYY-MM-DD).", mapOf("date" to prop("STRING", "Optional date"))),
+        decl("web_answer", "Answer a question with live Google Search and Maps: prices, facts, opening hours, news, distances and travel time from where the phone is.", mapOf("question" to prop("STRING", "The question")), listOf("question")),
         decl("send_sms", "Send a text message (SMS) from this phone to any number, e.g. the owner or a shop.",
             mapOf("to" to prop("STRING", "Phone number"), "text" to prop("STRING", "The message")), listOf("to", "text")),
     )
@@ -143,6 +146,20 @@ class OnPhone(private val context: android.content.Context, private val base: Do
         if (owner) list += ownerOnly else if (sms != null) list += callerSms
         if (f.bookings) list += bookingSkills
         return JSONArray(list)
+    }
+
+    /** The current call so far, fragments joined by speaker, last ~1,500 characters. */
+    private fun conversation(callId: String?): String {
+        if (callId == null) return ""
+        val lines = mutableListOf<Pair<String, String>>()
+        runCatching { await(col("calls").document(callId).collection("turns").orderBy("sequence").get()).documents }.getOrNull()?.forEach { d ->
+            val role = d.getString("role") ?: return@forEach; val t = d.getString("text")?.trim().orEmpty()
+            if (role == "system" || t.isEmpty()) return@forEach
+            if (lines.lastOrNull()?.first == role) lines[lines.size - 1] = role to (lines.last().second + " " + t) else lines += role to t
+        }
+        if (lines.isEmpty()) return ""
+        val text = lines.joinToString("\n") { (r, t) -> (if (r == "agent") "You: " else "They: ") + t }
+        return ". Earlier conversation:\n" + text.takeLast(1500)
     }
 
     private val recentBatches = java.util.concurrent.ConcurrentHashMap<String, Pair<String, Long>>()
@@ -170,8 +187,10 @@ class OnPhone(private val context: android.content.Context, private val base: Do
                 val hour = Calendar.getInstance().apply { timeInMillis = due }.get(Calendar.HOUR_OF_DAY)
                 val config = cfg()
                 require(isOwnerNumber(to) || hour in config.optInt("startHour",9) until config.optInt("endHour",20)) { "Outside calling hours. Offer another time." }
-                val mission = if (callback) args.optString("note").ifBlank { "Return the requested call" } else args.optString("mission")
-                require(mission.isNotBlank()) { "Missing call purpose" }
+                val asked = if (callback) args.optString("note").ifBlank { "Return the requested call" } else args.optString("mission")
+                require(asked.isNotBlank()) { "Missing call purpose" }
+                // A call-back to the same person carries what was said, so the next call knows why it is happening.
+                val mission = if (callback || isOwnerNumber(to)) asked + conversation(ctx.callId) else asked
                 val id = command(ctx.deviceId, to, mission, mapOf("notBefore" to due, "expiresAt" to due + 15 * 60_000, "source" to if (callback) "callback" else ctx.source))
                 JSONObject().put("scheduled", true).put("id", id)
             }
@@ -224,6 +243,24 @@ class OnPhone(private val context: android.content.Context, private val base: Do
                 await(contact.set(mapOf("notes" to (if (old.isBlank()) "" else "$old\n") + args.optString("note").take(500), "updatedAt" to System.currentTimeMillis()), SetOptions.merge()))
                 JSONObject().put("saved", true)
             }
+            "recent_calls" -> {
+                val only = e164(args.optString("number"))
+                val n = args.optInt("limit", 5).coerceIn(1, 10)
+                // Filter on the phone: equality plus ordering would need a composite index.
+                val docs = (if (only != null) await(col("calls").whereEqualTo("to", only).limit(60).get()).documents
+                    else await(col("calls").orderBy("createdAt", com.google.firebase.firestore.Query.Direction.DESCENDING).limit(n.toLong()).get()).documents)
+                    .sortedByDescending { it.getLong("createdAt") ?: 0 }.take(n)
+                JSONObject().put("calls", JSONArray(docs.map { d -> JSONObject().put("number", d.getString("to")).put("direction", d.getString("direction"))
+                    .put("status", d.getString("status")).put("when", java.text.SimpleDateFormat("EEE d MMM h:mm a", java.util.Locale.ENGLISH).format(java.util.Date(d.getLong("createdAt") ?: 0)))
+                    .put("summary", (d.getString("summary") ?: d.getString("mission") ?: "").replace("**", "").take(400)) }))
+            }
+            "list_bookings" -> {
+                val day = args.optString("date").takeIf { it.matches(Regex("\\d{4}-\\d{2}-\\d{2}")) }
+                val today = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())
+                val docs = await(if (day != null) col("bookings").whereEqualTo("date", day).get() else col("bookings").whereGreaterThanOrEqualTo("date", today).limit(30).get()).documents
+                JSONObject().put("bookings", JSONArray(docs.filter { it.getString("status") != "cancelled" }.sortedBy { (it.getString("date") ?: "") + (it.getString("time") ?: "") }.take(15)
+                    .map { JSONObject().put("date", it.getString("date")).put("time", it.getString("time")).put("name", it.getString("name")).put("reason", it.getString("reason")).put("phone", it.getString("phone")) }))
+            }
             "recall" -> JSONObject().put("notes", await(contact.get()).getString("notes") ?: "Nothing saved yet.")
             "find_businesses" -> JSONObject().put("results", places(args.optString("query"), args.optInt("limit", 5), args.optString("near"), ctx.location))
             "queue_calls" -> {
@@ -263,8 +300,19 @@ class OnPhone(private val context: android.content.Context, private val base: Do
                     "summary" to text, "createdAt" to System.currentTimeMillis(), "durationSeconds" to 0))) }
                 JSONObject().put("sent", true).put("to", to)
             }
-            "web_answer" -> JSONObject().put("answer", ask("Answer briefly for a phone conversation (2-4 sentences, include numbers/prices if relevant): " + args.optString("question").take(1000),
-                JSONObject().put("tools", JSONArray().put(JSONObject().put("google_search", JSONObject())))))
+            "web_answer" -> {
+                // Owner only: give the search the phone's position so "distance to the airport" or "nearest pharmacy"
+                // has a starting point; Google Maps grounding answers distances and travel times.
+                val ll = ctx.location.takeIf { ctx.owner }.orEmpty().split(",").mapNotNull { it.trim().toDoubleOrNull() }.takeIf { it.size == 2 }
+                val here = ll?.let { " The person asking is at latitude ${it[0]}, longitude ${it[1]}; treat that as 'here' and give distance and typical drive time when relevant." } ?: ""
+                val prompt = "Answer briefly for a phone conversation (2-4 sentences, include numbers/prices if relevant).$here Question: " + args.optString("question").take(1000)
+                val search = JSONObject().put("google_search", JSONObject())
+                val answer = if (ll != null) runCatching {
+                    ask(prompt, JSONObject().put("tools", JSONArray().put(search).put(JSONObject().put("googleMaps", JSONObject())))
+                        .put("toolConfig", JSONObject().put("retrievalConfig", JSONObject().put("latLng", JSONObject().put("latitude", ll[0]).put("longitude", ll[1])))))
+                }.getOrNull() else null
+                JSONObject().put("answer", answer?.takeIf { it.isNotBlank() } ?: ask(prompt, JSONObject().put("tools", JSONArray().put(search))))
+            }
             "check_availability", "book_appointment" -> {
                 val date = args.optString("date").take(10)
                 if (!date.matches(Regex("\\d{4}-\\d{2}-\\d{2}"))) return JSONObject().put("error", "Use a date like 2026-12-06")

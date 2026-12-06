@@ -69,7 +69,7 @@ class AgentService : Service() {
     override fun onBind(intent: Intent?) = null
     override fun onCreate() {
         super.onCreate(); instance = this
-        cfg = Store.config(this)
+        cfg = Store.config(this); refreshPlace()
         try {
             require(cfg.has("firebase")) { "Save configuration first" }
             val manager = getSystemService(NotificationManager::class.java)
@@ -137,10 +137,20 @@ class AgentService : Service() {
         val b = brain ?: return
         Thread { runCatching { ownerTools = b.skills(true); callerTools = b.skills(false) } }.start()
     }
+    /** "Kolathur, Chennai (13.087,80.221)", refreshed off the main thread; used one call late at worst. */
+    @Volatile private var place = ""
+    private fun refreshPlace() = Thread {
+        val ll = lastLocation() ?: return@Thread
+        val (lat, lng) = ll.split(",").map { it.toDouble() }
+        @Suppress("DEPRECATION")
+        val a = runCatching { android.location.Geocoder(this, java.util.Locale.ENGLISH).getFromLocation(lat, lng, 1)?.firstOrNull() }.getOrNull()
+        val name = listOfNotNull(a?.subLocality, a?.locality).distinct().joinToString(", ")
+        place = (if (name.isBlank()) "" else "$name ") + "(%.4f,%.4f)".format(lat, lng)
+    }.start()
     private fun lastLocation(): String? = runCatching {
         val lm = getSystemService(android.location.LocationManager::class.java)
-        listOf(android.location.LocationManager.NETWORK_PROVIDER, android.location.LocationManager.GPS_PROVIDER)
-            .mapNotNull { lm.getLastKnownLocation(it) }.maxByOrNull { it.time }?.let { "${it.latitude},${it.longitude}" }
+        listOf("fused", android.location.LocationManager.NETWORK_PROVIDER, android.location.LocationManager.GPS_PROVIDER)
+            .mapNotNull { runCatching { lm.getLastKnownLocation(it) }.getOrNull() }.maxByOrNull { it.time }?.let { "${it.latitude},${it.longitude}" }
     }.getOrNull()
     /** Runs a skill for the live call on the phone and returns its JSON to Gemini. */
     private fun backendTool(name: String, args: JSONObject, respond: (JSONObject) -> Unit) {
@@ -372,7 +382,9 @@ class AgentService : Service() {
         silenceDeadline=System.currentTimeMillis()+20000
         ownerCall = e164(call?.details?.handle?.schemeSpecificPart) in ownerNumbers()
         usageLast = null; usageMessages = 0
+        refreshPlace()
         val sessionCfg = JSONObject(cfg.toString()).put("knowledgeBase", knowledgeText).put("ownerMode", ownerCall)
+            .put("currentPlace", if (ownerCall) place else "")
             .put("currentCaller", if (direction == "inbound") e164(call?.details?.handle?.schemeSpecificPart).orEmpty() else "")
             .put("remoteTools", if (ownerCall) ownerTools else callerTools)
         val native = setOf("hang_up","opt_out","send_dtmf","transfer_to_human")
