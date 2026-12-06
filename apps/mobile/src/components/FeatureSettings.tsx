@@ -1,8 +1,8 @@
 import React, { useCallback, useState } from "react";
 import { useFocusEffect } from "expo-router";
-import { Pressable, Switch, Text, TextInput, View } from "react-native";
+import { Keyboard, Pressable, Switch, Text, TextInput, View } from "react-native";
 import { Agent } from "../agent";
-import { colors, ui, radius } from "../ui";
+import { Button, colors, ui, radius } from "../ui";
 import { useToast } from "./Toast";
 import { add, query, type Device } from "../workspace";
 import { isOnline, makeCommand } from "../../../../packages/core";
@@ -40,7 +40,17 @@ const presets = [0, 50, 100, 250, 500];
 export function FeatureSettings() {
   const toast = useToast();
   const [customCap, setCustomCap] = useState(false);
+  const [capText, setCapText] = useState("");
   const [f, setF] = useState<Features>(featureDefaults);
+  const saveCap = () => {
+    const n = Math.round(Number(capText));
+    if (!n) return toast("Enter an amount in rupees");
+    // Preset amounts have their own chip; picking them keeps the chips in sync.
+    if (presets.includes(n)) return toast(`₹${n} is already an option. Pick it above.`);
+    Keyboard.dismiss();
+    setCapText("");
+    void set({ spendCap: n });
+  };
   useFocusEffect(
     useCallback(() => {
       void Agent.workspaceGet("settings/features")
@@ -131,15 +141,17 @@ export function FeatureSettings() {
           <TextInput
             style={[ui.input, { flex: 1 }]}
             keyboardType="number-pad"
-            defaultValue={presets.includes(f.spendCap) ? "" : String(f.spendCap)}
+            value={capText || (presets.includes(f.spendCap) ? "" : String(f.spendCap))}
+            onChangeText={(t) => setCapText(t.replace(/[^\d]/g, ""))}
             placeholder="Daily limit in rupees"
             placeholderTextColor="#a8949f"
             accessibilityLabel="Custom daily AI spend cap in rupees"
-            onEndEditing={(e) => {
-              const n = Math.round(Number(e.nativeEvent.text.replace(/[^\d]/g, "")));
-              if (n > 0) void set({ spendCap: n });
-            }}
+            returnKeyType="done"
+            onSubmitEditing={() => saveCap()}
           />
+          <View style={{ width: 96 }}>
+            <Button label="Set" primary disabled={!capText} onPress={() => saveCap()} />
+          </View>
         </View>
       )}
       {choice("Missed callers", f.followUp, [["off", "Off"], ["digest", "Digest"], ["call", "Call back"]], (v) => void set({ followUp: v }))}
