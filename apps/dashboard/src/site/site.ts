@@ -1,9 +1,72 @@
 import "./site.css";
+import flowVideo from "./flow.mp4";
 
-// The FeralUI flow (WebGL) loads after first paint so the page opens fast on phones.
+// Background flow. Phones play the same pre-rendered loop as the app (hardware video decode, a fraction of the CPU);
+// bigger screens run the live FeralUI engine, loaded after first paint. Both glide to rest after IDLE_MS without
+// input and glide back on the next touch, scroll, key or mouse move. See docs/PERFORMANCE.md.
+const IDLE_MS = 30_000;
+const RAMP_MS = 1400;
 const flow = document.getElementById("flow");
-if (flow) {
-  const start = () => void import("./haze").then(({ mountHaze }) => mountHaze(flow));
+const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const phone = matchMedia("(pointer: coarse) and (orientation: portrait)").matches;
+
+/** Eases a 0..1 speed to 0 when idle and back to 1 on activity; `park`/`unpark` stop and restart the work. */
+function easeWhenIdle(apply: (speed: number) => void, park: () => void, unpark: () => void) {
+  let speed = 1, from = 1, to = 1, t0 = 0, timer = 0, idle = 0;
+  const step = () => {
+    const k = Math.min(1, (performance.now() - t0) / RAMP_MS);
+    speed = from + (to - from) * (0.5 - Math.cos(Math.PI * k) / 2);
+    // Never hand 0 to a waking engine, or it would park again on its first frame.
+    apply(to > 0 ? Math.max(speed, 0.001) : speed);
+    if (k < 1) timer = window.setTimeout(step, 40);
+    else if (to === 0) park();
+  };
+  const go = (target: number) => {
+    if (to === target) return;
+    clearTimeout(timer);
+    from = speed;
+    to = target;
+    t0 = performance.now();
+    if (target > 0) {
+      apply(Math.max(speed, 0.001));
+      unpark();
+    }
+    step();
+  };
+  const wake = () => {
+    clearTimeout(idle);
+    idle = window.setTimeout(() => go(0), IDLE_MS);
+    go(1);
+  };
+  for (const type of ["pointermove", "pointerdown", "keydown", "wheel", "scroll", "touchstart"])
+    addEventListener(type, wake, { passive: true });
+  wake();
+}
+
+if (flow && phone) {
+  const video = document.createElement("video");
+  Object.assign(video, { muted: true, loop: true, playsInline: true, autoplay: !calm, preload: "auto", disablePictureInPicture: true });
+  video.setAttribute("aria-hidden", "true");
+  video.src = flowVideo;
+  video.addEventListener(calm ? "loadeddata" : "playing", () => flow.classList.add("ready"), { once: true });
+  flow.append(video);
+  if (!calm)
+    easeWhenIdle(
+      (speed) => (video.playbackRate = Math.max(0.0625, speed)),
+      () => video.pause(),
+      () => void video.play().catch(() => {}),
+    );
+} else if (flow) {
+  const start = () =>
+    void import("./haze").then(({ mountHaze }) => {
+      mountHaze(flow);
+      const g = globalThis as { __flowEase?: number; __flowWake?: (() => void) | null };
+      easeWhenIdle(
+        (speed) => (g.__flowEase = speed),
+        () => {},
+        () => g.__flowWake?.(),
+      );
+    });
   if ("requestIdleCallback" in window) requestIdleCallback(start, { timeout: 1200 });
   else setTimeout(start, 300);
 }

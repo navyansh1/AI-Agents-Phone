@@ -11,7 +11,7 @@ import { useVideoPlayer, VideoView, type VideoPlayer } from "expo-video";
 import { useReducedMotion } from "../useReducedMotion";
 import { useAwake } from "../idle";
 
-// The live background is the website's FeralUI flow pre-rendered to a 24 s, 20 fps, 720x1560 MP4 that plays forward
+// The live background is the website's FeralUI flow pre-rendered to a 24 s, 30 fps, 720x1560 MP4 that plays forward
 // then backward (assets/flow.mp4, docs/PERFORMANCE.md). ExoPlayer decodes it in hardware onto a SurfaceView, so no JS
 // or WebView work happens per frame. It still rests when idle (src/idle.ts) and wakes on the next touch.
 // Going idle eases the speed down to a stop and a touch eases it back up, so the motion never freezes or jumps.

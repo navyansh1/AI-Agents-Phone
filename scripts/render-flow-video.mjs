@@ -3,15 +3,15 @@
 //
 // Needs: Google Chrome, ffmpeg, and puppeteer-core (`npm i --no-save puppeteer-core` anywhere, then pass
 // PUPPETEER_DIR=<that folder> if it isn't in this repo's node_modules).
-// Run from the repo root:  node scripts/render-flow-video.mjs [frames=240] [fps=20] [dpr=2]
-// 240 forward frames at 20 fps play forward then backward: 478 frames, 23.9 s, seamless.
+// Run from the repo root:  node scripts/render-flow-video.mjs [frames=360] [fps=30] [dpr=2]
+// 360 forward frames at 30 fps play forward then backward: 718 frames, 23.9 s, seamless.
 import { createRequire } from "node:module";
 import { mkdtemp, mkdir, writeFile, symlink } from "node:fs/promises";
 import { execFileSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
-const [n = "240", fps = "20", dpr = "2"] = process.argv.slice(2);
+const [n = "360", fps = "30", dpr = "2"] = process.argv.slice(2);
 const N = +n, base = 1000 / +fps;
 const root = process.cwd();
 const req = createRequire(path.join(process.env.PUPPETEER_DIR || root, "package.json"));

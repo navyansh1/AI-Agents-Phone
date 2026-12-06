@@ -13862,16 +13862,26 @@ function Ei({
         q = !1,
         // Default cap: 24 fps on phones, 30 elsewhere (each frame repaints every pixel in JS).
         fps = globalThis.__flowFps ?? (window.matchMedia?.("(pointer: coarse)").matches ? 24 : 30),
+        // DialSonic: globalThis.__flowEase (0..1) scales the motion so the page can ease it to rest when idle.
+        // At 0 the loop parks itself (no frames at all) and globalThis.__flowWake() starts it again.
         U = (oe) => {
-          q ||
-            (i && i.current < F.current && (F.current = i.current),
-            X && (F.current += (r / 100) * W2 * Math.min(fps ? 0.25 : 0.05, (oe - X) / 1e3)),
+          if (q) return;
+          let ease = globalThis.__flowEase ?? 1;
+          (i && i.current < F.current && (F.current = i.current),
+            X && (F.current += (r / 100) * W2 * ease * Math.min(fps ? 0.25 : 0.05, (oe - X) / 1e3)),
             (X = oe),
             i && (i.current = F.current),
-            K(j, J, Q, F.current, !0),
-            fps
-              ? (T = setTimeout(() => (W = requestAnimationFrame(U)), Math.max(0, 1e3 / fps - 8)))
-              : (W = requestAnimationFrame(U)));
+            K(j, J, Q, F.current, !0));
+          if (ease <= 0) {
+            globalThis.__flowWake = () => {
+              globalThis.__flowWake = null;
+              q || ((X = 0), (W = requestAnimationFrame(U)));
+            };
+            return;
+          }
+          fps
+            ? (T = setTimeout(() => (W = requestAnimationFrame(U)), Math.max(0, 1e3 / fps - 8)))
+            : (W = requestAnimationFrame(U));
         };
       return (
         K(j, J, Q, F.current, !0),

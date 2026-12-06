@@ -19,7 +19,7 @@ import { CountUp, Enter, Swap } from "./src/motion";
 import { AgentToggle } from "./src/components/AgentToggle";
 import { needsYou } from "./src/components/ForYou";
 import { query, useLive, type Call, type Device } from "./src/workspace";
-import { FeedbackSheet } from "./src/components/BottomSheet";
+import { BottomSheet, FeedbackSheet } from "./src/components/BottomSheet";
 import { useToast } from "./src/components/Toast";
 import portal from "../../config/portal.json";
 import { syncPrompts } from "./src/prompts";
@@ -41,11 +41,9 @@ export default function App() {
   // Test call lives in Settings once call audio is verified.
   const phones = useLive(() => query<Device>("devices", null, false, 20), [] as Device[], 60_000);
   const verified = phones.data.some((d) => d.qualified);
-  const [deviceId, setDeviceId] = useState("");
-  // A clean stop marks this phone "stopped". If its record still says "running" while the service is gone, Android
-  // killed the agent (for example Samsung's Phone app took the default role), so it comes back once the role does.
-  const wasOn = useRef(false);
-  wasOn.current = phones.data.some((d) => d.id === deviceId && d.status === "running");
+  // Start agent while another app is the default phone app: our sheet explains, Continue opens Android's prompt,
+  // and the agent starts once DialSonic holds the role. Cancelling the prompt leaves everything as it was.
+  const [roleSheet, setRoleSheet] = useState(false);
   const askedForRole = useRef(false);
   const refresh = useCallback(async () => {
     const [native, settings, grants] = await Promise.all([
@@ -57,24 +55,37 @@ export default function App() {
         ),
       ),
     ]);
-    const next = JSON.parse(native);
-    setStatus(next);
+    setStatus(JSON.parse(native));
     const saved = JSON.parse(settings);
     // Guests (no account) are set up too; they just have no email.
     setWorkspace(saved.email || (saved.anonymous ? "guest" : ""));
-    setDeviceId(saved.deviceId || "");
     setPermissions(grants.every(Boolean));
-    if (askedForRole.current && next.defaultDialer) {
+  }, []);
+  // Back from Android's prompt (the app went behind it and returned): start if DialSonic was chosen,
+  // otherwise drop the request. Waiting for the return keeps the 3 s status poll from deciding too early.
+  useEffect(() => {
+    let away = false;
+    const subscription = AppState.addEventListener("change", (state) => {
+      if (!askedForRole.current) return;
+      if (state !== "active") {
+        away = true;
+        return;
+      }
+      if (!away) return;
+      away = false;
       askedForRole.current = false;
-      if (!next.service && wasOn.current && grants.every(Boolean)) {
-        await Agent.start();
-        toast("DialSonic is your phone app again · agent on");
-        setStatus(JSON.parse(await Agent.status()));
-      } else toast("DialSonic is your phone app again");
-    }
-  }, [toast]);
-  // Only the default phone app is missing (another dialer took it): ask Android directly, no setup screens.
-  const restorePhoneApp = async () => {
+      void (async () => {
+        const next = JSON.parse(await Agent.status());
+        if (next.defaultDialer && !next.service) {
+          await Agent.start();
+          toast("Starting agent…");
+        }
+        await refresh();
+      })().catch((error) => setMessage(error instanceof Error ? error.message : String(error)));
+    });
+    return () => subscription.remove();
+  }, [refresh, toast]);
+  const askForRole = async () => {
     askedForRole.current = true;
     try {
       await Agent.requestDialer();
@@ -101,6 +112,10 @@ export default function App() {
     }, [refresh]),
   );
   const toggle = async () => {
+    if (!status.service && !status.defaultDialer) {
+      setRoleSheet(true);
+      return;
+    }
     setBusy(true);
     try {
       await (status.service ? Agent.stop() : Agent.start());
@@ -149,15 +164,15 @@ export default function App() {
             <AgentToggle
               running={Boolean(status.service)}
               onPress={() => void toggle()}
-              disabled={busy || (!status.service && (!permissions || !status.defaultDialer))}
+              disabled={busy || (!status.service && !permissions)}
             />
           ) : (
             <Link href="/setup" asChild>
               <Button label="Set up phone" icon="workspace" primary />
             </Link>
           )}
-          {!!workspace && permissions && !status.defaultDialer && (
-            <Button label="Make DialSonic your phone app" icon="workspace" leading onPress={() => void restorePhoneApp()} />
+          {!!workspace && permissions && !status.defaultDialer && !status.service && (
+            <Text style={[ui.note, { textAlign: "center" }]}>DialSonic isn't your default phone app</Text>
           )}
           {!!workspace && !permissions && (
             <Link href="/setup/access" asChild>
@@ -193,6 +208,28 @@ export default function App() {
           </Link>
         </View>
       </ScrollView>
+      <BottomSheet
+        visible={roleSheet}
+        title="Make DialSonic your phone app"
+        closeLabel="Not now"
+        action={{
+          label: "Continue",
+          onPress: () => {
+            setRoleSheet(false);
+            void askForRole();
+          },
+        }}
+        onClose={() => setRoleSheet(false)}
+      >
+        <View style={{ gap: 8 }}>
+          {["Only the default phone app can answer calls", "Next: pick DialSonic, then Set as default", "The agent starts right after"].map((point, i) => (
+            <View key={point} style={{ flexDirection: "row", gap: 10, alignItems: "flex-start" }}>
+              <Text style={[ui.body, { color: colors.accent, width: 16 }]}>{i + 1}</Text>
+              <Text style={[ui.body, { color: colors.text, flex: 1 }]}>{point}</Text>
+            </View>
+          ))}
+        </View>
+      </BottomSheet>
       <FeedbackSheet message={message} onClose={() => setMessage("")} />
     </Screen>
   );
