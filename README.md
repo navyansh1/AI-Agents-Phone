@@ -2,6 +2,7 @@
 
 DialSonic turns an Android phone and its SIM into an always-on AI phone agent. Gemini Live answers and places real SIM calls, and the owner gives it jobs by calling it from their own number ("find 5 car battery shops in Chennai, get prices and negotiate"), by chat in the app, or from Claude/ChatGPT. It runs on the phone itself. Firebase stores data, and a small relay remains only for the AI-app connector.
 
+- **Made by:** [Navyansh Kothari](https://www.navygeeks.in) (NavyGeeks)
 - **Website:** https://dialsonic.web.app (landing page with campaigns, stack comparison and a cost calculator). The web dashboard is at https://dialsonic.web.app/dashboard/.
 - **Expo project:** https://expo.dev/accounts/navycodesvibrance/projects/linekeeper
 - **Phone used:** Samsung Galaxy S25 FE (SM-S731U1), BSNL SIM. Owner/master number +91 98841 16525.

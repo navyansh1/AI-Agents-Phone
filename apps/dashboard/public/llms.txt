@@ -12,4 +12,4 @@
 ## Links
 - Website: https://dialsonic.web.app/
 - Source code: https://github.com/navyansh1/AI-Agents-Phone
-- Made by NavyGeeks: https://www.navygeeks.in/
+- Made by Navyansh Kothari (NavyGeeks), AI/ML engineer and app developer: https://www.navygeeks.in/
