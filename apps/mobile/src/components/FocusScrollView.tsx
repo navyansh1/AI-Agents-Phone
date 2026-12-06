@@ -73,7 +73,8 @@ export function FocusScrollView({
         typing && {
           justifyContent: "flex-start",
           paddingTop: topInset + 12,
-          paddingBottom: 24,
+          // Room to scroll the focused field above the keyboard, even on short pages.
+          paddingBottom: (Keyboard.metrics()?.height ?? 320) + 24,
         },
       ]}
       onFocus={schedule}
