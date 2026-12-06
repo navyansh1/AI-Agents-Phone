@@ -19,7 +19,7 @@ export default function RootLayout() {
   const reduced = useReducedMotion();
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
-      <HazeBackground />
+      <HazeBackground live />
       <StatusBar style="light" />
       {!loaded && !error ? (
         <View

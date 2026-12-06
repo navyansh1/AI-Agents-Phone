@@ -25,11 +25,13 @@ import { Button, colors, InfoRow, ui, radius } from "../ui";
 import { callCost, rupees, rupeesPerMinute } from "../pricing";
 import { isOnline, makeCommand, metrics } from "../../../../packages/core";
 import { useAccount } from "../account";
+import { useContactNames } from "../contacts";
 import { ConfirmSheet } from "../components/BottomSheet";
 import {
   add,
   day,
   duration,
+  headline,
   plain,
   pretty,
   query,
@@ -154,6 +156,7 @@ const filters = [
 ] as const;
 
 function Calls({ calls: all, loading }: { calls: Call[]; loading: boolean }) {
+  const nameOf = useContactNames();
   const [range, setRange] = useState<Range>(() => preset("7"));
   const [filter, setFilter] = useState("all");
   // Texts are their own filter; every other view counts calls only.
@@ -211,10 +214,10 @@ function Calls({ calls: all, loading }: { calls: Call[]; loading: boolean }) {
                 <View style={{ flex: 1, gap: 2 }}>
                   <Text style={s.number}>
                     {c.direction === "sms" ? "SMS sent · " : c.direction === "inbound" ? "↙ " : "↗ "}
-                    {pretty(c.to)}
+                    {nameOf(c.to) || pretty(c.to)}
                   </Text>
                   <Text numberOfLines={1} style={ui.note}>
-                    {c.summary ? plain(c.summary.split("\n")[0]) : c.direction === "outbound" && !c.probe ? plain(c.mission) : "No summary"}
+                    {c.summary ? headline(c.summary) : c.direction === "outbound" && !c.probe ? plain(c.mission) : "No summary"}
                   </Text>
                 </View>
                 <View style={{ alignItems: "flex-end", gap: 4 }}>
@@ -253,6 +256,7 @@ function Tasks({
   phone?: Device;
   onQueued: () => void;
 }) {
+  const nameOf = useContactNames();
   const toast = useToast();
   // Settings changes and phone-control commands are plumbing, not tasks the owner gave.
   const calls = tasks.filter((t) => t.type === "call");
@@ -305,7 +309,7 @@ function Tasks({
                   {t.mission?.split(". Earlier conversation")[0] || "Call"}
                 </Text>
                 <Text style={ui.note}>
-                  {pretty(t.to)} ·{" "}
+                  {nameOf(t.to) || pretty(t.to)} ·{" "}
                   {t.notBefore && t.status === "pending" ? `due ${when(t.notBefore)}` : when(t.createdAt)}
                 </Text>
                 {!!t.error && <Text style={[ui.note, { color: colors.danger }]}>{t.error}</Text>}
@@ -328,7 +332,9 @@ function Spend({ calls }: { calls: Call[] }) {
     const seconds = scoped.reduce((t, c) => t + (c.durationSeconds || 0), 0);
     const byDay = new Map<string, number>();
     const byKind = new Map<string, number>();
-    let tokens = 0;
+    // On-phone voice detection: share of call audio actually streamed to Gemini.
+    let heard = 0,
+      sent = 0;
     for (const c of scoped) {
       const cost = callCost(c.durationSeconds || 0);
       byDay.set(day(c.createdAt), (byDay.get(day(c.createdAt)) || 0) + cost);
@@ -340,16 +346,17 @@ function Spend({ calls }: { calls: Call[] }) {
             ? "Incoming (receptionist)"
             : "Outgoing (tasks & campaigns)";
       byKind.set(kind, (byKind.get(kind) || 0) + cost);
-      try {
-        tokens += JSON.parse(c.usage || "{}").totalTokenCount || 0;
-      } catch {}
+      if (c.audioMs && c.audioSentMs != null) {
+        heard += c.audioMs;
+        sent += c.audioSentMs;
+      }
     }
     const connected = scoped.filter((c) => (c.durationSeconds || 0) > 0).length;
     return {
       seconds,
       cost: callCost(seconds),
       connected,
-      tokens,
+      sentShare: heard ? Math.round((sent / heard) * 100) : null,
       byDay: [...byDay.entries()].reverse(),
       byKind: [...byKind.entries()].sort((a, b) => b[1] - a[1]),
     };
@@ -361,7 +368,7 @@ function Spend({ calls }: { calls: Call[] }) {
         <Metric label="Est. AI cost" value={rupees(stats.cost)} />
         <Metric label="Call minutes" value={Math.round(stats.seconds / 60)} />
         <Metric label="Avg per call" value={rupees(stats.connected ? stats.cost / stats.connected : 0)} />
-        <Metric label="Gemini tokens" value={stats.tokens ? stats.tokens.toLocaleString("en-IN") : "—"} />
+        <Metric label="Audio sent to AI" value={stats.sentShare == null ? "—" : `${stats.sentShare}%`} />
       </View>
       <View style={ui.surface}>
         <Text style={ui.label}>By day</Text>

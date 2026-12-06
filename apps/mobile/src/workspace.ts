@@ -9,6 +9,9 @@ export type { CallRecord, Device };
 export type Call = CallRecord & {
   ownerCall?: boolean;
   usage?: string;
+  /** Call audio heard vs streamed to Gemini (on-phone voice detection). */
+  audioMs?: number;
+  audioSentMs?: number;
   connectedAt?: number;
   endedAt?: number;
   handoff?: string;
@@ -99,7 +102,10 @@ export function when(t: number) {
 export const plain = (text = "") =>
   text.replace(/\*\*|__|`|^#+\s*/gm, "").replace(/^\s*[-*]\s+/gm, "").replace(/^(Reason|Summary):\s*/i, "").trim();
 /** +919884116525 → +91 98841 16525 (other countries unchanged). */
-export const pretty = (n = "") => (/^\+91\d{10}$/.test(n) ? `+91 ${n.slice(3, 8)} ${n.slice(8)}` : n);
+// Indian numbers read as 10 digits in two groups ("95662 16689"), never with +91.
+export const pretty = (n = "") => (/^\+91\d{10}$/.test(n) ? `${n.slice(3, 8)} ${n.slice(8)}` : n);
+/** First summary line for lists, without a "Reason:" label. */
+export const headline = (summary = "") => plain((summary.split("\n").find((l) => l.trim()) || "").replace(/^\W*reason\W*:\s*/i, ""));
 export function day(t: number) {
   const d = new Date(t);
   return `${d.getDate()} ${months[d.getMonth()]}`;

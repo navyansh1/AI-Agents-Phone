@@ -16,7 +16,7 @@ export default function WebDashboardScreen() {
     <View style={{ flex: 1, backgroundColor: colors.background }}>
       <WebView
         source={{
-          uri: `${portal.url}/?app=1${section === "settings" || section === "tasks" ? `#${section}` : ""}`,
+          uri: `${portal.url}/dashboard/?app=1${section === "settings" || section === "tasks" ? `#${section}` : ""}`,
         }}
         injectedJavaScriptBeforeContentLoaded={`document.documentElement.style.setProperty("--app-top","${insets.top}px");true;`}
         style={{ flex: 1, backgroundColor: colors.background }}

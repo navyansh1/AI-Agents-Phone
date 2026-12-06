@@ -17,13 +17,13 @@ export function ReachablePage({
   return (
     <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
       <Screen>
-        {/* One-handed layout (as in Refero): the back arrow and title sit with the content,
-            which starts well below the top and centres vertically when it is short. */}
+        {/* One-handed layout (as in Refero): the back arrow and title sit with the content, well below
+            the top, at the same height on every page (short pages no longer centre vertically). */}
         <FocusScrollView
             showsVerticalScrollIndicator
             persistentScrollbar
           keyboardShouldPersistTaps="handled"
-          contentContainerStyle={[ui.page, { flexGrow: 1, justifyContent: "center", paddingTop: "8%", gap: 28 }]}
+          contentContainerStyle={[ui.page, { flexGrow: 1, paddingTop: "14%", gap: 28 }]}
         >
           <Enter style={{ gap: 6, marginBottom: 12 }}>
             <BackArrow inline onPress={() => (router.canGoBack() ? router.back() : router.dismissTo("/"))} />

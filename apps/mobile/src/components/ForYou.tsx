@@ -5,6 +5,7 @@ import { colors, ui, radius } from "../ui";
 import { useToast } from "./Toast";
 import { add, plain, pretty, query, useLive, when, type Call, type Device } from "../workspace";
 import { isOnline, makeCommand } from "../../../../packages/core";
+import { useContactNames } from "../contacts";
 
 // "For you": everything that needs the owner — callers who asked for a human, missed calls,
 // people who hung up early — plus the booking calendar and what DialSonic remembers.
@@ -41,6 +42,12 @@ export function needsYou(calls: Call[], now: number): Need[] {
 
 export function ForYou({ calls, phone, onChanged }: { calls: Call[]; phone?: Device; onChanged: () => void }) {
   const toast = useToast();
+  const nameOf = useContactNames();
+  const takesBookings = useLive(
+    () => Agent.workspaceGet("settings/features").then((json: string) => !!JSON.parse(json || "{}")?.bookings),
+    true,
+    60_000,
+  ).data;
   const bookings = useLive(() => query<Booking>("bookings", "date", false, 200), [] as Booking[], 30_000);
   const contacts = useLive(() => query<Contact>("contacts", null, false, 200), [] as Contact[], 30_000);
   const [editing, setEditing] = useState<Record<string, string>>({});
@@ -86,8 +93,14 @@ export function ForYou({ calls, phone, onChanged }: { calls: Call[]; phone?: Dev
   return (
     <>
       <View style={s.hero}>
-        <Text style={s.heroCount}>{needs.length}</Text>
-        <Text style={ui.body}>{needs.length === 1 ? "person needs you" : needs.length ? "people need you" : "All caught up"}</Text>
+        {needs.length ? (
+          <>
+            <Text style={s.heroCount}>{needs.length}</Text>
+            <Text style={ui.body}>{needs.length === 1 ? "person needs you" : "people need you"}</Text>
+          </>
+        ) : (
+          <Text style={[ui.body, { color: colors.accent }]}>✓ All caught up</Text>
+        )}
       </View>
 
       {needs.map(({ call: c, kind, reason }) => (
@@ -96,7 +109,7 @@ export function ForYou({ calls, phone, onChanged }: { calls: Call[]; phone?: Dev
             <Text style={[s.kind, { color: kinds[kind].tone }]}>{kinds[kind].label}</Text>
             <Text style={ui.note}>{when(c.createdAt)}</Text>
           </View>
-          <Text style={s.number}>{pretty(c.to)}</Text>
+          <Text style={s.number}>{nameOf(c.to) || pretty(c.to)}</Text>
           <Text style={ui.note} numberOfLines={3}>
             {reason}
           </Text>
@@ -139,7 +152,7 @@ export function ForYou({ calls, phone, onChanged }: { calls: Call[]; phone?: Dev
             </Pressable>
           </View>
         ))}
-        {!onDay.length && <Text style={ui.note}>Nothing booked. Turn on Take bookings in Settings to let DialSonic book callers.</Text>}
+        {!onDay.length && <Text style={ui.note}>{takesBookings ? "Nothing booked this day." : "Nothing booked. Turn on Take bookings in Call features to let DialSonic book callers."}</Text>}
       </View>
 
       <View style={ui.surface}>

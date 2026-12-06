@@ -9,6 +9,7 @@ import { isOnline, makeCommand } from "../../../../packages/core";
 
 // Call features, stored in users/{uid}/settings/features. The server applies them to every call
 // (via the knowledge base and skill list) and enforces the spend cap and follow-ups.
+const ampm = (h: number) => `${h % 12 || 12} ${h % 24 < 12 ? "am" : "pm"}`;
 export type Features = {
   filler: boolean;
   humanOnRequest: boolean;
@@ -157,7 +158,7 @@ export function FeatureSettings() {
       {toggle("Transfer on request", "“Human” or “owner” connects the caller to you", "humanOnRequest")}
       {toggle("Skip silence", "Sends only speech to Gemini, so quiet moments cost nothing", "skipSilence", (v) => void setSkipSilence(v))}
       {toggle("Remember callers", "Keeps notes about callers for next time", "rememberCallers")}
-      {toggle("Take bookings", `Books ${f.slotMinutes}-minute slots, ${f.bookingStart}:00–${f.bookingEnd}:00`, "bookings")}
+      {toggle("Take bookings", `Books ${f.slotMinutes}-minute slots, ${ampm(f.bookingStart)}–${ampm(f.bookingEnd)}`, "bookings")}
       {f.bookings &&
         choice("Booking hours", `${f.bookingStart}-${f.bookingEnd}`, [["9-17", "9–5"], ["10-18", "10–6"], ["10-20", "10–8"], ["8-22", "8–10"]], (v) => {
           const [a, b] = v.split("-").map(Number);

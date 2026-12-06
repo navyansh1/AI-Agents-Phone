@@ -1,6 +1,7 @@
 import React, { useCallback, useState } from "react";
 import { useFocusEffect } from "expo-router";
-import { View } from "react-native";
+import { Text, View } from "react-native";
+import { ui } from "../ui";
 import Select from "./Select";
 import { useToast } from "./Toast";
 import { Agent } from "../agent";
@@ -9,12 +10,17 @@ import { isOnline, makeCommand } from "../../../../packages/core";
 
 // Voice, models, call limits and hours: kept out of onboarding, changed here. Saved on the phone
 // through a settings command so it also works when edited from another device.
+// Prices per 1M tokens (input · output) at ₹94 = $1; the rate is noted once under the pickers.
 const modelRates: Record<string, string> = {
-  "gemini-3.5-flash-lite": "₹14.10 input · ₹117.50 output / 1M text tokens · cheapest",
-  "gemini-3.8-flash": "₹70.50 input · ₹352.50 output / 1M text tokens through Dec 31",
-  "gemini-2.5-flash": "₹28.20 input · ₹235 output / 1M text tokens",
+  "gemini-4-live": "₹282 in · ₹1,128 out (audio)",
+  "gemini-3.5-flash-lite": "₹14 in · ₹118 out · cheapest",
+  "gemini-3.8-flash": "₹71 in · ₹353 out",
+  "gemini-2.5-flash": "₹28 in · ₹235 out",
 };
-const choices = (values: string[]) => values.map((value) => ({ label: value, value, hint: (modelRates[value] ?? (value.includes("live") || value.includes("native-audio") ? "₹282 input · ₹1,128 output / 1M audio tokens" : "Current rate unavailable")) + " · ₹94/USD" }));
+const modelName = (id: string) =>
+  id.replace(/^gemini-/, "Gemini ").replace(/-live$/, " Live").replace(/-flash-lite$/, " Flash-Lite").replace(/-flash$/, " Flash");
+const choices = (values: string[]) =>
+  values.map((value) => ({ label: modelName(value), value, hint: modelRates[value] ?? "Rate unavailable" }));
 export const callModels = choices(["gemini-4-live"]);
 export const summaryModels = choices(["gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-2.5-flash"]);
 const hour = (h: number) => `${h % 12 || 12}:00 ${h % 24 < 12 ? "AM" : "PM"}`;
@@ -66,6 +72,7 @@ export function AdvancedSettings() {
       <Select label="Voice" value={v.voice} options={VOICES} onChange={(x) => void change("voice", x)} />
       <Select label="Call AI" value={v.liveModel} options={callModels} onChange={(x) => void change("liveModel", x)} />
       <Select label="Summary AI" value={v.summaryModel} options={summaryModels} onChange={(x) => void change("summaryModel", x)} />
+      <Text style={[ui.note, { marginTop: -4 }]}>Prices per 1M tokens, at ₹94 = $1.</Text>
       <Select label="Calls per day" value={v.dailyLimit} options={[5, 10, 25, 50, 100].map((n) => ({ value: String(n), label: `${n} calls` }))} onChange={(x) => void change("dailyLimit", x)} />
       <View style={{ flexDirection: "row", gap: 12 }}>
         <View style={{ flex: 1 }}>

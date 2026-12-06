@@ -10,11 +10,13 @@ import { Badge } from "../components/Badge";
 import { colors, InfoRow, ui, radius } from "../ui";
 import { callCost, rupees } from "../pricing";
 import { duration, get, pretty, query, useLive, when, type Call, type Turn } from "../workspace";
+import { useContactNames } from "../contacts";
 
 // One call: outcome, summary and the live transcript (refreshes while the call is running).
 export default function CallScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const toast = useToast();
+  const nameOf = useContactNames();
   const [taskOpen, setTaskOpen] = useState(false);
   const call = useLive(() => get<Call>(`calls/${id}`), null as Call | null, 5000);
   const turns = useLive(() => query<Turn>(`calls/${id}/turns`, "sequence", false, 500), [] as Turn[], 5000);
@@ -29,7 +31,7 @@ export default function CallScreen() {
   }, []);
   if (c?.direction === "sms") return <ReachablePage title="SMS sent"><Text style={ui.label}>{pretty(c.to)} · {when(c.createdAt)}</Text><Text selectable style={ui.body}>{c.summary}</Text></ReachablePage>;
   return (
-    <ReachablePage title={pretty(c?.to) || "Call"}>
+    <ReachablePage title={nameOf(c?.to) || pretty(c?.to) || "Call"}>
       {!c ? (
         call.loading ? (
           <Skeleton height={220} />
@@ -41,6 +43,7 @@ export default function CallScreen() {
           <View style={{ alignItems: "center", gap: 8 }}>
             <Badge status={c.status} />
             <Text style={ui.note}>
+              {nameOf(c.to) ? `${pretty(c.to)} · ` : ""}
               {c.direction === "inbound" ? "Incoming" : "Outgoing"}
               {c.ownerCall ? " · your assistant" : ""}
               {c.probe ? " · audio test" : ""} · {when(c.createdAt)}
