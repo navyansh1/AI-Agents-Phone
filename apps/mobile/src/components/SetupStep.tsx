@@ -107,6 +107,13 @@ export function SetupStep({ step }: { step: number }) {
             throw new Error("Enter your workspace password.");
           if (!savedEmail && !form.geminiKey.trim())
             throw new Error("Enter a Gemini API key.");
+          // Signing back in: name and number are still on the phone, so skip the rest of setup.
+          if (form.businessName.trim() && form.humanNumber) {
+            await save();
+            Keyboard.dismiss();
+            router.dismissTo("/");
+            return;
+          }
         }
         if (step === 1) {
           if (!form.businessName.trim()) throw new Error("Enter your name.");

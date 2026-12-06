@@ -10,12 +10,13 @@ import { isOnline, makeCommand } from "../../../../packages/core";
 // Voice, models, call limits and hours: kept out of onboarding, changed here. Saved on the phone
 // through a settings command so it also works when edited from another device.
 const modelRates: Record<string, string> = {
+  "gemini-3.5-flash-lite": "₹14.10 input · ₹117.50 output / 1M text tokens · cheapest",
   "gemini-3.8-flash": "₹70.50 input · ₹352.50 output / 1M text tokens through Dec 31",
   "gemini-2.5-flash": "₹28.20 input · ₹235 output / 1M text tokens",
 };
 const choices = (values: string[]) => values.map((value) => ({ label: value, value, hint: (modelRates[value] ?? (value.includes("live") || value.includes("native-audio") ? "₹282 input · ₹1,128 output / 1M audio tokens" : "Current rate unavailable")) + " · ₹94/USD" }));
-export const callModels = choices(["gemini-4-live", "gemini-3.8-live", "gemini-3.1-flash-live-preview", "gemini-2.5-flash-native-audio-latest"]);
-export const summaryModels = choices(["gemini-3.8-flash", "gemini-3.5-flash", "gemini-2.5-flash"]);
+export const callModels = choices(["gemini-4-live"]);
+export const summaryModels = choices(["gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-2.5-flash"]);
 const hour = (h: number) => `${h % 12 || 12}:00 ${h % 24 < 12 ? "AM" : "PM"}`;
 // Gemini voices have no fixed accent: each speaks the call's language natively
 // (Indian English, Hindi, Tamil…). The word after the gender is Google's own style tag.

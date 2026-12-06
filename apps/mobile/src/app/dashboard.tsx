@@ -15,6 +15,8 @@ import {
 import { Screen } from "../components/Screen";
 import { BackArrow } from "../components/BackArrow";
 import { PhoneInput } from "../components/PhoneInput";
+import { FocusScrollView } from "../components/FocusScrollView";
+import { preset, RangePicker, type Range } from "../components/RangePicker";
 import { useToast } from "../components/Toast";
 import { Badge } from "../components/Badge";
 import { ForYou, needsYou } from "../components/ForYou";
@@ -112,9 +114,7 @@ export default function Dashboard() {
           </Pressable>
         ))}
       </View>
-      <ScrollView
-        showsVerticalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
+      <FocusScrollView
         contentContainerStyle={[ui.page, { paddingTop: 8 }]}
         refreshControl={
           <RefreshControl
@@ -138,7 +138,7 @@ export default function Dashboard() {
           <Phones devices={devices.data} onChanged={() => (tasks.reload(), devices.reload())} />
         )}
         </Swap>
-      </ScrollView>
+      </FocusScrollView>
     </Screen>
   );
 }
@@ -152,34 +152,21 @@ const filters = [
   ["unconnected", "Didn’t connect"],
 ] as const;
 
-const ranges = [
-  ["today", "Today"],
-  ["7", "7 days"],
-  ["30", "30 days"],
-  ["all", "All time"],
-] as const;
-/** Start of the chosen range in ms (local midnight for Today). */
-function since(range: string, now: number) {
-  if (range === "all") return 0;
-  if (range === "today") {
-    const d = new Date(now);
-    d.setHours(0, 0, 0, 0);
-    return d.getTime();
-  }
-  return now - Number(range) * 86_400_000;
-}
-
 function Calls({ calls: all, loading }: { calls: Call[]; loading: boolean }) {
-  const [range, setRange] = useState("7");
-  const calls = useMemo(() => all.filter((c) => c.direction !== "sms" && c.createdAt >= since(range, stamp())), [all, range]);
+  const [range, setRange] = useState<Range>(() => preset("7"));
   const [filter, setFilter] = useState("all");
+  // Texts are their own filter; every other view counts calls only.
+  const inRange = useMemo(() => all.filter((c) => c.createdAt >= range.from && c.createdAt < range.to), [all, range]);
+  const calls = useMemo(() => inRange.filter((c) => (filter === "sms") === (c.direction === "sms")), [inRange, filter]);
+  const noun = filter === "sms" ? "texts" : "calls";
   const [search, setSearch] = useState("");
   // Render a page at a time so long histories scroll smoothly.
   const [limit, setLimit] = useState(40);
-  const stats = metrics(calls);
+  const stats = metrics(inRange.filter((c) => c.direction !== "sms"));
   const shown = calls.filter(
     (c) =>
       (filter === "all" ||
+        filter === "sms" ||
         c.direction === filter ||
         c.status === filter ||
         (filter === "unconnected" && unconnected.includes(c.status))) &&
@@ -189,11 +176,7 @@ function Calls({ calls: all, loading }: { calls: Call[]; loading: boolean }) {
   );
   return (
     <>
-      <View style={{ flexDirection: "row", gap: 8, justifyContent: "center", flexWrap: "wrap" }}>
-        {ranges.map(([v, label]) => (
-          <Pill key={v} label={label} on={range === v} onPress={() => setRange(v)} />
-        ))}
-      </View>
+      <RangePicker value={range} onChange={setRange} />
       <View style={s.strip}>
         <Stat label={"↗ Calls\nmade"} value={stats.outbound} />
         <Stat label={"↙ Calls\nreceived"} value={stats.inbound} />
@@ -245,7 +228,7 @@ function Calls({ calls: all, loading }: { calls: Call[]; loading: boolean }) {
         </View>
       ) : (
         <Text style={[ui.body, { textAlign: "center", marginTop: 24 }]}>
-          {calls.length ? "No matching calls" : "No calls yet"}
+          {calls.length ? `No matching ${noun}` : filter === "sms" ? "No texts in this period" : "No calls in this period"}
         </Text>
       )}
       {shown.length > limit && (
@@ -253,7 +236,7 @@ function Calls({ calls: all, loading }: { calls: Call[]; loading: boolean }) {
       )}
       {calls.length > 0 && (
         <Text style={[ui.note, { textAlign: "center" }]}>
-          {shown.length} of {calls.length} calls{calls.length === 500 ? " · latest 500" : ""}
+          {shown.length} of {calls.length} {noun}{all.length === 500 ? " · latest 500" : ""}
         </Text>
       )}
     </>
@@ -338,10 +321,9 @@ function Tasks({
 }
 
 function Spend({ calls }: { calls: Call[] }) {
-  const [range, setRange] = useState(7);
+  const [range, setRange] = useState<Range>(() => preset("7"));
   const stats = useMemo(() => {
-    const since = Date.now() - range * 86_400_000;
-    const scoped = calls.filter((c) => c.direction !== "sms" && c.createdAt >= since);
+    const scoped = calls.filter((c) => c.direction !== "sms" && c.createdAt >= range.from && c.createdAt < range.to);
     const seconds = scoped.reduce((t, c) => t + (c.durationSeconds || 0), 0);
     const byDay = new Map<string, number>();
     const byKind = new Map<string, number>();
@@ -373,11 +355,7 @@ function Spend({ calls }: { calls: Call[] }) {
   }, [calls, range]);
   return (
     <>
-      <View style={{ flexDirection: "row", gap: 8, justifyContent: "center" }}>
-        {[7, 30, 90].map((d) => (
-          <Pill key={d} label={`${d} days`} on={range === d} onPress={() => setRange(d)} />
-        ))}
-      </View>
+      <RangePicker value={range} onChange={setRange} />
       <View style={s.grid}>
         <Metric label="Est. AI cost" value={rupees(stats.cost)} />
         <Metric label="Call minutes" value={Math.round(stats.seconds / 60)} />

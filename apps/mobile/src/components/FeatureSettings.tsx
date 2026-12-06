@@ -1,8 +1,8 @@
 import React, { useCallback, useState } from "react";
 import { useFocusEffect } from "expo-router";
-import { Pressable, Switch, Text, TextInput, View } from "react-native";
+import { Keyboard, Pressable, Switch, Text, TextInput, View } from "react-native";
 import { Agent } from "../agent";
-import { colors, ui, radius } from "../ui";
+import { Button, colors, ui, radius } from "../ui";
 import { useToast } from "./Toast";
 import { add, query, type Device } from "../workspace";
 import { isOnline, makeCommand } from "../../../../packages/core";
@@ -40,9 +40,26 @@ const presets = [0, 50, 100, 250, 500];
 export function FeatureSettings() {
   const toast = useToast();
   const [customCap, setCustomCap] = useState(false);
+  const [capText, setCapText] = useState("");
+  // Auto-answer lives in the phone agent's own settings, not the shared features document.
+  const [answer, setAnswer] = useState<boolean | null>(null);
   const [f, setF] = useState<Features>(featureDefaults);
+  const saveCap = () => {
+    const n = Math.round(Number(capText));
+    if (!n) return toast("Enter an amount in rupees");
+    // Preset amounts have their own chip; picking them keeps the chips in sync.
+    if (presets.includes(n)) return toast(`₹${n} is already an option. Pick it above.`);
+    Keyboard.dismiss();
+    setCapText("");
+    setCustomCap(false);
+    void set({ spendCap: n });
+    toast(`Daily cap set to ₹${n}`);
+  };
   useFocusEffect(
     useCallback(() => {
+      void Agent.settings()
+        .then((json: string) => setAnswer(JSON.parse(json).autoAnswer !== false))
+        .catch(() => {});
       void Agent.workspaceGet("settings/features")
         .then((json: string) => setF({ ...featureDefaults, ...(JSON.parse(json) || {}) }))
         .catch(() => {});
@@ -64,6 +81,18 @@ export function FeatureSettings() {
       const phone = (await query<Device>("devices", null, false, 20)).find(isOnline);
       if (phone) await add("commands", { ...makeCommand(phone.id, "settings"), settings: { vad: on } });
     } catch (e) {
+      toast(e instanceof Error ? e.message : String(e));
+    }
+  };
+  const setAutoAnswer = async (on: boolean) => {
+    setAnswer(on);
+    try {
+      const phone = (await query<Device>("devices", null, false, 20)).find(isOnline);
+      if (!phone) throw new Error("Start the agent first");
+      await add("commands", { ...makeCommand(phone.id, "settings"), settings: { autoAnswer: on } });
+      toast(on ? "DialSonic answers your calls" : "Calls ring for you to answer");
+    } catch (e) {
+      setAnswer(!on);
       toast(e instanceof Error ? e.message : String(e));
     }
   };
@@ -109,6 +138,21 @@ export function FeatureSettings() {
   );
   return (
     <View style={ui.section}>
+      {answer !== null && (
+        <View style={ui.accessRow}>
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text style={ui.label}>Answer calls automatically</Text>
+            <Text style={ui.note}>Off: calls ring and you pick up yourself</Text>
+          </View>
+          <Switch
+            accessibilityLabel="Answer calls automatically"
+            value={answer}
+            onValueChange={(v) => void setAutoAnswer(v)}
+            trackColor={{ true: "#b9879f", false: "#4a3b48" }}
+            thumbColor={answer ? colors.accent : "#d9cdd0"}
+          />
+        </View>
+      )}
       {toggle("Fill pauses", "Says “one moment” while it looks things up", "filler")}
       {toggle("Transfer on request", "“Human” or “owner” connects the caller to you", "humanOnRequest")}
       {toggle("Skip silence", "Sends only speech to Gemini, so quiet moments cost nothing", "skipSilence", (v) => void setSkipSilence(v))}
@@ -120,26 +164,29 @@ export function FeatureSettings() {
           void set({ bookingStart: a, bookingEnd: b });
         })}
       {f.bookings && choice("Slot length", f.slotMinutes, [[15, "15 min"], [30, "30 min"], [60, "1 hour"]], (v) => void set({ slotMinutes: v }))}
-      {choice("Daily AI spend cap", presets.includes(f.spendCap) && !customCap ? f.spendCap : -1, [[0, "Off"], [50, "₹50"], [100, "₹100"], [250, "₹250"], [500, "₹500"], [-1, "Custom"]], (v) => {
+      {choice("Daily AI spend cap", presets.includes(f.spendCap) && !customCap ? f.spendCap : -1, [[0, "Off"], [50, "₹50"], [100, "₹100"], [250, "₹250"], [500, "₹500"], [-1, presets.includes(f.spendCap) ? "Custom" : `₹${f.spendCap}`]], (v) => {
         if (v === -1) return setCustomCap(true);
         setCustomCap(false);
         void set({ spendCap: v });
       })}
-      {(customCap || !presets.includes(f.spendCap)) && (
+      {customCap && (
         <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
           <Text style={ui.label}>₹</Text>
           <TextInput
             style={[ui.input, { flex: 1 }]}
             keyboardType="number-pad"
-            defaultValue={presets.includes(f.spendCap) ? "" : String(f.spendCap)}
+            value={capText}
+            autoFocus
+            onChangeText={(t) => setCapText(t.replace(/[^\d]/g, ""))}
             placeholder="Daily limit in rupees"
             placeholderTextColor="#a8949f"
             accessibilityLabel="Custom daily AI spend cap in rupees"
-            onEndEditing={(e) => {
-              const n = Math.round(Number(e.nativeEvent.text.replace(/[^\d]/g, "")));
-              if (n > 0) void set({ spendCap: n });
-            }}
+            returnKeyType="done"
+            onSubmitEditing={() => saveCap()}
           />
+          <View style={{ width: 96 }}>
+            <Button label="Set" primary disabled={!capText} onPress={() => saveCap()} />
+          </View>
         </View>
       )}
       {choice("Missed callers", f.followUp, [["off", "Off"], ["digest", "Digest"], ["call", "Call back"]], (v) => void set({ followUp: v }))}

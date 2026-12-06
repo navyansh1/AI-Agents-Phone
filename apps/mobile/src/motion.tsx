@@ -128,3 +128,4 @@ export function GrowBar({ fraction, color = colors.accent }: { fraction: number;
   const anim = useAnimatedStyle(() => ({ width: `${w.value * 100}%` }));
   return <Animated.View style={[{ height: 10, borderRadius: 5, backgroundColor: color }, anim]} />;
 }
+

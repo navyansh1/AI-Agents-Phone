@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import * as Haptics from "expo-haptics";
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withRepeat, withSpring, withTiming } from "react-native-reanimated";
 import { colors } from "../ui";
+import { Shine } from "./Shine";
 
 // Home's main control. Running: dark pill, green breathing ring around a pause icon.
 // Paused: peach gradient pill with a play icon. Springs on press with a firm haptic.
@@ -30,6 +31,7 @@ export function AgentToggle({ running, disabled, onPress }: { running: boolean; 
         }}
         style={[s.pill, running ? s.running : s.paused]}
       >
+        {!running && <Shine disabled={disabled} />}
         <View style={s.iconWrap}>
           {running && <Animated.View style={[s.ring, ring]} />}
           <View style={[s.icon, { backgroundColor: running ? "#1c2b22" : colors.background }]}>
@@ -52,7 +54,7 @@ export function AgentToggle({ running, disabled, onPress }: { running: boolean; 
 const s = StyleSheet.create({
   pill: { flexDirection: "row", alignItems: "center", gap: 14, paddingVertical: 10, paddingLeft: 10, paddingRight: 24, borderRadius: 999, alignSelf: "center", minWidth: 240 },
   running: { backgroundColor: "#2a2230", borderWidth: 1, borderColor: "#4ade8055", boxShadow: "0 0 24px 0 #4ade8033" },
-  paused: { backgroundColor: colors.accent, backgroundImage: "linear-gradient(115deg, #f6d5a3 0%, #e5b09a 55%, #cfabc8 100%)", boxShadow: "0 8px 24px 0 #f3d6b044" },
+  paused: { overflow: "hidden", backgroundColor: colors.accent, backgroundImage: "linear-gradient(115deg, #f6d5a3 0%, #e5b09a 55%, #cfabc8 100%)", boxShadow: "0 8px 24px 0 #f3d6b044" },
   iconWrap: { width: 52, height: 52, alignItems: "center", justifyContent: "center" },
   ring: { position: "absolute", width: 52, height: 52, borderRadius: 26, borderWidth: 2, borderColor: GREEN },
   icon: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center" },

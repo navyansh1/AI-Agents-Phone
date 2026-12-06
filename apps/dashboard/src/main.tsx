@@ -119,10 +119,16 @@ function App() {
   const [language, setLanguage] = useState("English, Hindi and Tamil"),
     [knowledge, setKnowledge] = useState(""),
     [businessName, setBusinessName] = useState(""),
+    // The form does not load the phone's values, so only fields the owner edits are sent.
+    [edited, setEdited] = useState<Set<string>>(new Set()),
     [autoAnswer, setAutoAnswer] = useState<boolean | undefined>(undefined),
     [dailyLimit, setDailyLimit] = useState(10),
     [startHour, setStartHour] = useState(9),
     [endHour, setEndHour] = useState(20);
+  const edit = <T,>(key: string, set: (v: T) => void, value: T) => {
+    set(value);
+    setEdited((e) => new Set(e).add(key));
+  };
   const [pageVisible, setPageVisible] = useState(true);
   const navigationTimer = useRef<number | undefined>(undefined);
   useEffect(() => () => clearTimeout(navigationTimer.current), []);
@@ -791,7 +797,7 @@ function App() {
                 Business name
                 <input
                   value={businessName}
-                  onChange={(e) => setBusinessName(e.target.value)}
+                  onChange={(e) => edit("businessName", setBusinessName, e.target.value)}
                   placeholder="Your business"
                 />
               </label>
@@ -799,7 +805,7 @@ function App() {
                 Languages
                 <select
                   value={language}
-                  onChange={(e) => setLanguage(e.target.value)}
+                  onChange={(e) => edit("language", setLanguage, e.target.value)}
                 >
                   {[
                     "English, Hindi and Tamil",
@@ -823,7 +829,7 @@ function App() {
                   <textarea
                     rows={4}
                     value={knowledge}
-                    onChange={(e) => setKnowledge(e.target.value)}
+                    onChange={(e) => edit("knowledge", setKnowledge, e.target.value)}
                     placeholder="Hours, services, prices…"
                   />
                 </label>
@@ -840,7 +846,7 @@ function App() {
                     Daily limit
                     <select
                       value={dailyLimit}
-                      onChange={(e) => setDailyLimit(Number(e.target.value))}
+                      onChange={(e) => edit("dailyLimit", setDailyLimit, Number(e.target.value))}
                     >
                       {[...new Set([5, 10, 25, 50, 100, dailyLimit])]
                         .sort((a, b) => a - b)
@@ -855,7 +861,7 @@ function App() {
                     Call from
                     <select
                       value={startHour}
-                      onChange={(e) => setStartHour(Number(e.target.value))}
+                      onChange={(e) => edit("startHour", setStartHour, Number(e.target.value))}
                     >
                       {Array.from({ length: 24 }, (_, hour) => (
                         <option key={hour} value={hour}>
@@ -868,7 +874,7 @@ function App() {
                     Call until
                     <select
                       value={endHour}
-                      onChange={(e) => setEndHour(Number(e.target.value))}
+                      onChange={(e) => edit("endHour", setEndHour, Number(e.target.value))}
                     >
                       {Array.from({ length: 24 }, (_, i) => i + 1).map(
                         (hour) => (
@@ -891,21 +897,17 @@ function App() {
                       throw Error("End hour must be after start hour");
                     const command = {
                       ...makeCommand(deviceId, "settings"),
-                      settings: {
-                        businessName,
-                        language,
-                        knowledge,
-                        ...(autoAnswer === undefined ? {} : {autoAnswer}),
-                        dailyLimit,
-                        startHour,
-                        endHour,
-                      },
+                      settings: Object.fromEntries(
+                        Object.entries({ businessName, language, knowledge, autoAnswer, dailyLimit, startHour, endHour })
+                          .filter(([k, v]) => v !== undefined && (k === "autoAnswer" || edited.has(k))),
+                      ),
                     };
                     await addDoc(
                       collection(db, `users/${user.uid}/commands`),
                       command,
                     );
                     setAutoAnswer(undefined);
+                    setEdited(new Set());
                     notify("Settings queued. Check Tasks for delivery.");
                   })
                 }

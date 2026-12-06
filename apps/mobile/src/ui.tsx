@@ -11,6 +11,7 @@ import {
 import { useReducedMotion } from "./useReducedMotion";
 import RAnimated, { useAnimatedStyle, useSharedValue, withSpring } from "react-native-reanimated";
 import * as Haptics from "expo-haptics";
+import { Shine } from "./components/Shine";
 
 /** Corner radii: every box, card, field and menu uses `box`; buttons, pills and badges use `pill`. */
 export const radius = { box: 16, pill: 999 };
@@ -69,6 +70,7 @@ export function Button({
         leading && { alignItems: "stretch" },
       ]}
     >
+      {primary && <Shine disabled={disabled} />}
       <View style={[ui.buttonRow, leading && ui.leadingRow]}>
         {icon && (
           <AppIcon
@@ -308,6 +310,7 @@ export const ui = StyleSheet.create({
     justifyContent: "center",
   },
   primary: {
+    overflow: "hidden",
     backgroundColor: colors.accent,
     borderColor: "#f3d6b0",
     backgroundImage:
