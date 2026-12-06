@@ -45,13 +45,12 @@ Claude / ChatGPT ─ MCP relay (Cloud Run) ─ Firestore      (only remaining se
 ## Branches
 
 - `main`: what is installed on the phone; JS and UI OTAs are published from here.
-- `next-apk`: native changes for the next APK. It merges `main` regularly; after an APK is installed, `main` catches up with it.
+- `next-apk`: native changes for the next APK. Build 10 is meant to be the last one, so `next-apk` now equals `main`.
 
 ## Status (6 December 2026)
 
-- **APK build 9 is installed** on the Samsung (Log out, owner contact lookup, scheduling, task status, enquiry capture). The agent runs Gemini 4 Live with auto-answer on.
+- **APK build 10 is installed** on the Samsung (final APK): new 4-step onboarding with pictures of each Android step, in-app sign-up, "continue without an account" (Firebase Anonymous Auth, upgrade later in Settings), Gemini key helper, owner numbers ignore calling hours, location-aware answers, call-backs that carry the conversation, recent-calls and bookings tools, incoming SMS sync. Everything else ships by OTA from `main`.
 - **Call scripts ship by OTA:** `apps/mobile/src/prompts.ts` is synced to the phone whenever the agent runs, so prompt changes need no APK.
-- **Next and final APK (build 10)** is staged on `next-apk`: owner numbers ignore calling hours, location-aware answers, call-backs that carry the conversation, recent-calls and bookings tools, incoming SMS sync. The onboarding redesign goes into the same build.
 - **First full AI SIM call passed** on the S25 FE. Owner mode, on-phone skills, reports, voice detection, the call screen, sounds and motion shipped earlier.
 - **Cost:** Gemini Live is about ₹1.4/min at ₹94/USD (all Live models cost the same), with no telephony or server cost. That's cheaper than assembled speech-to-text → text model → text-to-speech stacks and hosted voice-bot platforms. See [docs/RESEARCH.md](docs/RESEARCH.md).
 

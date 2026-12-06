@@ -1,27 +1,27 @@
 # DialSonic handoff
 
-## Start here — 6 December 2026, ~11:00 IST (for the next coding agent)
-
-### Your job
-1. **Redesign onboarding** (`apps/mobile/src/components/SetupStep.tsx`, routes `src/app/setup/*`): simpler, fewer words, with illustrations, diagrams or real screenshots showing each Android step (default phone app, permissions, battery "Unrestricted", Wireless debugging pairing for the audio helper, test call). Also add **Create account inside the app** (Firebase Auth REST `accounts:signUp` from JS, no native needed) and a **"Get a free Gemini key"** helper (opens AI Studio, validates the key with one request).
-   - **Accounts:** anyone must be able to create an account. Check that Firebase Auth email/password sign-up is enabled for project `linekeeper-navy-20261205` (the web portal already calls `createUserWithEmailAndPassword`), and add sign-up inside the app.
-   - **"Continue without an account":** show a pop-up first: *"Without an account you can't open your dashboard on other devices or connect AI apps (Claude, ChatGPT, Grok). You can create an account later in Settings."* Implement it with **Firebase Anonymous Auth**: enable the Anonymous provider, and have native `Workspace.base()` call `signInAnonymously()` when no email is saved (this is a native change, so it goes into build 10). Data stays under the anonymous uid. Add **Settings → Create account**, which upgrades the same user with `EmailAuthProvider.getCredential` + `currentUser.linkWithCredential`, so calls, knowledge and settings carry over. Hide or disable Connect AI apps and the web-dashboard links while anonymous. Firestore rules already key on `request.auth.uid`; confirm they accept anonymous users, and that MCP connector creation is blocked for them.
-2. Walk **every onboarding screen over ADB** with screenshots (phone: Samsung S25 FE, `adb mdns services` → the `_adb-tls-connect` entry, e.g. `192.168.1.11:<port>`; **never** `192.168.1.5:5555`, that's the owner's TV). Fix what you find.
-3. Then build **one final APK (build 10)** that contains everything below plus your onboarding work. The owner said: make the APK, finish, and stop pushing OTAs one by one. He has authorised that single build **for the onboarding work**; don't start any other native builds.
+## Start here — 6 December 2026, ~12:00 IST
 
 ### Installed right now
-- **APK build 9** (EAS `4b8affa9…`, runtime `90a0899b53182c5e94eaad52924e13e81c522748`), installed 6 Dec 10:06 IST with data kept. Agent **running**, auto-answer **on**, `liveModel` = `gemini-4-live`, `businessName` = Navyansh. Background location granted ("Allow all the time").
-- `main` = build 9 runtime plus OTAs, latest `ddc4290`. Every OTA so far is published (channel `preview`).
-- Web dashboard deployed at dialsonic.web.app (plum colours, Excel-style sort/filter tables, date filters, SMS section; the settings form now sends only edited fields).
+- **APK build 10** (EAS `e6c529a4-72df-42d4-a205-315092b71736`, versionCode 10, runtime `0d4f68eb47e7c3f70b83c8070cd72590e0456e97`, signer `fac61745…3b9c`), installed 6 Dec 11:44 IST with data kept, plus one OTA (`74dfd6cf`, walkthrough fixes). Agent **running**, signed in as the owner. This was meant to be the **final APK**; everything from here is OTA from `main`.
+- `main` == `next-apk` (merged after the build). New native work, if ever needed, branches from `main` again.
+- Firebase Auth: Email/password and **Anonymous** providers both enabled (Anonymous turned on 6 Dec via the Identity Toolkit admin API). Anonymous auto clean-up is **off** (it needs Identity Platform); leave it off or guests lose their data after 30 days.
 
-### Waiting on `next-apk` (worktree `/private/tmp/dial-native-owner`, head `794bf41`, compiles)
-- Owner numbers (`ownerNumbers` plus `humanNumber`) ignore calling hours. Everyone else keeps 9–20.
-- `{place}` placeholder: the phone's area and coordinates, owner sessions only (Geocoder, refreshed off the main thread, "fused" provider fallback).
-- `web_answer` gets the owner's location plus Google Maps grounding, for "distance to the airport" style questions.
-- Call-backs append the current conversation to the mission (`conversation(callId)`), so a call-back knows why it's happening.
-- New owner tools: `recent_calls`, `list_bookings`. Native default scripts were rewritten too, but the OTA-synced prompts override them (see below).
-- Incoming personal SMS sync (`e782c7d`, from the other session).
-- **Before building:** `git merge main` into `next-apk` (main has many JS commits since `65fcfea`). **After installing:** update `apps/mobile/src/prompts.ts` so `OWNER_PROMPT` uses `{place}`, `recent_calls` and `list_bookings` (the build-9 version tells it to fall back to Chennai), then merge `next-apk` → `main`.
+### Build 10 contents
+- **Onboarding (4 steps):** Account (New account | Sign in, plus "Continue without an account" with a bullet-point warning sheet) → Gemini key (Get a free key → AI Studio; a whole pasted key is checked with one `GET /v1beta/models` request) → About you → Phone setup (guided checklist: phone access, default phone app, keep running, pair call audio, test call; only the next task is open and shows a drawn Android mock-up with a pulsing ring, `src/components/Illustration.tsx`). Returning users who sign in go straight home and the agent restarts.
+- **Accounts (native, `Workspace.kt`):** `account()`, `signIn`, `signUp` (links a guest in place with `EmailAuthProvider` + `linkWithCredential`, so the uid and all data stay), `signInAnonymously`. `signInTask()` is shared by the agent service and app screens: reuse the signed-in user if it matches the config, else email sign-in, else anonymous when `anonymous: true`. `configure` no longer touches the login and no longer requires the Gemini key (`start` checks it). `status` adds `qualified` and `hasKey`.
+- **Guests:** Settings shows Create account instead of Log out; Connect AI apps, Phone control and the web-dashboard link are hidden. `firebase/firestore.rules` adds `member()` so guests can't create connectors — **committed but NOT deployed yet** (the deploy was blocked by a permission prompt; run the rules part of `scripts/deploy-firebase.py`).
+- Everything that was waiting on `next-apk`: owner numbers ignore calling hours, `{place}`, location-aware `web_answer`, call-backs carry the conversation, `recent_calls`, `list_bookings`, incoming SMS sync. `prompts.ts` `OWNER_PROMPT` now uses `{place}`, `recent_calls` and `list_bookings` (synced to the phone and confirmed in Firestore).
+
+### Verified on the phone (ADB walkthrough, 6 Dec)
+- Every onboarding screen and checklist picture; wrong password → "Wrong email or password."; Log out → Sign in → home with the agent running; guest sign-in (agent Ready under the anonymous uid) → Settings → Create account → same uid kept (checked in Firebase; device doc carried over); then back to the owner account. The throwaway test account and its data were deleted.
+- Settings simplified: one "Everything is set" line, no Call AI picker (only one model), plain Summary AI names, update details in one line, our own confirm sheets for Log out and Stop agent (no Android alerts), faster background colour drift (2.5 s).
+- Android's own "Copied" overlay (Android 13+) can't be hidden by apps; our toast stays as well (owner OK'd). The Gemini key Paste button was removed because reading the clipboard shows Android's "pasted from clipboard" toast.
+
+### Still open
+1. **Real calls on build 10** (need the owner): "What's the distance from here to the airport?", "Call me back in a minute" (call-back must open with the reason), an after-hours call-back to the master number.
+2. **Calling hours look wrong:** a settings command at 10:33 IST on 6 Dec set `endHour` = 10, so non-owner calls are limited to 9–10 AM. Ask the owner before changing it back to 20.
+3. Deploy the Firestore rules (above).
 
 ### How prompts ship now (no APK)
 `apps/mobile/src/prompts.ts` holds `OWNER_PROMPT`, `CALL_PROMPT` and `RECEPTIONIST_TASK`. `syncPrompts()` runs in `App.tsx` whenever the agent is running: it compares them with `Agent.settings()` and sends a `settings` command if they differ. Placeholders on build 9: `{owner} {language} {knowledge} {task} {now}`; `{place}` needs build 10. Safety rules (AI disclosure, opt-out, injection) are appended natively and can't be removed.

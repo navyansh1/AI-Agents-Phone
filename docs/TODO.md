@@ -2,12 +2,19 @@
 
 Updated 6 December 2026 (late morning). Checked = done and observed; unchecked = still open.
 
-## Next (final APK, build 10)
+## Next
 
-- [ ] Onboarding redesign: fewer words, illustrations or screenshots per Android step, in-app account creation, Gemini key helper. Walk every screen over ADB.
-- [ ] Accounts: in-app sign-up (email/password enabled in Firebase), plus "Continue without an account" via Firebase Anonymous Auth (native `signInAnonymously`) with a warning pop-up (no multi-device dashboard, no AI-app connectors). Settings → Create account later links the same uid (`linkWithCredential`) so nothing is lost.
-- [ ] Merge `main` into `next-apk`, build 10, install, start the agent, update `prompts.ts` for `{place}`, `recent_calls` and `list_bookings`, merge `next-apk` → `main`.
-- [ ] Live-test on device: airport distance, "call me back in a minute" (opens with the reason), after-hours call-back to the master number, recent calls, bookings, incoming SMS sync.
+- [ ] Live-test on device (build 10): airport distance, "call me back in a minute" (opens with the reason), after-hours call-back to the master number, recent calls, bookings, incoming SMS sync.
+- [ ] Deploy Firestore rules (guest connector block, `member()`).
+- [ ] Confirm calling hours with the owner (`endHour` is 10 since 6 Dec 10:33).
+
+## Done 6 December (build 10)
+
+- [x] Onboarding redesign: 4 short steps, drawn Android mock-ups per step, guided phone checklist, walked over ADB.
+- [x] Accounts: in-app sign-up and sign-in; guest mode with Firebase Anonymous Auth and a warning sheet; Settings → Create account links the same uid.
+- [x] Gemini key helper (AI Studio link, one-request key check).
+- [x] Build 10 built once, installed with data kept, agent running; `prompts.ts` uses `{place}`, `recent_calls`, `list_bookings`; `next-apk` merged into `main`; one OTA with walkthrough fixes.
+- [x] Settings simplified; custom confirm sheets instead of Android alerts; faster background motion.
 
 ## Done 6 December
 
