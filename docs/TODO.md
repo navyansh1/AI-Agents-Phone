@@ -4,7 +4,9 @@ Updated 6 December 2026 (evening). Checked = done and observed; unchecked = stil
 
 ## Next
 
-- [ ] Install build 11 and check it on the phone: background CPU with the video, pause when idle and in the background, splash, call screen, Answer/Decline and Hang up from the notification, Pause agent, contact names, divider colour.
+- [x] Build 11 installed (data kept), agent running, idle CPU measured (≈ 2.5% of the phone with the agent on and the video at rest).
+- [ ] Still to check on the phone: call screen, Answer/Decline and Hang up from the notification, Pause agent, contact names (needs a real call).
+- [ ] 30 vs 60 fps background: CPU comparison on the phone (60 fps render is in the scratchpad; needs the screen for ~2 min).
 - [ ] Retake app screenshots for the website after build 11 and redeploy.
 - [ ] Add the owner's cost-comparison table to the website once it arrives.
 - [ ] Owner OKs needed: Firestore rules for report call-backs and assistant batches; knowledge-base opening "You are DialSonic…" → "You are Navyansh Kothari's personal assistant…"; deleting the old `linekeeper-mcp` Cloud Run service.
@@ -21,6 +23,9 @@ Updated 6 December 2026 (evening). Checked = done and observed; unchecked = stil
 - [x] Soft peach dividers in lists; smaller splash wordmark.
 - [x] Decided against a default-dialer hot switch (would need Settings); app icon stays as it is.
 - [x] Build 11 built on EAS cloud.
+- [x] Background at 30 fps; smooth ease to rest and back; idle rest for the button flow, glow and breathing loops.
+- [x] Start agent without the phone app role: sheet → Android prompt → agent starts.
+- [x] Website and dashboard play the video background on every screen; live engine removed from the site.
 
 ## Done 6 December (build 10)
 
