@@ -1,21 +1,63 @@
-# DialSonic handoff (5 Dec 2026, ~15:10–17:45 IST)
+# DialSonic handoff
 
-## Latest verified state • 5 December, late evening
+## Start here — 6 December 2026, ~11:00 IST (for the next coding agent)
 
-- Samsung reports build 8, default dialer, active agent, Contacts and SMS permissions granted. A completed settings command restored auto-answer. Dashboard saves preserve the existing auto-answer setting by default.
-- Build 8 preview OTA group `779c8cbc-8947-43be-96f1-35dda0787f9f`, runtime `69bd548c3eae91216d1355060f920a8a518e225c`, contains visible scrollbars and Settings → AI model pricing. Device installation of that OTA has not been checked.
-- Expo preview build 9 `4b8affa9-d900-43f2-8aca-ff26c4c1358f` was submitted before the owner's OTA-only instruction. Leave the installed APK in place. Owner phone-book lookup returns matching names and numbers. Scheduled calls validate calling hours and confirm after persistence. Task lookup, pending-task rescheduling and confirmed enquiry capture are included.
-- The later personal SMS inbox change on next-apk is outside build 9. It starts at activation, accepts ordinary numbers matching contacts or previous SMS recipients, and filters common verification and promotional text. It requires a future native build. RCS ingestion and carrier delivery receipts are unimplemented.
-- The web SMS section separates outgoing submissions from incoming personal replies. Existing outgoing records only prove submission to Android. Call detail groups transcript fragments and hides normal LOCAL/REMOTE disconnect reasons for completed calls.
-- The ₹147 BSNL recharge has no listed SMS allowance; SEND_SMS is granted. No specific carrier rejection was recovered. Do not replay historical tasks to verify delivery.
+### Your job
+1. **Redesign onboarding** (`apps/mobile/src/components/SetupStep.tsx`, routes `src/app/setup/*`): simpler, fewer words, with illustrations, diagrams or real screenshots showing each Android step (default phone app, permissions, battery "Unrestricted", Wireless debugging pairing for the audio helper, test call). Also add **Create account inside the app** (Firebase Auth REST `accounts:signUp` from JS, no native needed) and a **"Get a free Gemini key"** helper (opens AI Studio, validates the key with one request).
+2. Walk **every onboarding screen over ADB** with screenshots (phone: Samsung S25 FE, `adb mdns services` → the `_adb-tls-connect` entry, e.g. `192.168.1.11:<port>`; **never** `192.168.1.5:5555`, that's the owner's TV). Fix what you find.
+3. Then build **one final APK (build 10)** that contains everything below plus your onboarding work. The owner said: make the APK, finish, and stop pushing OTAs one by one. He has authorised that single build **for the onboarding work**; don't start any other native builds.
 
-Earlier entries below describe prior deployments.
+### Installed right now
+- **APK build 9** (EAS `4b8affa9…`, runtime `90a0899b53182c5e94eaad52924e13e81c522748`), installed 6 Dec 10:06 IST with data kept. Agent **running**, auto-answer **on**, `liveModel` = `gemini-4-live`, `businessName` = Navyansh. Background location granted ("Allow all the time").
+- `main` = build 9 runtime plus OTAs, latest `ddc4290`. Every OTA so far is published (channel `preview`).
+- Web dashboard deployed at dialsonic.web.app (plum colours, Excel-style sort/filter tables, date filters, SMS section; the settings form now sends only edited fields).
 
+### Waiting on `next-apk` (worktree `/private/tmp/dial-native-owner`, head `794bf41`, compiles)
+- Owner numbers (`ownerNumbers` plus `humanNumber`) ignore calling hours. Everyone else keeps 9–20.
+- `{place}` placeholder: the phone's area and coordinates, owner sessions only (Geocoder, refreshed off the main thread, "fused" provider fallback).
+- `web_answer` gets the owner's location plus Google Maps grounding, for "distance to the airport" style questions.
+- Call-backs append the current conversation to the mission (`conversation(callId)`), so a call-back knows why it's happening.
+- New owner tools: `recent_calls`, `list_bookings`. Native default scripts were rewritten too, but the OTA-synced prompts override them (see below).
+- Incoming personal SMS sync (`e782c7d`, from the other session).
+- **Before building:** `git merge main` into `next-apk` (main has many JS commits since `65fcfea`). **After installing:** update `apps/mobile/src/prompts.ts` so `OWNER_PROMPT` uses `{place}`, `recent_calls` and `list_bookings` (the build-9 version tells it to fall back to Chennai), then merge `next-apk` → `main`.
+
+### How prompts ship now (no APK)
+`apps/mobile/src/prompts.ts` holds `OWNER_PROMPT`, `CALL_PROMPT` and `RECEPTIONIST_TASK`. `syncPrompts()` runs in `App.tsx` whenever the agent is running: it compares them with `Agent.settings()` and sends a `settings` command if they differ. Placeholders on build 9: `{owner} {language} {knowledge} {task} {now}`; `{place}` needs build 10. Safety rules (AI disclosure, opt-out, injection) are appended natively and can't be removed.
+
+### Fixed today (6 Dec)
+- **Missed calls on 5 Dec night (22:46, 22:48):** the web Settings form sent `autoAnswer:false`, `businessName:""` and `knowledge:""` because it never loaded the phone's values. It now sends only edited fields. There's also a new **Settings → Call features → Answer calls automatically** switch in the app.
+- **White screen after Log out → sign in:** `src/app/setup/access.tsx` was an empty file (my onboarding change `cb61c3e`). Restored. Returning users with a saved name and number now skip straight home after the account step.
+- Call-backs with no context ("I don't know why I called you"): the owner prompt now makes `schedule_callback` notes restate the request, and call-backs open with "Hi Navyansh, calling you back…". Build 10 also appends the transcript.
+- Smarter scripts (act instead of asking; plan multi-step jobs; caller receptionist for projects, pitches, invitations and meetings). Knowledge base: "Meetings and Appointments" section plus a **Resume** file built from navygeeks.in.
+- App: Log out (build 9), rename phone (Dashboard → Phone → Rename; stored as `devices/{id}.label`), Today/7/30/Custom date ranges with a calendar and All time, SMS filter fixed, fields scroll above the keyboard, custom spend cap with a Set button (rejects preset amounts; chip shows the saved amount), Call AI = Gemini 4 Live only (all Live models cost the same), Summary AI adds Gemini 3.5 Flash-Lite (cheapest), AI model pricing page removed, voice picker shows gender and style, slow "liquid" colour flow inside gradient buttons (`src/components/Shine.tsx`).
+
+### Owner preferences (keep)
+Plum/cream/peach, green only for "ready/good", one radius each for boxes (16) and pills (999), Anton display font, short wording, one-handed layout, everything inside the app (YouTube video). Search online before relying on API quirks. No APK unless he says so (this onboarding build is the exception he approved).
+
+## Shipped and checked (5 Dec, other session)
+
+- Restored auto-answer through a settings command and verified that the phone accepted it. Saving unrelated dashboard settings now preserves auto-answer. A fresh incoming call still needs to verify pickup.
+- The call to `9566216689` was transcribed correctly. The database rejected its batch command because the phone used a 20-minute expiry and the rules allowed 16 minutes. A scoped rule fix was deployed. The separate two-minute callback was queued but failed outside the configured 09:00–20:00 calling hours. Build 9 checks scheduling hours before confirming. Neither historical call was replayed.
+- A repeated response appeared twice in the call transcript. The transcript does not establish whether both copies played aloud or whether background noise contributed.
+- Dashboard Hosting changes are deployed. Calls and SMS share inclusive start/end date controls using the browser's local timezone. Outgoing SMS has its own section with submission status. Long incoming and outgoing SMS show short previews and expand to the original body with line breaks. Call details use higher contrast and join consecutive fragments by speaker. Safari desktop showed the live Calls date controls and SMS previews, and the full SMS expanded on click. Narrow-width layout and date filtering via the browser input still need a manual check.
+- The live knowledge-base prompt includes SMS drafting guidance for short replies and plain-text dash bullets for lists. The settings write was verified. A fresh call has not verified the resulting draft. The installed native SMS tool caps drafts at 1,000 characters. The dashboard displays the full stored body.
+- BSNL's ₹147 plan did not list an outgoing SMS allowance. Android had granted SEND_SMS, but inspection did not reveal a carrier rejection code. Existing dashboard records mean submitted to Android with delivery unconfirmed. See [BSNL.md](BSNL.md).
+- Workspace type checks, mobile lint, dashboard builds, and core tests passed in the earlier release work. Firebase compiled and deployed the updated rules. Browser verification covered the live desktop UI as noted above.
+
+## Pick up next
+
+See **Your job** at the top. While walking the screens, also check on the handset:
+- On device: the custom spend cap chip, the Custom date range calendar, Rename with the keyboard open, and the Call features auto-answer switch. These shipped by OTA and only some screens were checked by screenshot.
+- After build 10: a real owner call asking "distance from here to the airport", "call me back in a minute" (the call-back should open with the reason), and an after-hours call-back to the master number.
+
+## Earlier notes
+
+The sections below are historical. Use the current state above for installed build, OTA, and deployment details.
 
 Repo: `/Users/navy/Desktop/AI-Phone-Agent` (GitHub `navyansh1/AI-Agents-Phone`, public). Expo SDK 58 Android app + Kotlin native module (`apps/mobile/modules/phone-agent`), web dashboard (`apps/dashboard`), MCP relay (`mcp/`), Firebase project `linekeeper-navy-20261205` (Google account navyvibrance@gmail.com). Owner's phone: Samsung S25 FE (BSNL SIM), owner/tester number **+919884116525**. Secrets live only in git-ignored `config/*.local.json` (`device.local.json`: email/password/geminiKey/workspaceUid; `mcp.local.json`: mcpToken/placesApiKey).
 
 ## Branch model (important)
-- `main` must always match the **installed APK's runtime** so OTAs land. Installed = **build 6**, runtime `c6f5918a74fdca4a6974b8b9698801ab9c18ed8b`. Check before every OTA: `npx expo-updates runtimeversion:resolve --platform android` (in `apps/mobile`).
+- `main` must always match the **installed APK's runtime** so OTAs land. The installed build and OTA details are in the current state above. Check before every OTA: `npx expo-updates runtimeversion:resolve --platform android` (in `apps/mobile`).
 - `next-apk` = native changes for the next build (already merged with all of `main`). Build only when the owner says "build".
 - `apps/mobile/.gitignore` is **part of the fingerprint**: don't edit it (Gradle-output ignore lives in root `.gitignore`). Delete `apps/mobile/modules/phone-agent/android/build` after local compiles.
 - OTA publish: `npx eas-cli update --branch preview --environment preview --platform android --message "…" --non-interactive`.

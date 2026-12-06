@@ -47,13 +47,12 @@ Claude / ChatGPT ─ MCP relay (Cloud Run) ─ Firestore      (only remaining se
 - `main`: what is installed on the phone; JS and UI OTAs are published from here.
 - `next-apk`: native changes for the next APK. It merges `main` regularly; after an APK is installed, `main` catches up with it.
 
-## Status (5 December 2026)
+## Status (6 December 2026)
 
-- **APK 8 is installed** on the Samsung. Expo preview build 9 was submitted for owner contact lookup, scheduling, task status and enquiry capture. The dashboard has a separate SMS section. Settings → AI model pricing shows the rates at ₹94/USD. See the latest release notes at the top of the handoff. Earlier releases added:
-  - owner mode, on-phone skills, reports, assistant and chores;
-  - voice detection and the new call screen;
-  - app-managed ringing, sounds and motion.
-- **First full AI SIM call passed** on the S25 FE.
-- **Cost research:** Gemini Live is about ₹1.3/min list price, which is cheaper than assembled speech-to-text → text model → text-to-speech stacks (₹2.5–10/min). Open speech-to-speech models need GPUs and lack Hindi/Tamil. See [docs/RESEARCH.md](docs/RESEARCH.md).
+- **APK build 9 is installed** on the Samsung (Log out, owner contact lookup, scheduling, task status, enquiry capture). The agent runs Gemini 4 Live with auto-answer on.
+- **Call scripts ship by OTA:** `apps/mobile/src/prompts.ts` is synced to the phone whenever the agent runs, so prompt changes need no APK.
+- **Next and final APK (build 10)** is staged on `next-apk`: owner numbers ignore calling hours, location-aware answers, call-backs that carry the conversation, recent-calls and bookings tools, incoming SMS sync. The onboarding redesign goes into the same build.
+- **First full AI SIM call passed** on the S25 FE. Owner mode, on-phone skills, reports, voice detection, the call screen, sounds and motion shipped earlier.
+- **Cost:** Gemini Live is about ₹1.4/min at ₹94/USD (all Live models cost the same), with no telephony or server cost. That's cheaper than assembled speech-to-text → text model → text-to-speech stacks and hosted voice-bot platforms. See [docs/RESEARCH.md](docs/RESEARCH.md).
 
 Detailed progress, decisions, quirks and next steps: **[docs/HANDOFF.md](docs/HANDOFF.md)** and **[docs/TODO.md](docs/TODO.md)**.

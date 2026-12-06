@@ -1,12 +1,16 @@
 # To-do
 
-Updated 5 December 2026 (evening). Checked = done and observed; unchecked = still open.
+Updated 6 December 2026 (late morning). Checked = done and observed; unchecked = still open.
 
-## Current verification
+## Next (final APK, build 10)
 
-- [ ] Verify build 8 pricing OTA on the Samsung without interrupting a call.
-- [ ] When the owner opts into a native upgrade, exercise ambiguous contact names, an after-hours callback, and caller enquiry capture on device.
-- [ ] Check filtered incoming SMS on a later build containing the inbox change; investigate carrier sent receipts and RCS separately.
+- [ ] Onboarding redesign: fewer words, illustrations or screenshots per Android step, in-app account creation, Gemini key helper. Walk every screen over ADB.
+- [ ] Merge `main` into `next-apk`, build 10, install, start the agent, update `prompts.ts` for `{place}`, `recent_calls` and `list_bookings`, merge `next-apk` → `main`.
+- [ ] Live-test on device: airport distance, "call me back in a minute" (opens with the reason), after-hours call-back to the master number, recent calls, bookings, incoming SMS sync.
+
+## Done 6 December
+
+- [x] Build 9 installed; auto-answer restored; web form no longer blanks settings; onboarding crash fixed; Log out; rename phone; date ranges with Custom calendar; SMS filter; keyboard-aware dashboard; spend cap Set button; Gemini 4 Live only; Flash-Lite summary option; smarter prompts synced by OTA; knowledge base meetings section and resume.
 
 ## Earlier work
 
