@@ -23,10 +23,10 @@ class PhoneAgentModule : Module() {
 
             require(cfg.optString("allowlist").split(',').filter { it.isNotBlank() }.all { it.trim().matches(Regex("\\+[1-9][0-9]{7,14}")) }) { "Use E.164 numbers in the allowlist" }
             val previous=Store.config(context)
-            for (name in listOf("qualifiedBuild", "optOuts", "allowPhoneControl")) if(previous.has(name)) cfg.put(name,previous.get(name))
+            for (name in listOf("qualifiedBuild", "optOuts", "allowPhoneControl", "anonymous")) if(previous.has(name)) cfg.put(name,previous.get(name))
+            // The login is owned by signIn/signUp/signInAnonymously; settings saves never change it.
+            if(previous.has("email") || previous.optBoolean("anonymous")) { cfg.put("email", previous.optString("email")); if(previous.has("password")) cfg.put("password",previous.get("password")) }
             for (name in listOf("password", "geminiKey")) if(cfg.optString(name).isBlank() && previous.has(name)) cfg.put(name,previous.get(name))
-            require(cfg.optString("geminiKey").isNotBlank()) { "Gemini API key required" }
-            require(cfg.optString("password").isNotBlank()) { "Workspace password required" }
             require(cfg.optInt("startHour") in 0..23 && cfg.optInt("endHour") in 1..24 && cfg.optInt("startHour")<cfg.optInt("endHour")) { "Invalid calling hours" }
             require(cfg.optInt("dailyLimit") in 1..100) { "Daily limit must be 1–100" }
             Store.save(context, cfg.toString())
@@ -48,6 +48,8 @@ class PhoneAgentModule : Module() {
                 .put("fullScreenIntent", Build.VERSION.SDK_INT < 34 || c.getSystemService(NotificationManager::class.java).canUseFullScreenIntent())
                 .put("callActive", AgentInCallService.current != null)
                 .put("service", AgentService.instance != null)
+                .put("qualified", Store.config(c).optString("qualifiedBuild") == Build.FINGERPRINT)
+                .put("hasKey", Store.config(c).optString("geminiKey").isNotBlank())
                 .put("message", c.getSharedPreferences("agent", 0).getString("status", "Not started"))
                 .put("model", Build.MANUFACTURER + " " + Build.MODEL).toString()
         }
@@ -75,6 +77,7 @@ class PhoneAgentModule : Module() {
         AsyncFunction("start") {
             check(context.getSystemService(TelecomManager::class.java).defaultDialerPackage == context.packageName) { "Set DialSonic as default phone app first" }
             check(context.checkSelfPermission(Manifest.permission.CALL_PHONE) == 0) { "Grant phone permissions first" }
+            check(Store.config(context).optString("geminiKey").isNotBlank()) { "Add your Gemini key first" }
             Store.enabled(context, true)
             context.startForegroundService(Intent(context, AgentService::class.java))
             Unit // ComponentName cannot cross the JS bridge
@@ -84,11 +87,15 @@ class PhoneAgentModule : Module() {
             Workspace.query(context, path, orderBy, descending, limit, field, value)
         }
         AsyncFunction("idToken") { Workspace.idToken(context) }
+        AsyncFunction("account") { Workspace.account(context) }
+        AsyncFunction("signIn") { email: String, password: String -> Workspace.signIn(context, email, password) }
+        AsyncFunction("signUp") { email: String, password: String -> Workspace.signUp(context, email, password) }
+        AsyncFunction("signInAnonymously") { Workspace.signInAnonymously(context) }
         AsyncFunction("signOut") {
             // Stop the agent, end the Firebase session and forget the login; the Gemini key and settings stay.
             Store.enabled(context, false); context.stopService(Intent(context, AgentService::class.java))
             Workspace.signOut(context)
-            val cfg = Store.config(context); cfg.remove("email"); cfg.remove("password"); Store.save(context, cfg.toString())
+            val cfg = Store.config(context); cfg.remove("email"); cfg.remove("password"); cfg.remove("anonymous"); Store.save(context, cfg.toString())
             Unit
         }
         // Ask DialSonic and the knowledge base, run on the phone (no server).

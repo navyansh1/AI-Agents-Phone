@@ -68,6 +68,7 @@ function FloatingHeader({ step }: { step: number }) {
 }
 const routes = [
   "/setup",
+  "/setup/key",
   "/setup/receptionist",
   "/setup/access",
 ];

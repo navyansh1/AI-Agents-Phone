@@ -13,7 +13,7 @@ import { playSound } from "../sound";
 // "Yes" records the two-way audio check the phone needs before it calls anyone else.
 export default function TestCall() {
   const toast = useToast();
-  const [number, setNumber] = useState("+919884116525");
+  const [number, setNumber] = useState("");
   const [status, setStatus] = useState<any>({});
   const [helper, setHelper] = useState("");
   const [phase, setPhase] = useState<"ready" | "calling" | "ask" | "passed" | "failed">("ready");

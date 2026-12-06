@@ -6,39 +6,44 @@ import {
   Keyboard,
   Linking,
   PermissionsAndroid,
+  Pressable,
   Switch,
   Text,
   TextInput,
   View,
 } from "react-native";
+import * as Clipboard from "expo-clipboard";
 import { Agent, isDevicePreview, runtimePermissions } from "../agent";
-import { defaults, useSetup } from "../setup";
-import { Button, colors, ui } from "../ui";
+import { refreshAccount, useAccount } from "../account";
+import { checkGeminiKey, defaults, useSetup } from "../setup";
+import { Button, Collapse, colors, radius, ui } from "../ui";
 import { Chip } from "../motion";
 import { AppIcon, type IconName } from "./AppIcon";
 import { useReducedMotion } from "../useReducedMotion";
-import { FeedbackSheet } from "./BottomSheet";
+import { BottomSheet, FeedbackSheet } from "./BottomSheet";
 import { FocusScrollView } from "./FocusScrollView";
+import { Illustration, type IllustrationKind } from "./Illustration";
 import { PhoneInput } from "./PhoneInput";
 import { SETUP_HEADER_HEIGHT, useSetupScroll } from "./SetupScroll";
-const routes = ["/setup", "/setup/receptionist", "/setup/access"] as const;
-const titles = ["Account", "About you", "Phone access"];
+import { useToast } from "./Toast";
+
+const routes = ["/setup", "/setup/key", "/setup/receptionist", "/setup/access"] as const;
+const icons: IconName[] = ["workspace", "settings", "phone", "shield"];
 const languages = ["English", "Hindi", "Tamil", "Malayalam", "Telugu", "Kannada", "Bengali", "Marathi"];
 /** "English, Hindi and Tamil" ⇄ ["English", "Hindi", "Tamil"] */
 const parseLanguages = (text: string) => languages.filter((l) => text.includes(l));
 const joinLanguages = (list: string[]) =>
   list.length < 2 ? list[0] || "English" : `${list.slice(0, -1).join(", ")} and ${list[list.length - 1]}`;
+const validEmail = (email: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
+const guestWarning =
+  "Without an account you can't open your dashboard on other devices or connect AI apps (Claude, ChatGPT, Grok). You can create one later in Settings.";
+
+type Task = { kind: IllustrationKind; title: string; action: string; done: boolean; run: () => Promise<void> };
+
 export function SetupStep({ step }: { step: number }) {
-  const {
-    form,
-    set,
-    autoAnswer,
-    setAutoAnswer,
-    ready,
-    savedEmail,
-    save,
-    error,
-  } = useSetup();
+  const { form, set, autoAnswer, setAutoAnswer, ready, save, error } = useSetup();
+  const account = useAccount();
+  const toast = useToast();
   const [opacity] = useState(() => new Animated.Value(0));
   const scrollY = useSetupScroll();
   const reduced = useReducedMotion();
@@ -56,7 +61,12 @@ export function SetupStep({ step }: { step: number }) {
     }, [opacity, reduced, scrollY]),
   );
   const [message, setMessage] = useState(""),
-    [busy, setBusy] = useState(false);
+    [busy, setBusy] = useState(false),
+    [mode, setMode] = useState<"signup" | "signin">("signup"),
+    [guestSheet, setGuestSheet] = useState(false),
+    [keyOk, setKeyOk] = useState(false),
+    [open, setOpen] = useState<number | null>(null),
+    [devHelp, setDevHelp] = useState(false);
   const [status, setStatus] = useState<any>({}),
     [granted, setGranted] = useState(false),
     [helper, setHelper] = useState("unpaired");
@@ -64,18 +74,13 @@ export function SetupStep({ step }: { step: number }) {
     setStatus(JSON.parse(await Agent.status()));
     setHelper(await Agent.helperState().catch(() => "unpaired"));
     setGranted(
-      (
-        await Promise.all(
-          runtimePermissions.map((item) =>
-            PermissionsAndroid.check(item.permission),
-          ),
-        )
-      ).every(Boolean),
+      (await Promise.all(runtimePermissions.map((item) => PermissionsAndroid.check(item.permission)))).every(Boolean),
     );
   }, []);
   useFocusEffect(
     useCallback(() => {
       void refresh().catch(() => {});
+      // Back from an Android screen (dialer role, battery, pairing): show the new state.
       const subscription = AppState.addEventListener("change", (state) => {
         if (state === "active") void refresh().catch(() => {});
       });
@@ -94,53 +99,124 @@ export function SetupStep({ step }: { step: number }) {
       setBusy(false);
     }
   };
-  const next = () =>
+  const leave = async (to?: string) => {
+    Keyboard.dismiss();
+    if (!reduced)
+      await new Promise<void>((resolve) =>
+        Animated.timing(opacity, { toValue: 0, duration: 200, useNativeDriver: true }).start(() => resolve()),
+      );
+    if (to) router.push(to as any);
+    else router.dismissTo("/");
+  };
+  /** After signing in: returning users with name, number and key go straight home. */
+  const afterAccount = async () => {
+    await refreshAccount();
+    const s = JSON.parse(await Agent.status());
+    if (form.businessName.trim() && form.humanNumber && s.hasKey) {
+      // Log out stopped the agent; signing back in turns it on again.
+      if (s.defaultDialer && !s.service) await Agent.start().catch(() => {});
+      return leave();
+    }
+    await leave(routes[1]);
+  };
+  const submitAccount = () =>
+    void run(async () => {
+      if (isDevicePreview) return leave(routes[1]);
+      if (account.signedIn) return afterAccount();
+      if (!validEmail(form.email)) throw new Error("Enter your email.");
+      if (form.password.length < 6) throw new Error(mode === "signup" ? "Use a password with at least 6 characters." : "Enter your password.");
+      await save();
+      await (mode === "signup" ? Agent.signUp : Agent.signIn)(form.email.trim(), form.password);
+      set("password", "");
+      await afterAccount();
+    });
+  const continueAsGuest = () => {
+    setGuestSheet(false);
     void run(async () => {
       if (!isDevicePreview) {
-        if (step === 0) {
-          if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim()))
-            throw new Error("Enter your workspace email.");
-          if (
-            (!savedEmail || form.email.trim() !== savedEmail) &&
-            !form.password
-          )
-            throw new Error("Enter your workspace password.");
-          if (!savedEmail && !form.geminiKey.trim())
-            throw new Error("Enter a Gemini API key.");
-          // Signing back in: name and number are still on the phone, so skip the rest of setup.
-          if (form.businessName.trim() && form.humanNumber) {
-            await save();
-            Keyboard.dismiss();
-            router.dismissTo("/");
-            return;
-          }
-        }
-        if (step === 1) {
-          if (!form.businessName.trim()) throw new Error("Enter your name.");
-          if (!form.humanNumber) throw new Error("Enter your number.");
-          await save();
-        }
+        await save();
+        await Agent.signInAnonymously();
       }
-      Keyboard.dismiss();
-      if (!reduced)
-        await new Promise<void>((resolve) =>
-          Animated.timing(opacity, {
-            toValue: 0,
-            duration: 200,
-            useNativeDriver: true,
-          }).start(() => resolve()),
-        );
-      if (step < 2) router.push(routes[step + 1]);
-      else router.dismissTo("/");
+      await afterAccount();
     });
+  };
+  const verifyKey = async (key: string) => {
+    await checkGeminiKey(key);
+    setKeyOk(true);
+  };
+  const submitKey = () =>
+    void run(async () => {
+      if (!isDevicePreview) {
+        const key = form.geminiKey.trim();
+        if (key) {
+          await verifyKey(key);
+          await save();
+        } else if (!status.hasKey) throw new Error("Paste your Gemini key.");
+      }
+      await leave(routes[2]);
+    });
+  const submitAbout = () =>
+    void run(async () => {
+      if (!isDevicePreview) {
+        if (!form.businessName.trim()) throw new Error("Enter your name.");
+        if (!form.humanNumber) throw new Error("Enter your number.");
+        await save();
+      }
+      await leave(routes[3]);
+    });
+  const finish = () =>
+    void run(async () => {
+      // Everything Android needs is in place: start answering straight away.
+      if (!isDevicePreview && granted && status.defaultDialer && !status.service) await Agent.start().catch(() => {});
+      await leave();
+    });
+
+  const tasks: Task[] = [
+    {
+      kind: "permissions",
+      title: "Allow phone access",
+      action: "Allow",
+      done: granted,
+      run: async () => {
+        await PermissionsAndroid.requestMultiple(runtimePermissions.map((item) => item.permission));
+      },
+    },
+    { kind: "dialer", title: "Make it your phone app", action: "Choose", done: !!status.defaultDialer, run: () => Agent.requestDialer() },
+    {
+      kind: "battery",
+      title: "Keep it running",
+      action: "Open",
+      done: !!status.batteryUnrestricted,
+      run: () => Agent.batterySettings(),
+    },
+    {
+      kind: "pairing",
+      title: "Pair call audio",
+      action: "Open Wireless debugging",
+      done: helper === "ready",
+      run: async () => {
+        await Agent.startPairing();
+        toast("Tap “Pair device with pairing code”, then type the code in the DialSonic notification.");
+      },
+    },
+    {
+      kind: "test",
+      title: "Test call",
+      action: "Call me",
+      done: !!status.qualified,
+      run: async () => {
+        router.push("/qualification");
+      },
+    },
+  ];
+  const firstPending = tasks.findIndex((t) => !t.done);
+  const expanded = open ?? (firstPending < 0 ? null : firstPending);
+  const allDone = firstPending < 0;
+
   const field = (
     key: keyof typeof defaults,
     label: string,
-    options: {
-      secret?: boolean;
-      multiline?: boolean;
-      placeholder?: string;
-    } = {},
+    options: { secret?: boolean; placeholder?: string; email?: boolean } = {},
   ) => (
     <View style={{ gap: 6 }} key={key}>
       <Text style={ui.label}>{label}</Text>
@@ -148,100 +224,110 @@ export function SetupStep({ step }: { step: number }) {
         accessibilityLabel={label}
         value={form[key]}
         onChangeText={(value) => set(key, value)}
-        style={[
-          ui.input,
-          options.multiline && { minHeight: 84, textAlignVertical: "top" },
-        ]}
+        style={ui.input}
         secureTextEntry={options.secret}
-        multiline={options.multiline}
         placeholder={options.placeholder}
         placeholderTextColor="#a8949f"
-        autoCapitalize={
-          key === "email" || key === "geminiKey" || key === "deviceId"
-            ? "none"
-            : "sentences"
-        }
-        autoCorrect={
-          !options.secret &&
-          key !== "email" &&
-          key !== "allowlist" &&
-          key !== "humanNumber" &&
-          key !== "answerOnly" &&
-          key !== "deviceId"
-        }
-        keyboardType={key === "email" ? "email-address" : "default"}
-        autoComplete={
-          key === "email" ? "email" : options.secret ? "off" : undefined
-        }
+        autoCapitalize={options.email || options.secret ? "none" : "words"}
+        autoCorrect={false}
+        keyboardType={options.email ? "email-address" : "default"}
+        autoComplete={options.email ? "email" : options.secret ? (mode === "signup" ? "new-password" : "current-password") : undefined}
       />
     </View>
   );
+
+  const titles = [
+    account.signedIn && step === 0 ? "Account" : mode === "signup" ? "Create account" : "Sign in",
+    "Gemini key",
+    "About you",
+    "Phone setup",
+  ];
+  const primary = [
+    { label: account.signedIn ? "Continue" : mode === "signup" ? "Create account" : "Sign in", onPress: submitAccount },
+    { label: "Continue", onPress: submitKey },
+    { label: "Continue", onPress: submitAbout },
+    { label: allDone ? "Done" : "Do this later", onPress: finish },
+  ][step];
+
   return (
     <View style={{ flex: 1 }}>
       <Animated.View style={{ flex: 1, opacity }}>
         <FocusScrollView
           keyboardShouldPersistTaps="handled"
           topInset={SETUP_HEADER_HEIGHT}
-          onScroll={(event) =>
-            scrollY.setValue(event.nativeEvent.contentOffset.y)
-          }
-          contentContainerStyle={[
-            ui.page,
-            ui.centered,
-            { paddingTop: SETUP_HEADER_HEIGHT },
-          ]}
+          onScroll={(event) => scrollY.setValue(event.nativeEvent.contentOffset.y)}
+          contentContainerStyle={[ui.page, ui.centered, { paddingTop: SETUP_HEADER_HEIGHT }]}
         >
-          <View style={ui.section}>
-            <View style={{ alignItems: "center", gap: 8 }}>
-              <AppIcon
-                name={
-                  (["workspace", "phone", "shield"] as IconName[])[
-                    step
-                  ]
-                }
-                size={44}
-              />
-              <Text accessibilityRole="header" style={ui.title}>
-                {titles[step]}
-              </Text>
-              {isDevicePreview && (
-                <Text
-                  accessibilityLabel="UI preview. Calls and saving are disabled."
-                  style={ui.note}
-                >
-                  Preview
-                </Text>
-              )}
-            </View>
+          <View style={{ alignItems: "center", gap: 8 }}>
+            <AppIcon name={icons[step]} size={44} />
+            <Text accessibilityRole="header" style={ui.title}>
+              {titles[step]}
+            </Text>
+            {isDevicePreview && <Text style={ui.note}>Preview</Text>}
           </View>
           {!!error && <Text style={ui.message}>{error}</Text>}
           {!ready ? (
-            <Text style={ui.body}>Loading setup…</Text>
+            <Text style={[ui.body, { textAlign: "center" }]}>Loading…</Text>
           ) : (
             <View style={ui.section}>
-              {step === 0 && (
+              {step === 0 &&
+                (account.signedIn ? (
+                  <View style={[ui.surface, { alignItems: "center" }]}>
+                    <Text style={ui.label}>{account.anonymous ? "Using DialSonic without an account" : account.email}</Text>
+                  </View>
+                ) : (
+                  <>
+                    <Segment
+                      value={mode}
+                      options={[
+                        ["signup", "New account"],
+                        ["signin", "Sign in"],
+                      ]}
+                      onChange={(v) => setMode(v as typeof mode)}
+                    />
+                    {field("email", "Email", { email: true })}
+                    {field("password", "Password", { secret: true, placeholder: mode === "signup" ? "6+ characters" : "" })}
+                  </>
+                ))}
+              {step === 1 && (
                 <>
-                  {field("email", "Email")}
-                  {field("password", "Password", {
-                    secret: true,
-                    placeholder: savedEmail ? "•••••••• · saved" : "",
-                  })}
-                  {field("geminiKey", "Gemini API key", {
-                    secret: true,
-                    placeholder: savedEmail
-                      ? "•••••••• · saved"
-                      : "Paste your key",
-                  })}
-                  <Text
-                    accessibilityRole="link"
-                    onPress={() => void Linking.openURL("https://dialsonic.web.app")}
-                    style={[ui.note, { textAlign: "center", textDecorationLine: "underline" }]}
-                  >
-                    New here? Create an account
-                  </Text>
+                  <Illustration kind="key" />
+                  <Button label="Get a free key" soft icon="settings" onPress={() => void Linking.openURL("https://aistudio.google.com/apikey")} />
+                  <View style={{ gap: 6 }}>
+                    <Text style={ui.label}>Your key</Text>
+                    <View style={{ flexDirection: "row", gap: 8, alignItems: "center" }}>
+                      <TextInput
+                        accessibilityLabel="Gemini API key"
+                        value={form.geminiKey}
+                        onChangeText={(v) => {
+                          set("geminiKey", v);
+                          setKeyOk(false);
+                        }}
+                        style={[ui.input, { flex: 1 }]}
+                        secureTextEntry
+                        autoCapitalize="none"
+                        autoCorrect={false}
+                        placeholder={status.hasKey ? "Saved ✓" : "AIza…"}
+                        placeholderTextColor="#a8949f"
+                      />
+                      <Button
+                        label="Paste"
+                        disabled={busy}
+                        onPress={() =>
+                          void run(async () => {
+                            const text = (await Clipboard.getStringAsync()).trim();
+                            if (!text) throw new Error("Copy your key first.");
+                            set("geminiKey", text);
+                            await verifyKey(text);
+                          })
+                        }
+                      />
+                    </View>
+                    {keyOk && <Text style={[ui.note, { color: "#4ade80" }]}>✓ Key works</Text>}
+                  </View>
                 </>
               )}
-              {step === 1 && (
+              {step === 2 && (
                 <>
                   {field("businessName", "Your name")}
                   <PhoneInput label="Your number" value={form.humanNumber} onChange={(v) => set("humanNumber", v)} />
@@ -275,74 +361,55 @@ export function SetupStep({ step }: { step: number }) {
                   </View>
                 </>
               )}
-              {step === 2 && (
-                <>
-                  <View style={ui.accessRow}>
-                    <Text style={[ui.label, { flex: 1 }]}>Permissions</Text>
-                    <Button
-                      label={granted ? "Granted" : "Allow"}
-                      disabled={busy || isDevicePreview}
-                      onPress={() =>
-                        void run(async () => {
-                          await PermissionsAndroid.requestMultiple(
-                            runtimePermissions.map((item) => item.permission),
-                          );
-                        })
-                      }
-                    />
+              {step === 3 &&
+                tasks.map((task, i) => (
+                  <View key={task.kind} style={[ui.surface, { gap: 0 }]}>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityState={{ expanded: expanded === i, checked: task.done }}
+                      onPress={() => setOpen(expanded === i ? -1 : i)}
+                      style={{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 32 }}
+                    >
+                      <View
+                        style={{
+                          width: 26,
+                          height: 26,
+                          borderRadius: 13,
+                          alignItems: "center",
+                          justifyContent: "center",
+                          backgroundColor: task.done ? "#4ade8033" : "#ffffff14",
+                        }}
+                      >
+                        <Text style={{ color: task.done ? "#4ade80" : colors.muted, fontFamily: "Allo-SemiBold", fontSize: 13 }}>
+                          {task.done ? "✓" : i + 1}
+                        </Text>
+                      </View>
+                      <Text style={[ui.label, { flex: 1, opacity: task.done ? 0.7 : 1 }]}>{task.title}</Text>
+                    </Pressable>
+                    <Collapse open={expanded === i}>
+                      <View style={{ gap: 12, paddingTop: 12 }}>
+                        <Illustration kind={task.kind} />
+                        {task.kind === "pairing" && (
+                          <Text
+                            accessibilityRole="button"
+                            onPress={() => setDevHelp((v) => !v)}
+                            style={[ui.note, { textAlign: "center", textDecorationLine: "underline" }]}
+                          >
+                            {devHelp
+                              ? "Settings → About phone → Software information → tap Build number 7 times. Then come back."
+                              : "No Developer options?"}
+                          </Text>
+                        )}
+                        <Button
+                          label={task.done ? "Done ✓" : task.action}
+                          primary={!task.done}
+                          disabled={busy || isDevicePreview || (task.done && task.kind !== "test")}
+                          onPress={() => void run(task.run)}
+                        />
+                      </View>
+                    </Collapse>
                   </View>
-                  <View style={ui.accessRow}>
-                    <Text style={[ui.label, { flex: 1 }]}>
-                      Default phone app
-                    </Text>
-                    <Button
-                      label={status.defaultDialer ? "Selected" : "Choose"}
-                      disabled={busy || status.defaultDialer || isDevicePreview}
-                      onPress={() =>
-                        void run(async () => {
-                          await Agent.requestDialer();
-                        })
-                      }
-                    />
-                  </View>
-                  <View style={ui.accessRow}>
-                    <View style={{ flex: 1, gap: 4 }}>
-                      <Text style={ui.label}>Battery</Text>
-                      {!status.batteryUnrestricted && (
-                        <Text style={ui.note}>Choose Unrestricted</Text>
-                      )}
-                    </View>
-                    <Button
-                      label={
-                        status.batteryUnrestricted ? "Unrestricted" : "Open"
-                      }
-                      disabled={busy || isDevicePreview}
-                      onPress={() =>
-                        void run(async () => {
-                          await Agent.batterySettings();
-                        })
-                      }
-                    />
-                  </View>
-                  <View style={ui.accessRow}>
-                    <View style={{ flex: 1, gap: 4 }}>
-                      <Text style={ui.label}>Call audio</Text>
-                      {helper !== "ready" && (
-                        <Text style={ui.note}>Pair once in Wireless debugging</Text>
-                      )}
-                    </View>
-                    <Button
-                      label={helper === "ready" ? "Paired" : "Pair"}
-                      disabled={busy || helper === "ready" || isDevicePreview}
-                      onPress={() =>
-                        void run(async () => {
-                          await Agent.startPairing();
-                        })
-                      }
-                    />
-                  </View>
-                </>
-              )}
+                ))}
             </View>
           )}
         </FocusScrollView>
@@ -355,25 +422,64 @@ export function SetupStep({ step }: { step: number }) {
           paddingHorizontal: 24,
           paddingTop: 10,
           paddingBottom: 12,
-          flexDirection: "row",
-          gap: 12,
+          gap: 4,
         }}
       >
-        <View style={{ flex: 1 }}>
-          <Button
-            label={busy ? "Please wait…" : step === 2 ? "Done" : "Continue"}
-            primary
-            disabled={!ready || busy}
-            onPress={next}
-          />
-        </View>
-        {step === 2 && (
-          <View style={{ flex: 1 }}>
-            <Button label="Do this later" disabled={busy} onPress={() => router.dismissTo("/")} />
-          </View>
+        <Button
+          label={busy ? "Please wait…" : primary.label}
+          primary={step !== 3 || allDone}
+          disabled={!ready || busy}
+          onPress={primary.onPress}
+        />
+        {step === 0 && !(account.signedIn) && (
+          <Pressable accessibilityRole="button" disabled={busy} onPress={() => setGuestSheet(true)} style={{ paddingVertical: 12 }}>
+            <Text style={[ui.note, { textAlign: "center", textDecorationLine: "underline" }]}>Continue without an account</Text>
+          </Pressable>
         )}
       </View>
+      <BottomSheet
+        visible={guestSheet}
+        title="No account?"
+        closeLabel="Go back"
+        action={{ label: "Continue without account", onPress: continueAsGuest }}
+        onClose={() => setGuestSheet(false)}
+      >
+        <Text style={[ui.body, { color: colors.text, textAlign: "center" }]}>{guestWarning}</Text>
+      </BottomSheet>
       <FeedbackSheet message={message} onClose={() => setMessage("")} />
+    </View>
+  );
+}
+
+/** Two-option pill switch (New account · Sign in). */
+function Segment({
+  value,
+  options,
+  onChange,
+}: {
+  value: string;
+  options: [string, string][];
+  onChange: (value: string) => void;
+}) {
+  return (
+    <View
+      accessibilityRole="tablist"
+      style={{ flexDirection: "row", padding: 4, borderRadius: radius.pill, backgroundColor: "#201e24e6", borderWidth: 0.75, borderColor: colors.border }}
+    >
+      {options.map(([key, label]) => {
+        const on = key === value;
+        return (
+          <Pressable
+            key={key}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: on }}
+            onPress={() => onChange(key)}
+            style={{ flex: 1, paddingVertical: 9, borderRadius: radius.pill, alignItems: "center", backgroundColor: on ? colors.accent : "transparent" }}
+          >
+            <Text style={[ui.buttonText, on && { color: colors.background }]}>{label}</Text>
+          </Pressable>
+        );
+      })}
     </View>
   );
 }

@@ -24,6 +24,8 @@ import { UpdateCard } from "../components/UpdateCard";
 import { AdvancedSettings } from "../components/AdvancedSettings";
 import { serverReady } from "../server";
 import { FeatureSettings } from "../components/FeatureSettings";
+import { CreateAccount } from "../components/CreateAccount";
+import { useAccount } from "../account";
 
 type Access = {
   label: string;
@@ -35,6 +37,7 @@ type Access = {
 
 export default function SettingsScreen() {
   const toast = useToast();
+  const account = useAccount();
   const [grants, setGrants] = useState<Record<string, boolean>>({}),
     [status, setStatus] = useState<any>({}),
     [helper, setHelper] = useState("unpaired"),
@@ -188,14 +191,19 @@ export default function SettingsScreen() {
         <Link href="/knowledge" asChild>
           <Button label="Knowledge base" icon="workspace" leading />
         </Link>
-        <Link href="/connect" asChild>
-          <Button label="Connect AI apps" icon="dashboard" leading />
-        </Link>
+        {account.anonymous ? (
+          <Text style={[ui.note, { textAlign: "center" }]}>Create an account to connect AI apps.</Text>
+        ) : (
+          <Link href="/connect" asChild>
+            <Button label="Connect AI apps" icon="dashboard" leading />
+          </Link>
+        )}
         {serverReady && (
           <Link href="/ask" asChild>
             <Button label="Ask DialSonic" icon="phone" leading />
           </Link>
         )}
+        {!account.anonymous && (
         <View style={ui.accessRow}>
           <View style={{ flex: 1, gap: 2 }}>
             <Text style={ui.label}>Phone control</Text>
@@ -210,6 +218,7 @@ export default function SettingsScreen() {
             thumbColor={control ? colors.accent : "#d9cdd0"}
           />
         </View>
+        )}
       </Group>
 
       <Group id="advanced" section={section} label="Advanced" icon="tasks">
@@ -223,7 +232,14 @@ export default function SettingsScreen() {
         <InfoRow label="Runtime" value={(Updates.runtimeVersion || "dev").slice(0, 12)} />
       </Group>
 
-      {!section && typeof Agent.signOut === "function" && (
+      {!section && account.anonymous && (
+        <View style={{ gap: 6 }}>
+          <CreateAccount />
+          <Text style={[ui.note, { textAlign: "center" }]}>No account yet · data stays on this phone</Text>
+        </View>
+      )}
+
+      {!section && !account.anonymous && typeof Agent.signOut === "function" && (
         <Button
           label="Log out"
           danger

@@ -22,12 +22,15 @@ export function BottomSheet({
   children,
   onClose,
   closeLabel = "Done",
+  action,
 }: {
   visible: boolean;
   title: string;
   children: React.ReactNode;
   onClose: () => void;
   closeLabel?: string;
+  /** Main action; the close button then becomes the quiet one below it. */
+  action?: { label: string; onPress: () => void };
 }) {
   const [entry] = useState(() => new Animated.Value(0));
   const reduced = useReducedMotion();
@@ -122,8 +125,9 @@ export function BottomSheet({
             >
               {children}
             </FocusScrollView>
-            <View style={{ paddingBottom: 16 }}>
-              <Button label={closeLabel} primary onPress={close} />
+            <View style={{ paddingBottom: 16, gap: 10 }}>
+              {action && <Button label={action.label} primary onPress={action.onPress} />}
+              <Button label={closeLabel} primary={!action} onPress={close} />
             </View>
           </SafeAreaView>
         </Animated.View>

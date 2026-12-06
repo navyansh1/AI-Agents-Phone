@@ -10,6 +10,10 @@ const unavailable = async () => {
 };
 export const Agent = nativeAgent || {
   settings: async () => "{}",
+  account: async () => JSON.stringify({ signedIn: false, anonymous: false, email: "" }),
+  signIn: unavailable,
+  signUp: unavailable,
+  signInAnonymously: unavailable,
   status: async () =>
     JSON.stringify({
       model: "Expo Go · UI preview",

@@ -100,9 +100,9 @@ class AgentService : Service() {
         val app = FirebaseApp.getApps(this).firstOrNull { it.name == "linekeeper" } ?: FirebaseApp.initializeApp(this,
             FirebaseOptions.Builder().setApiKey(f.getString("apiKey")).setProjectId(f.getString("projectId")).setApplicationId(f.getString("appId")).build(),"linekeeper")
         val auth = FirebaseAuth.getInstance(app)
-        auth.signInWithEmailAndPassword(cfg.getString("email"),cfg.getString("password"))
+        Workspace.signInTask(auth,cfg)
             .addOnSuccessListener {
-                uid = it.user!!.uid; db = FirebaseFirestore.getInstance(app)
+                uid = it.uid; db = FirebaseFirestore.getInstance(app)
                 Store.status(this,"Agent connected. Audio qualification required before unattended calls.")
                 listener = collection("commands")!!.whereEqualTo("deviceId",cfg.getString("deviceId")).whereEqualTo("status","pending")
                     .addSnapshotListener(MetadataChanges.INCLUDE) { snapshot, error ->

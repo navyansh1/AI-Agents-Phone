@@ -3,6 +3,7 @@ import { Animated, Easing, View } from "react-native";
 import { colors } from "../ui";
 import { useReducedMotion } from "../useReducedMotion";
 
+export const STEPS = 4;
 // The frame stays still. Only this small capsule moves between fixed dots.
 export function SetupProgress({ step }: { step: number }) {
   const [position] = useState(() => new Animated.Value(step * 22));
@@ -23,18 +24,18 @@ export function SetupProgress({ step }: { step: number }) {
       accessibilityLabel="Phone setup"
       accessibilityValue={{
         min: 1,
-        max: 3,
+        max: STEPS,
         now: step + 1,
-        text: `Step ${step + 1} of 3`,
+        text: `Step ${step + 1} of ${STEPS}`,
       }}
       style={{
-        width: 62,
+        width: 84,
         height: 6,
         flexDirection: "row",
         alignItems: "center",
       }}
     >
-      {[0, 1, 2].map((index) => (
+      {[0, 1, 2, 3].map((index) => (
         <View
           key={index}
           style={{

@@ -6,7 +6,7 @@ import androidFirebase from "../../../config/android-firebase.json";
 import portal from "../../../config/portal.json";
 export const defaults = {
   deviceId: "samsung-desk",
-  email: "navyvibrance@gmail.com",
+  email: "",
   password: "",
   geminiKey: "",
   businessName: "",
@@ -14,8 +14,8 @@ export const defaults = {
   voice: "Zephyr",
   liveModel: "gemini-4-live",
   summaryModel: "gemini-3.8-flash",
-  allowlist: "+919884116525",
-  humanNumber: "+919884116525",
+  allowlist: "",
+  humanNumber: "",
   answerOnly: "",
   knowledge:
     "A personal phone assistant. No hours, prices or appointment availability have been provided. Take a message when details are unknown.",
@@ -77,10 +77,11 @@ export function SetupProvider({ children }: { children: React.ReactNode }) {
       runtimeFirebase.projectId !== firebase.projectId
     )
       throw new Error("Workspace configuration is invalid.");
+    // The login itself is saved by Agent.signIn / signUp / signInAnonymously.
+    const { email: _email, password: _password, ...settings } = form;
     await Agent.configure(
       JSON.stringify({
-        ...form,
-        email: form.email.trim(),
+        ...settings,
         allowlist: normaliseList([form.allowlist, form.humanNumber].filter(Boolean).join(",")),
         answerOnly: normaliseList(form.answerOnly),
         dailyLimit: Number(form.dailyLimit),
@@ -92,7 +93,6 @@ export function SetupProvider({ children }: { children: React.ReactNode }) {
         firebase: { ...runtimeFirebase, ...androidFirebase },
       }),
     );
-    setSavedEmail(form.email.trim());
     setForm((old) => ({ ...old, password: "", geminiKey: "" }));
   };
   return (
@@ -111,6 +111,24 @@ export function SetupProvider({ children }: { children: React.ReactNode }) {
       {children}
     </Context.Provider>
   );
+}
+/** One free request: lists models, so a wrong or disabled key fails before the first call does. */
+export async function checkGeminiKey(key: string) {
+  let response: Response;
+  try {
+    response = await fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=1", {
+      headers: { "x-goog-api-key": key.trim() },
+    });
+  } catch {
+    throw new Error("No internet. Try again.");
+  }
+  if (response.ok) return;
+  const body = await response.json().catch(() => ({}));
+  const reason = JSON.stringify(body);
+  if (/API_KEY_INVALID|API key not valid/i.test(reason)) throw new Error("That key isn't valid. Copy it again.");
+  if (response.status === 403) throw new Error("This key can't use Gemini. Make a new one in AI Studio.");
+  if (response.status === 429) throw new Error("Key works, but it's out of quota right now.");
+  throw new Error(body?.error?.message || `Key check failed (${response.status}).`);
 }
 export function useSetup() {
   const value = useContext(Context);

@@ -10,7 +10,9 @@ export function FirstLaunch() {
     checked.current = true;
     void Agent.settings()
       .then((value: string) => {
-        if (!JSON.parse(value).email) router.replace("/setup");
+        const saved = JSON.parse(value);
+        // Guests (no account) have no email but are set up.
+        if (!saved.email && !saved.anonymous) router.replace("/setup");
       })
       .catch(() => {});
   }, [navigation?.key]);

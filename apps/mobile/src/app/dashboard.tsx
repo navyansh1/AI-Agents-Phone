@@ -25,6 +25,7 @@ import { Agent } from "../agent";
 import { Button, colors, InfoRow, ui, radius } from "../ui";
 import { callCost, rupees, rupeesPerMinute } from "../pricing";
 import { isOnline, makeCommand, metrics } from "../../../../packages/core";
+import { useAccount } from "../account";
 import {
   add,
   day,
@@ -388,6 +389,7 @@ function Spend({ calls }: { calls: Call[] }) {
 
 function Phones({ devices, onChanged }: { devices: Device[]; onChanged: () => void }) {
   const toast = useToast();
+  const guest = useAccount().anonymous;
   const stop = (d: Device) =>
     Alert.alert("Stop the phone agent?", "An active AI call will end.", [
       { text: "Cancel", style: "cancel" },
@@ -425,9 +427,11 @@ function Phones({ devices, onChanged }: { devices: Device[]; onChanged: () => vo
         </View>
       ))}
       {!devices.length && <Text style={[ui.body, { textAlign: "center" }]}>No phone in this workspace yet</Text>}
-      <Link href="/web" asChild>
-        <Button label="Open the web dashboard" icon="dashboard" leading />
-      </Link>
+      {!guest && (
+        <Link href="/web" asChild>
+          <Button label="Open the web dashboard" icon="dashboard" leading />
+        </Link>
+      )}
     </>
   );
 }
